@@ -546,6 +546,27 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <button type="button" data-benefit="nobility"><span><strong>Soyluluk</strong></span><img class="ui-icon" src="icons/trophy.svg" alt=""></button>
   </section>
   <section class="panel" id="profile-benefit-detail" aria-live="polite" hidden></section>
+  <section class="vl149-hub" aria-labelledby="vl149-hub-title">
+    <div class="vl149-hub-heading">
+      <h2 id="vl149-hub-title">VOXLİVE Merkezi</h2>
+      <small>Hesabına bağlı özellikler</small>
+    </div>
+    <div class="vl149-hub-grid" role="group" aria-label="VOXLİVE hizmetleri">
+      <button type="button" data-vl149-service="gifts"><span aria-hidden="true">🎁</span><strong>Hediyeler</strong><small>Gerçek katalog</small></button>
+      <button type="button" data-vl149-service="family"><span aria-hidden="true">♥</span><strong>Aile</strong><small>Henüz açılmadı</small></button>
+      <button type="button" data-vl149-service="agency"><span aria-hidden="true">♛</span><strong>Ajans</strong><small>Henüz açılmadı</small></button>
+      <button type="button" data-vl149-service="dealers"><span aria-hidden="true">🪙</span><strong>Coin Bayileri</strong><small>Henüz açılmadı</small></button>
+    </div>
+    <section class="vl149-service-panel" id="vl149-service-panel" hidden aria-live="polite" aria-labelledby="vl149-service-title">
+      <div class="vl149-service-top"><h3 id="vl149-service-title">Hediyeler</h3>
+        <button id="vl149-service-close" type="button" aria-label="Bu bölümü kapat">×</button>
+      </div>
+      <p id="vl149-service-status" role="status"></p>
+      <div id="vl149-gift-categories" class="vl149-gift-filters" hidden></div>
+      <div id="vl149-gift-list" class="vl149-gift-list"></div>
+    </section>
+    <p class="vl149-disclaimer">Hediyeler yalnızca yayımlanmış katalogdan gösterilir. Gönderim ve coin yükleme henüz açık değildir. Gerçek bakiyeni Cüzdan'dan kontrol et.</p>
+  </section>
   <nav class="profile-actions" aria-label="Profil kısayolları">
     <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
     <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
@@ -1511,6 +1532,7 @@ show('login');
 </script>
 <script src="live-rooms.js"></script>
 <script src="community.js"></script>
+<script src="voxlive-0149-hub.js"></script>
 <script src="mic-mode.js"></script>
 </body>
 </html>
