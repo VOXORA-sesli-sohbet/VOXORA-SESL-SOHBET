@@ -5,6 +5,7 @@
   var onlineRooms = [];
   var activeRoomId = null;
   var pendingText = '';
+  var creatingOpenRoom = false;
   var voiceConnected = false, microphoneOn = false;
   var voiceParticipants = [];
   var cameraOn = false, backgroundOn = false;
@@ -484,6 +485,12 @@
     el('live-status').textContent = text;
     el('room-create-status').textContent = text;
   }
+  function finishOpenRoomCreation() {
+    if (!creatingOpenRoom) return false;
+    creatingOpenRoom = false;
+    el('live-room-form').querySelector('button[type="submit"]').disabled = false;
+    return true;
+  }
   function roomStatus(text) { el('live-room-status').textContent = text; }
   function noRooms(host, message) {
     var empty = document.createElement('p');
@@ -685,9 +692,13 @@
         : '');
       render();
     } else if (event.event === 'room-created' && typeof event.roomId === 'string') {
+      if (!finishOpenRoomCreation()) return;
       el('live-room-name').value = '';
       var native = bridge();
       if (native) native.enter(event.roomId);
+    } else if (event.event === 'room-create-error') {
+      if (!finishOpenRoomCreation()) return;
+      status(String(event.message || 'Oda oluşturulamadı.'));
     } else if (event.event === 'entered' && event.room && typeof event.room.id === 'string') {
       if(voiceBridge())voiceBridge().leave();
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
@@ -744,6 +755,7 @@
     }
   }
   function reset() {
+    finishOpenRoomCreation();
     onlineRooms = [];
     presence = null;
     clearTimeout(expiryTimer);
@@ -791,6 +803,8 @@
     e.preventDefault();
     var native = bridge();
     if (!native) return status('Önce Google ile giriş yap.');
+    var submit = this.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
     var name = el('live-room-name').value.trim();
     if (name.length < 2 || name.length > 35) {
       status('Oda adı 2-35 karakter olmalı.');
@@ -802,11 +816,18 @@
     var capacity = Number(el('live-room-capacity').value) || 8;
     var secret = el('locked-room');
     var mediaMode = el('room-media-mode').value;
-    if (!secret.value && !['call','broadcast'].includes(mediaMode)) { native.create(name, region, category, capacity); return; }
+    if (!secret.value && !['call','broadcast'].includes(mediaMode)) {
+      creatingOpenRoom = true;
+      submit.disabled = true;
+      try { native.create(name, region, category, capacity); }
+      catch (error) {
+        finishOpenRoomCreation();
+        status('Oda oluşturma isteği başlatılamadı. Tekrar dene.');
+      }
+      return;
+    }
     if (mediaMode==='call' && secret.value.length<8) return status('Birebir görüşme için en az 8 karakterlik oda şifresi gir.');
     if (!window.VOXLIVECommunityUI) return status('Şifreli oda servisi kullanılamıyor.');
-    var submit = this.querySelector('button[type="submit"]');
-    if (submit.disabled) return;
     submit.disabled = true;
     try {
       const result = await window.VOXLIVECommunityUI.request(mediaMode==='call'||mediaMode==='broadcast'?'createMediaRoom':'createLockedRoom',{name,region,category,capacity,mediaMode,password:secret.value});
