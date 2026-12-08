@@ -290,3 +290,68 @@ body:not(.auth-verified) .top .brand { display: none; }
 .stage-gift-item strong { font-size: 12px; }
 .stage-gift-item small, .gift-preview-note { font-size: 11px; color: var(--muted); }
 .gift-preview-note { margin: 12px 0 0; }
+
+/* VOXLİVE reference palette and compact tab-first layout. */
+:root { --accent-ink: #d50853; --selection: #fff0f5; --line: #eee9eb; --paper-deep: #faf7f8; }
+body.auth-verified .top:has(#dev-voice-open[hidden]) { display: none; }
+.nav button.active .ico, .stage-bottom-gift .ui-icon, .welcome-brand img, .registration-brand {
+  filter: invert(14%) sepia(99%) saturate(5580%) hue-rotate(329deg) brightness(87%);
+}
+#view-login { padding: 0; }
+.welcome-screen {
+  min-height: calc(100svh - 24px); display: flex; flex-direction: column;
+  align-items: stretch; padding: clamp(22px,6svh,55px) 12px 22px;
+}
+.welcome-screen[hidden], .signin-screen[hidden] { display: none; }
+.welcome-brand { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.welcome-brand img, .registration-brand { width: 55px; height: 55px; }
+.welcome-brand h1, .welcome-brand strong { font-size: 31px; line-height: 1.12; letter-spacing: -.055em; margin: 2px 0; font-weight: 850; }
+.welcome-brand span { color: var(--accent-ink); }
+.welcome-brand p { color: var(--muted); font-size: 14px; margin: 7px 0 0; }
+.welcome-portraits { flex: 1; margin: 12px 0; display: grid; align-items: center; min-height: 170px; }
+.welcome-portraits img { width: 100%; height: auto; max-height: 46svh; object-fit: contain; }
+#welcome-start, #registration-submit {
+  min-height: 48px; width: 100%; color: #fff; background: var(--accent-ink);
+  border: 0; border-radius: 28px; font-weight: 750;
+}
+.signin-screen { padding: clamp(22px,7svh,58px) 12px 18px; position: relative; }
+.signin-screen .welcome-brand { margin-bottom: 24px; }
+#signin-title { font-size: 25px; outline: none; margin: 23px 0 0; }
+#signin-back { position: absolute; left: 0; top: 14px; width: 44px; min-height: 44px; padding: 0; border: 0; }
+#signin-back img { rotate: 180deg; }
+#phone-signin.login-phone { background: #fff; color: var(--ink); border-color: #ddd5d9; }
+#phone-signin .ui-icon { filter: none; }
+#view-registration .registration-card { border: 0; padding: 20px 6px; }
+.registration-brand { display: block; margin: 0 auto 8px; }
+.registration-card h1, .registration-card > p { text-align: center; }
+.registration-card > p { color: var(--muted); font-size: 14px; }
+#view-registration .field :is(input,select) { min-height: 48px; border-color: #ded6db; border-radius: 24px; }
+#registration-signout { margin-top: 10px; }
+.discover-header { display: flex; align-items: center; gap: 5px; }
+.discover-header h1 { margin: 0 auto 0 0; font-size: clamp(19px,6vw,25px); }
+.discover-header button, .discover-header a {
+  display: inline-flex; align-items: center; min-height: 47px; padding: 4px 3px;
+  border: 0; background: none; color: var(--muted); white-space: nowrap;
+  font: 640 clamp(11px,3.3vw,14px)/1 system-ui,sans-serif; text-decoration: none;
+}
+.discover-header .discover-search { justify-content: center; min-width: 44px; }
+#view-home .directory-panel { border: 0; padding: 8px 0 12px; }
+#directory-title { margin: 3px 0 6px; font-size: 16px; }
+#directory-results { margin-bottom: 8px; }
+#directory-results .directory-card { padding: 0 0 8px; overflow: hidden; margin: 0; }
+.directory-portrait { min-height: 84px; display: grid; place-items: center; font-size: 35px; background: var(--selection); }
+.directory-card :is(h3,p,button) { margin-inline: 7px; }
+.directory-card h3 { margin-block: 8px 3px; font-size: 15px; }
+.directory-card p { margin-block: 3px; }
+.directory-card .directory-identity { font-size: 11px; color: var(--muted); }
+#view-rooms .category-row { clear: both; display: flex; gap: 6px; padding-block: 3px 10px; }
+#view-rooms .category-tile { flex: 0 1 auto; border: 0; border-radius: 20px; min-height: 44px; padding-inline: 12px; background: var(--paper-deep); color: var(--muted); }
+#view-rooms .category-tile.active { color: #fff; background: var(--accent-ink); }
+#view-rooms .room-create-link { width: 44px; min-height: 44px; padding: 0; font-size: 25px; line-height: 1; }
+.stage-host-spotlight { display: flex; flex-direction: column; align-items: center; margin: 4px 0 16px; gap: 4px; }
+.stage-host-avatar {
+  width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--selection); border: 2px solid var(--accent-ink); color: var(--accent-ink); font-size: 28px; font-weight: 750;
+}
+.stage-host-spotlight small { color: var(--muted); }
+#login-heading { color: var(--ink); font-size: 31px; margin: 2px 0; }

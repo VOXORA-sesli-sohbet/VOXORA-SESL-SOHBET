@@ -243,7 +243,21 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <main>
 <header class="top"><div class="brand">VOX<span>LİVE</span></div><button type="button" id="dev-voice-open" class="outline" hidden>SES DENEME</button><span class="mode">DEMO</span></header>
 <section class="view" id="view-home">
- <h1 class="discover-title">Keşfet</h1>
+ <div class="discover-header">
+  <h1 class="discover-title">Keşfet</h1>
+  <button type="button" id="discover-rooms">Odalar</button>
+  <button type="button" id="discover-broadcast">Yayın</button>
+  <a href="#moments-title">Anlar</a>
+  <a class="discover-search" href="#directory-search" aria-label="Üye ara"><img class="ui-icon" src="icons/search.svg" alt=""></a>
+ </div>
+ <section class="panel directory-panel" aria-labelledby="directory-title">
+  <h2 id="directory-title">Üyeler</h2>
+  <div id="directory-results" aria-live="polite"></div>
+  <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
+   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
+   <button type="submit" class="outline"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"> Ara</button>
+  </form>
+ </section>
  <div class="category-row" aria-label="Oda konuları">
   <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
   <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
@@ -274,14 +288,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
  <div class="panel"><div class="space"><b>🎁 Günlük demo ödülü</b><span id="home-coin-count" class="chip">500 demo coin</span></div><p class="mini">Günde bir kez 25 deneme coini ve 5 XP al.</p><button type="button" class="outline" id="daily-claim">Günlük ödülü al</button></div>
  </details>
- <section class="panel" aria-labelledby="directory-title">
-  <h2 id="directory-title">Üyeler</h2>
-  <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
-   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
-   <button type="submit" class="outline"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"> Ara</button>
-  </form>
-  <div id="directory-results" aria-live="polite"></div>
- </section>
  <section class="panel" aria-labelledby="moments-title">
   <h2 id="moments-title">Anlar</h2>
   <form id="moment-form">
@@ -294,7 +300,13 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </section>
 <section class="view" id="view-rooms">
   <h1>Odalar</h1>
-  <a class="room-create-link" href="#room-create-title">Oda oluştur</a>
+  <a class="room-create-link" href="#room-create-title" aria-label="Oda oluştur"><span aria-hidden="true">+</span></a>
+ <div class="category-row" aria-label="Oda konuları">
+  <button type="button" class="category-tile active" data-category="all" aria-pressed="true">Tümü</button>
+  <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
+  <button type="button" class="category-tile" data-category="music" aria-pressed="false">Müzik</button>
+  <button type="button" class="category-tile" data-category="game" aria-pressed="false">Oyun</button>
+ </div>
   <div id="live-rooms" aria-live="polite"></div>
   <h2 id="room-create-title">Oda oluştur</h2>
   <p id="room-create-status" class="mini" role="status"></p>
@@ -361,6 +373,11 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div class="stage-inner">
       <p class="stage-role"><span id="stage-owner-name"></span> <span id="stage-role" aria-live="polite">Sese bağlı değilsin</span></p>
 
+      <div class="stage-host-spotlight" id="stage-host-spotlight" hidden>
+        <div class="stage-host-avatar" id="stage-host-avatar" aria-hidden="true"></div>
+        <strong id="stage-host-title"></strong>
+        <small>Oda sahibi</small>
+      </div>
       <div class="stage-seats-heading">
         <h2>Konuşmacılar</h2>
         <div id="voice-seat-summary" class="stage-seat-count">0 / 8</div>
@@ -596,7 +613,8 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div class="note"><b>Canlı panel güvenliği:</b> Gerçek banner oluşturma, onaylama, planlama ve yayınlama yalnızca internetteki sunucuda OWNER veya OWNER'ın yetki verdiği admin rolüyle yapılabilir. Bu demo herkes tarafından açılabilir, hiçbir gerçek yönetim işlemi yapmaz.</div>
 </section>
 <section class="view" id="view-registration">
- <div class="panel">
+ <div class="panel registration-card">
+  <img class="registration-brand" src="icons/heart.svg" alt="">
   <h1>Hesap kaydı</h1>
   <p>VOXLİVE 18 yaş ve üzeri içindir. Yaş sınırı beyan ettiğin doğum tarihine göre kontrol edilir.</p>
   <form id="registration-form">
@@ -615,16 +633,27 @@ body:not(.auth-verified) main{padding-bottom:24px}
  </div>
 </section>
 <section class="view active" id="view-login" aria-labelledby="login-heading">
- <figure class="login-art">
-  <img src="covers/welcome.webp" alt="" width="1200" height="1028">
- </figure>
- <div class="login-copy">
-  <div class="login-brand">
-   <img class="login-mark" src="icons/message-heart.svg" alt="" aria-hidden="true">
-   <h1 id="login-heading">VOXLİVE</h1>
-  </div>
-  <p>Sohbet et, yeni insanlarla tanış.</p>
+ <div class="welcome-screen" id="welcome-screen">
+  <header class="welcome-brand">
+   <img src="icons/heart.svg" alt="">
+   <h1 id="login-heading">VOX<span>LİVE</span></h1>
+   <p>Sohbet et · Yayın yap · Tanış</p>
+  </header>
+  <figure class="welcome-portraits">
+   <img src="covers/welcome.webp" alt="" width="1100" height="825">
+  </figure>
+  <button id="welcome-start" class="primary" type="button">Hemen başla</button>
  </div>
+ <div class="signin-screen" id="signin-screen" hidden>
+  <button type="button" id="signin-back" class="outline" aria-label="Karşılama ekranına dön">
+   <img class="ui-icon" src="icons/chevron-right.svg" alt="">
+  </button>
+  <header class="welcome-brand">
+   <img src="icons/heart.svg" alt="">
+   <strong>VOX<span>LİVE</span></strong>
+   <h2 tabindex="-1" id="signin-title">Giriş yap</h2>
+   <p>Hesabına giriş yap ve sohbete katıl.</p>
+  </header>
  <div class="login-actions">
   <button type="button" id="google-signin" class="login-google">
    <img class="ui-icon" src="icons/google.svg" alt="" aria-hidden="true">
@@ -654,6 +683,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </section>
  </div>
  <p id="login-status" role="status" aria-live="polite">Oturum kontrol ediliyor…</p>
+ </div>
 </section>
 <dialog id="unlock-room-dialog">
  <form id="unlock-room-form">
@@ -995,6 +1025,19 @@ document.querySelectorAll('.nav button').forEach(function(button){
  button.addEventListener('click',function(){show(button.getAttribute('data-target'));});
 });
 
+function showSignin(visible){
+ el('welcome-screen').hidden=visible;
+ el('signin-screen').hidden=!visible;
+ if(visible)el('signin-title').focus();
+ else el('welcome-start').focus();
+}
+el('welcome-start').addEventListener('click',function(){showSignin(true);});
+el('signin-back').addEventListener('click',function(){
+ closePhoneLogin();
+ showSignin(false);
+});
+el('discover-rooms').addEventListener('click',function(){show('rooms');});
+el('discover-broadcast').addEventListener('click',function(){show('broadcast');});
 el('promo-open').addEventListener('click',function(){show('rooms');});
 document.querySelectorAll('.category-tile').forEach(function(button){
  button.addEventListener('click',function(){

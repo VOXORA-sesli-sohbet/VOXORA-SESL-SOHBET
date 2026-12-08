@@ -91,6 +91,15 @@
     var self = voiceParticipants.find(function(person) { return person.isSelf; });
     el('stage-role').textContent = voiceConnected
       ? (self && self.hasSeat ? 'Konuşmacı' : 'Dinleyici') : 'Sese bağlı değilsin';
+    var owner=voiceConnected && currentRoom && voiceParticipants.find(function(person){
+      return person.uid===currentRoom.createdBy && !blockedMembers.has(person.uid);
+    });
+    el('stage-host-spotlight').hidden=!owner;
+    if(owner){
+      var ownerName=owner.isSelf?'Sen':String(owner.name||'Üye');
+      el('stage-host-title').textContent=ownerName;
+      el('stage-host-avatar').textContent=ownerName.trim().charAt(0).toLocaleUpperCase('tr');
+    }
     var count=speakers.length;
     el('voice-seat-summary').textContent=count+' / '+capacity;
     for(var i=0;i<capacity;i++){

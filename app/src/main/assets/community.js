@@ -56,8 +56,12 @@
       result.profiles.forEach(profile => {
         const card = document.createElement('article');
         card.className = 'directory-card';
-        label(card,profile.avatar + ' ' + profile.displayName,'h3');
-        label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        const avatar = label(card,profile.avatar || '👤','div');
+        avatar.className = 'directory-portrait';
+        avatar.setAttribute('aria-hidden','true');
+        label(card,profile.displayName,'h3');
+        const identity = label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        identity.className = 'directory-identity';
         if (profile.bio) label(card,profile.bio);
         button(card,'Mesaj yaz',async event => {
           const control = event.currentTarget;

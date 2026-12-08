@@ -13,8 +13,8 @@ android {
         applicationId 'com.voxlive.app.preview'
         minSdk 24
         targetSdk 35
-        versionCode 21
-        versionName '0.14.3-preview'
+        versionCode 22
+        versionName '0.14.4-preview'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {
