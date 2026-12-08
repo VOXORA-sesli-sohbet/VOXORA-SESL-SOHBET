@@ -1,5 +1,14 @@
 # VOXLİVE
 
+## Mevcut projeye devam · 9 Aralık 2026
+
+Güncel GitHub durumu, doğrulanmış imzalı APK bağlantısı, Render/Firebase/LiveKit kontrolleri,
+admin girişindeki eksik ayarlar ve Android telefondan uygulanacak adımlar
+[Business devam ve telefon rehberinde](BUSINESS_DEVAM_TR.md) bulunur.
+Mevcut hedef `voxlive-9be45` / `com.voxlive.app.preview` / Render backend'idir.
+Aşağıdaki eski sürüm başlıkları geliştirme geçmişidir; o sürümlerdeki "henüz yok" ifadeleri
+güncel kaynakta daha sonra eklenen özelliklerin durumu olarak okunmamalıdır.
+
 VOXLIVE icin Android test uygulamasi.
 
 Bu depodaki APK **önizleme** sürümüdür. Keşfet, oda oluşturma, oda içi ekran ve profil mevcut Android uygulamasında çalışır. Gerçek hesap ve yazışma için Firebase Authentication ve Firestore yapılandırması gerekir. Ses için üretim ve geliştirme bağlantıları ayrıdır.
@@ -7,10 +16,10 @@ Bu depodaki APK **önizleme** sürümüdür. Keşfet, oda oluşturma, oda içi e
 - **SES DENEME** debug APK'nın üst çubuğundan, Google girişi ve Firebase Blaze yükseltmesi olmadan açılır. İki Android telefonla adımlar için [Ücretsiz ses testi](FREE_VOICE_TEST_TR.md).
 - **Oda sesi** için Android istemcisi Firebase oturumunu native tarafta kullanır. Sunucu açık odayı ve konuşma yetkisini doğrular, LiveKit tokenini imzalar. Bu akışın kurulumu için [Üretim ses akışı](VOICE_SETUP_TR.md).
 - Oda sahibi serbest veya onaylı mikrofon modunu seçebilir. Onaylı modda dinleyiciler el kaldırabilir. Oda sahibi isteği kabul edebilir, reddedebilir veya konuşma koltuğundaki üyenin iznini kaldırabilir. Mikrofonu kapatmak koltuğu korur. Katılımcılar menüsünden **Koltuktan kalk** seçeneği dinleyici rolüne döndürür.
-- **Engelle** aynı hesap ve cihazda üyenin sesini susturur, mesajlarını gizler. Profilde engel kaldırılabilir. Üye şikâyetleri yalnızca sunucu yetkisiyle okunabilen Firestore kayıtlarına yazılır. Yönetici inceleme ekranı bulunmaz.
+- **Engelle** aynı hesap ve cihazda üyenin sesini susturur, mesajlarını gizler. Profilde engel kaldırılabilir. Üye şikâyetleri yalnızca sunucu yetkisiyle okunabilen Firestore kayıtlarına yazılır. Yetkili yönetim panelinde şikâyet inceleme ve karar kaydı vardır; canlı girişin Web/MFA ayarları için [devam rehberine](BUSINESS_DEVAM_TR.md) bak.
 - **Gece Sohbeti** Keşfet'te örnek oda olarak gösterilir. Bu kart çevrimdışıdır ve canlı katılım göstermez.
 
-GitHub Actions, `VOXLIVE preview APK` isimli derlemeyi calistirir. Basarili derlemenin `VOXLIVE-preview-APK` adli artifact'i icinde `app-debug.apk` bulunur.
+GitHub Actions, `VOXLIVE preview APK` isimli debug derlemesini çalıştırır. Başarılı işin `VOXLIVE-preview-APK` artifact'inde `app-debug.apk` bulunur. Kalıcı imzayla telefon güncellemesi için `VOXLIVE phone deployment files` akışının `signed-apk` seçeneği ve [doğrulanmış mevcut indirme](BUSINESS_DEVAM_TR.md#3-telefona-indirilebilen-mevcut-apk) kullanılır.
 
 Test APK'si `com.voxlive.app.preview` kimligini kullanir; bu sayede daha once kurulan hatali `com.voxlive.app` uygulamasina zarar vermez.
 

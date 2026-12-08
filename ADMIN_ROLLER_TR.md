@@ -1,11 +1,14 @@
 # VOXLİVE · Yönetim rolleri
 
+Canlı panelin Web ayarları, owner/MFA erişim kontrolü ve telefondan devam için
+[güncel bağlantı rehberini](BUSINESS_DEVAM_TR.md) kullan.
+
 Panel girişi mevcut Google oturumu ve ikinci faktörle yapılır. Sunucu izinleri her istekte kontrol eder. Ekip erişimleri kaldırıldığında sonraki API isteği reddedilir. Mobil uygulamaya giriş ekip erişimi vermez.
 
 | Rol | Bu sürümde kullanılabilen işlemler |
 | --- | --- |
-| Uygulama Sahibi | Süper Admin, Menajer ve BD rolü atama, ekip erişimi kaldırma, işlem geçmişi, genel göstergeler, şikâyet kararları, ajans ve yayıncı onayları ve menajer atama |
-| Süper Admin | Genel göstergeler ve medya kotası, bildirilen içerik inceleme ve şikâyet kararı, ajans ve yayıncı kaydı oluşturma, onaylama veya reddetme, menajer atama |
+| Uygulama Sahibi | Ekip atama/kaldırma, işlem geçmişi, göstergeler, şikâyet/ban/oda yönetimi, partner onayları, katalog ve sistem ayarları, manuel coin yükleme ve farklı yetkilinin açtığı yüksek tutarlı yüklemeyi onaylama |
+| Süper Admin | Göstergeler ve medya kotası, şikâyet/ban/oda yönetimi, partner onayları ve menajer atama, farklı yetkilinin açtığı yüksek tutarlı coin yüklemesini onaylama |
 | Menajer | Yalnız kendisine atanmış ajans ve yayıncı kayıtlarını açma, menajer notu ekleme ve güncelleme |
 | BD Ekibi | Ajans ve yayıncı adayı kaydı, görüşme notu, Yeni, Görüşüldü ve Değerlendirmede aşamaları |
 
@@ -15,7 +18,7 @@ Sahip diğer rolleri **Ekip yetkileri** ekranında UID ve gerekçeyle atar. Mevc
 
 Başvuru akışı **BD kaydı → Süper Admin veya Sahip kararı → onaylanmış kayda Menajer atama** şeklindedir. Geçici iletişim notlarını yazarken parola, kimlik belgesi veya ödeme bilgisi kaydetme. Menajer BD görüşme notunu, BD menajerin dahili notlarını görmez. Kritik değişikliklerde son 15 dakika içinde giriş ve işlem kaydı gerekir.
 
-Bu sürüm coin, iade, ödeme, banka talimatı, finansal onay, ajans üye ilişkileri, yayın ölçümü ve hesap yasaklama işlemlerini gerçekleştirmez. Şikâyet erişimi bildirilmiş oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
+Güncel sürümde hesap banı, LiveKit yayın ölçümü, owner'ın manuel coin yüklemesi ve 100.000 coin ve üzerindeki yüklemelerde farklı yetkili onayı vardır. Mağaza ödemesi, iade, banka talimatı, yayıncı kazancı ve kapsamlı ajans üyeliği henüz tamamlanmamıştır. Şikâyet erişimi bildirilmiş oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır. Güncel finans kapsamı için [owner paneli](OWNER_KAPSAM_TR.md) belgesini kullan.
 
 ## Hesap banı ve menajer takibi
 
