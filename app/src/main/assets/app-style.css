@@ -580,5 +580,5 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 .stage-room-settings { display:grid; gap:10px; }
 .stage-room-settings label { display:grid; gap:4px; }
 .stage-room-settings :is(input,select,textarea) { width:100%; min-height:44px; }
-#minimized-room { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
+#minimized-room:not([hidden]) { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
 #minimized-room button { min-height:44px; padding:6px 12px; }
