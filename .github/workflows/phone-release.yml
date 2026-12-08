@@ -87,8 +87,14 @@ jobs:
               cfg = json.load(stream)
           assert cfg['project_info']['project_id'] == 'voxlive-9be45', 'Unexpected Firebase project'
           assert str(cfg['project_info']['project_number']) == '594257974469', 'Unexpected Firebase project number'
-          assert any(c['client_info']['android_client_info']['package_name'] == 'com.voxlive.app.preview'
-                     for c in cfg.get('client', [])), 'Missing Android application in Firebase'
+          client = next((c for c in cfg.get('client', [])
+                         if c['client_info']['android_client_info']['package_name'] == 'com.voxlive.app.preview'), None)
+          assert client is not None, 'Missing Android application in Firebase'
+          assert any(item.get('client_type') == 3 and item.get('client_id', '').endswith('.apps.googleusercontent.com')
+                     for item in client.get('oauth_client', [])), (
+              'Google OAuth web client is missing. Enable Google sign-in, add the signing fingerprints, '
+              'and replace FIREBASE_GOOGLE_SERVICES_JSON_B64 with a fresh Firebase Android configuration.'
+          )
           PY
           gradle --no-daemon :app:assembleRelease :app:bundleRelease :app:lintRelease
       - name: Sign with the owner-provided key
