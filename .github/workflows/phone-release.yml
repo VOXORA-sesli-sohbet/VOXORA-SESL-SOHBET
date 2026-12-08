@@ -6,7 +6,7 @@ on:
         description: File to build
         type: choice
         required: true
-        options: [cloud-init, signed-apk, signing-fingerprints, firestore]
+        options: [cloud-init, signed-apk, signing-fingerprints, firestore, direct-apk]
       provider:
         description: VPS provider (cloud-init only)
         type: choice
@@ -168,3 +168,36 @@ jobs:
           project_id: voxlive-9be45
       - name: Deploy Firestore rules and indexes
         run: npx --yes firebase-tools@latest deploy --non-interactive --project voxlive-9be45 --only firestore:rules,firestore:indexes
+
+  direct-apk:
+    if: inputs.artifact == 'direct-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download signed Android package
+        uses: actions/download-artifact@v4
+        with:
+          name: VOXLIVE-Signed-APK
+          run-id: 48090908587
+          github-token: ${{ github.token }}
+      - name: Publish APK as a direct download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v0.14.5
+          commit=1cdb078
+          commit=$(gh api "repos/$GH_REPO/commits/$commit" --jq '.sha')
+          test -s VOXLIVE.apk
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" VOXLIVE.apk
+          else
+            gh release create "$tag" VOXLIVE.apk --target "$commit" \
+              --title 'VOXLİVE 0.14.5 Android' \
+              --notes 'İmzalı Android kurulum dosyası. Sunucu bağlantısı doğrulaması sürüyor.' \
+              --prerelease --latest=false
+          fi
