@@ -43,6 +43,8 @@ jobs:
           new Function(match[1]);
           console.log('Navigation screen and JavaScript checks passed.');
           NODE
+      - name: Test 0.14.9 reference UI and published service hub
+        run: node --test tests/0149-*.test.js
       - name: Test VOXLIVE Banner Studio and weekly event
         run: node tests/preview-ui.test.js
       - name: Test delayed native responses and release verification
