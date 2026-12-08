@@ -8,7 +8,7 @@ import {
 const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const labels = {pending:'Bekliyor', resolved:'Sonuçlandı', dismissed:'Reddedildi'};
-let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner;
+let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner, selectedAccount;
 let revision = 0;
 
 async function api(action, payload = {}) {
@@ -48,10 +48,11 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','staff','audit']) el(name).hidden = tab !== name;
-  selectedPartner=null;
+  for (const name of ['partners','accounts','staff','audit']) el(name).hidden = tab !== name;
+  selectedPartner=selectedAccount=null;
   el('partner-edit').hidden=true;
-  for (const name of ['dashboard','reports','partners','staff','audit']) {
+  el('account-result').hidden=true;
+  for (const name of ['dashboard','reports','partners','accounts','staff','audit']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -143,6 +144,7 @@ function can(permission) {
   return access?.permissions.includes(permission) === true;
 }
 
+const followupNames={onboarding:'Başlangıç',active:'Aktif takip',paused:'Beklemede'};
 const stageNames={new:'Yeni',contacted:'Görüşüldü',review:'Değerlendirmede',approved:'Onaylandı',declined:'Reddedildi'};
 const roleNames={owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',disabled:'Erişim kapalı'};
 function record(host,text){
@@ -163,7 +165,10 @@ async function partners(){
   if(current!==revision)return;
   if(!result.items.length)record(host,'Henüz kayıt yok.');
   for(const item of result.items){
-    const row=record(host,(item.kind==='agency'?'Ajans':'Yayıncı')+' · '+item.name+' · '+stageNames[item.stage]);
+    const tracking=!can('recruitPartners') && item.stage==='approved'
+      ? [followupNames[item.managerStatus],item.nextMeeting].filter(Boolean).join(' · ') : '';
+    const row=record(host,[(item.kind==='agency'?'Ajans':'Yayıncı'),item.name,stageNames[item.stage],tracking]
+      .filter(Boolean).join(' · '));
     const editable=!can('recruitPartners')||!['approved','declined'].includes(item.stage);
     if(!editable)continue;
     const button=document.createElement('button');
@@ -186,6 +191,9 @@ function editPartner(item){
   }
   select.value=item.stage;
   el('partner-manager').value=item.managerUid||'';
+  el('manager-tracking').hidden=!assigned;
+  el('manager-status').value=item.managerStatus||'onboarding';
+  el('manager-meeting').value=item.nextMeeting||'';
   el('partner-note-label').textContent=assigned?'Menajer notu':'Başvuru ve görüşme notu';
   el('partner-note').value=(assigned?item.managerNote:item.intakeNote)||'';
   el('partner-edit').hidden=false;
@@ -199,6 +207,26 @@ async function staff(){
   if(!result.items.length)record(host,'Panelden atanmış ekip üyesi yok.');
   for(const item of result.items)record(host,item.uid+' · '+(roleNames[item.role]||'Bilinmiyor'));
 }
+function accounts(){
+  selectTab('accounts');
+}
+async function lookupAccount(uid){
+  const current=revision;
+  selectedAccount=null;
+  el('account-result').hidden=true;
+  const account=await api('accountDetail',{uid});
+  if(revision!==current)return;
+  selectedAccount=account;
+  el('account-name').textContent=account.name+' · '+account.uid;
+  el('account-state').textContent=account.banned?'VOXLİVE erişimi askıda.'
+    :account.authDisabled?'Firebase hesabı dışarıdan devre dışı bırakılmış.':'VOXLİVE erişimi açık.';
+  if(account.protected)el('account-state').textContent+=' Etkin ekip veya sahip hesabı korunuyor.';
+  el('account-decision').hidden=account.protected&&!account.banned;
+  el('account-submit').textContent=account.banned?'Banı kaldır':'Ban ver';
+  el('account-reason').value='';
+  el('account-result').hidden=false;
+}
+
 async function audit(){
   const current=selectTab('audit');
   const host=el('audit-items');host.replaceChildren();
@@ -213,9 +241,9 @@ async function audit(){
 
 function resetSession() {
   revision++;
-  access = selected = selectedPartner = resolver = verificationId = null;
+  access = selected = selectedPartner = selectedAccount = resolver = verificationId = null;
   for (const list of ['partner-items','staff-items','audit-items']) el(list).replaceChildren();
-  for (const form of ['partner-create','partner-edit','staff-form']) el(form).reset();
+  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision']) el(form).reset();
   verifier?.clear();
   verifier = null;
   el('workspace').hidden = true;
@@ -246,6 +274,7 @@ try {
       el('dashboard-tab').hidden=!can('viewDashboard');
       el('reports-tab').hidden=!can('reviewReports');
       el('partners-tab').hidden=!(can('managePartners')||can('assignedPartners')||can('recruitPartners'));
+      el('accounts-tab').hidden=!can('moderateAccounts');
       el('staff-tab').hidden=!can('manageStaff');
       el('audit-tab').hidden=!can('reviewAudit');
       el('workspace').hidden=false;
@@ -308,7 +337,7 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,staff,audit})){
+  for(const [tab,task] of Object.entries({partners,accounts,staff,audit})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
   el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
@@ -319,10 +348,28 @@ try {
   el('partner-edit').addEventListener('submit',run(el('partner-edit').querySelector('button'),async ()=>{
     if(!selectedPartner)return;
     const data={id:selectedPartner,note:el('partner-note').value};
-    if(!can('assignedPartners'))data.stage=el('partner-stage').value;
+    if(can('assignedPartners')){
+      data.managerStatus=el('manager-status').value;
+      data.nextMeeting=el('manager-meeting').value;
+    } else data.stage=el('partner-stage').value;
     if(can('managePartners'))data.managerUid=el('partner-manager').value.trim();
     await api('partnerUpdate',data);
     await partners();
+  }));
+  el('account-lookup').addEventListener('submit',run(el('account-lookup').querySelector('button'),async ()=>{
+    await lookupAccount(el('account-uid').value.trim());
+  }));
+  el('account-decision').addEventListener('submit',run(el('account-submit'),async ()=>{
+    const account=selectedAccount;
+    if(!account)return;
+    const result=await api(account.banned?'accountUnban':'accountBan',{
+      uid:account.uid,reason:el('account-reason').value
+    });
+    if(selectedAccount?.uid!==account.uid)return;
+    await lookupAccount(account.uid);
+    status(result.banned
+      ? result.roomsUpdated?'Hesap askıya alındı.':'Hesap askıya alındı. Aktif ses bağlantısı henüz doğrulanamadı.'
+      :'VOXLİVE banı kaldırıldı.');
   }));
   el('staff-form').addEventListener('submit',run(el('staff-form').querySelector('button'),async ()=>{
     await api('staffSet',{uid:el('staff-uid').value,role:el('staff-role').value,reason:el('staff-reason').value});

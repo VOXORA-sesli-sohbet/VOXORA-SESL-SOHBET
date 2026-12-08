@@ -1,8 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function loggedIn() {
+    function supportedAccount() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider in ['google.com','phone'];
+    }
+    function loggedIn() {
+      return supportedAccount() &&
+        !exists(/databases/$(database)/documents/adminAccountBans/$(request.auth.uid));
+    }
+    match /adminAccountBans/{uid} {
+      allow get: if supportedAccount() && request.auth.uid == uid;
     }
     function adult() {
       return loggedIn() && get(/databases/$(database)/documents/adultAccounts/$(request.auth.uid)).data.eligible == true;

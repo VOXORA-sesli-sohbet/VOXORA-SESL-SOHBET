@@ -1,10 +1,11 @@
 'use strict';
 
 const {AdminError} = require('./policy');
+const {collection:banCollection} = require('../account-access');
 
 const permissions = {
-  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners'],
-  superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners'],
+  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts'],
+  superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts'],
   manager: ['assignedPartners'],
   bd: ['recruitPartners']
 };
@@ -42,7 +43,7 @@ function staffAccess(user, record, ownerUid) {
   }
   if (legacy.superAdmin === true) return {role:'superAdmin',permissions:permissions.superAdmin};
   return {role:'legacy',permissions:permissions.superAdmin.filter(key=>
-    key !== 'managePartners' && legacy[key] === true)};
+    !['managePartners','moderateAccounts'].includes(key) && legacy[key] === true)};
 }
 
 function partnerView(doc, role) {
@@ -52,6 +53,8 @@ function partnerView(doc, role) {
   if (role !== 'bd') {
     result.managerNote=data.managerNote || '';
     result.managerUid=data.managerUid || '';
+    result.managerStatus=data.managerStatus || 'onboarding';
+    result.nextMeeting=data.nextMeeting || '';
   }
   return result;
 }
@@ -89,7 +92,8 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     if (uid===ownerUid || target.customClaims?.voxliveAdmin?.owner===true) throw new AdminError(403,'Sahip yetkisi bu panelden değiştirilemez.');
     const ref=staff.doc(uid);
     await db.runTransaction(async tx=>{
-      const current=await tx.get(ref);
+      const [current,ban]=await tx.getAll(ref,db.collection(banCollection).doc(uid));
+      if(next!=='disabled' && ban.exists)throw new AdminError(400,'Önce hesabın banını kaldır.');
       tx.set(ref,{role:next,updatedAt:at,updatedBy:user.uid});
       tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,reason}));
     });
@@ -127,7 +131,19 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
       const manager=await tx.get(staff.doc(user.uid));
       if (manager.get('role')!=='manager') throw new AdminError(403,'Menajer yetkisi kaldırıldı.');
       const managerNote=stringField(input.note,500,'Menajer notu');
-      tx.update(ref,{managerNote,updatedAt:at});
+      const patch={managerNote,updatedAt:at};
+      if(input.managerStatus!==undefined){
+        if(!['onboarding','active','paused'].includes(input.managerStatus))throw new AdminError(400,'Takip durumu geçersiz.');
+        patch.managerStatus=input.managerStatus;
+      }
+      if(input.nextMeeting!==undefined){
+        const date=input.nextMeeting;
+        if(typeof date!=='string'||(date!=='' && (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date)))
+          throw new AdminError(400,'Görüşme tarihi geçersiz.');
+        patch.nextMeeting=date;
+      }
+      tx.update(ref,patch);
     } else {
       const stage=input.stage;
       if (!stages.includes(stage)) throw new AdminError(400,'Aşama geçersiz.');
@@ -156,4 +172,4 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
   return {id:ref.id};
 }
 
-module.exports={names,requireMfa,requireRecent,staffAccess,staffAction};
+module.exports={names,requireMfa,requireRecent,staffUid,staffAccess,staffAction};

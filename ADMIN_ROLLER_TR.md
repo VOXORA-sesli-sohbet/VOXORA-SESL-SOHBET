@@ -16,3 +16,13 @@ Sahip diğer rolleri **Ekip yetkileri** ekranında UID ve gerekçeyle atar. Mevc
 Başvuru akışı **BD kaydı → Süper Admin veya Sahip kararı → onaylanmış kayda Menajer atama** şeklindedir. Geçici iletişim notlarını yazarken parola, kimlik belgesi veya ödeme bilgisi kaydetme. Menajer BD görüşme notunu, BD menajerin dahili notlarını görmez. Kritik değişikliklerde son 15 dakika içinde giriş ve işlem kaydı gerekir.
 
 Bu sürüm coin, iade, ödeme, banka talimatı, finansal onay, ajans üye ilişkileri, yayın ölçümü ve hesap yasaklama işlemlerini gerçekleştirmez. Şikâyet erişimi bildirilmiş oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
+
+## Hesap banı ve menajer takibi
+
+Sahip ve Süper Admin, **Hesaplar ve banlar** sekmesinde VOXLİVE UID ile hesabı bulur. Ban verme ve kaldırma için son 15 dakika içinde giriş ve 8–500 karakter gerekçe gerekir. Ban geri alınana kadar sürer. Etkin ekip ve sahip hesapları korunur. Hesap bilgileri listesinde telefon ve e-posta yer almaz.
+
+Ban kaydı VOXLİVE istemcisinin Firestore erişimini ve sunucu token isteklerini engeller. Bu işlem Firebase hesabını silmez. Canlı medya sunucusuna katılımcıyı çıkarma isteği gönderilir. Kaldırma doğrulanamazsa panel bunu bildirir ve Render backend’i aktif oturumları sonraki kontrolünde yeniden inceler. Sahip panelindeki işlem geçmişi kimin, kimi hangi gerekçeyle banladığını veya banı kaldırdığını gösterir.
+
+Menajer, atanmış kayıtların takip durumunu Başlangıç, Aktif takip veya Beklemede olarak ayarlar. Sonraki görüşme tarihini ve ekip içi notu ekleyebilir. Sahip ve Süper Admin, atanmış kayıtların takip durumunu görebilir.
+
+Canlıya geçerken önce Firestore kurallarını dağıt, sonra backend’i güncelle. Telefonun ban durumunu girişte gösterebilmesi için güncel APK gerekir.

@@ -35,6 +35,7 @@
         <button id="dashboard-tab" type="button">Kontrol paneli</button>
         <button id="reports-tab" type="button">Şikâyetler</button>
         <button id="partners-tab" type="button">Ajans ve yayıncılar</button>
+        <button id="accounts-tab" type="button">Hesaplar ve banlar</button>
         <button id="staff-tab" type="button">Ekip yetkileri</button>
         <button id="audit-tab" type="button">İşlem geçmişi</button>
       </nav>
@@ -104,10 +105,35 @@
           <select id="partner-stage"></select>
           <label for="partner-manager" id="partner-manager-label">Atanacak menajerin Firebase UID’si</label>
           <input id="partner-manager" maxlength="128">
+          <div id="manager-tracking" hidden>
+            <label for="manager-status">Takip durumu</label>
+            <select id="manager-status">
+              <option value="onboarding">Başlangıç</option><option value="active">Aktif takip</option><option value="paused">Beklemede</option>
+            </select>
+            <label for="manager-meeting">Sonraki görüşme</label>
+            <input id="manager-meeting" type="date">
+          </div>
           <label for="partner-note" id="partner-note-label">Not</label>
           <textarea id="partner-note" maxlength="500"></textarea>
           <button class="primary">Kaydet</button>
         </form>
+      </section>
+      <section id="accounts" hidden>
+        <h1>Hesaplar ve banlar</h1>
+        <form id="account-lookup" class="detail">
+          <label for="account-uid">Kullanıcının VOXLİVE ID’si</label>
+          <input id="account-uid" maxlength="128" required>
+          <button class="primary">Hesabı bul</button>
+        </form>
+        <section id="account-result" class="detail" hidden>
+          <h2 id="account-name"></h2>
+          <p id="account-state"></p>
+          <form id="account-decision">
+            <label for="account-reason">Gerekçe</label>
+            <textarea id="account-reason" minlength="8" maxlength="500" required></textarea>
+            <button id="account-submit" type="submit" class="primary"></button>
+          </form>
+        </section>
       </section>
       <section id="staff" hidden>
         <h1>Ekip yetkileri</h1>

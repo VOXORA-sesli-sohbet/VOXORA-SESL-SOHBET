@@ -4,6 +4,8 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {AdminError, reportReference, decision, digest, roomId} = require('./policy');
 const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
+const {accountAction} = require('./accounts');
+const {accountBanned} = require('../account-access');
 
 const assets = new Map([
   ['', ['index.html','text/html']],
@@ -11,7 +13,7 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, ownerUid, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
@@ -40,6 +42,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, health = asy
         throw new AdminError(401,'Oturum geçersiz. Yeniden giriş yap.');
       }
       requireMfa(user);
+      if(await accountBanned(db,user.uid))throw new AdminError(403,'Hesap erişimi kısıtlandı.');
       const staffRecord = (await db.collection('adminStaff').doc(user.uid).get()).data();
       const access = staffAccess(user,staffRecord,ownerUid);
       if (!access.permissions.length) throw new AdminError(403,'Bu hesap için yönetim yetkisi yok.');
@@ -48,6 +51,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, health = asy
       const required = {
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
+        accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
@@ -59,6 +63,8 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, health = asy
       if (!granted) throw new AdminError(403,'Bu işlem için yetkin yok.');
       if (action==='resolve') requireRecent(user);
       await rateLimit(db,user.uid);
+      if (['accountDetail','accountBan','accountUnban'].includes(action))
+        return res.json(await accountAction({action,input:req.body,user,db,auth,at:timestamp(),ownerUid,evict}));
       if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
         return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
       if (action === 'health') return res.json(await health());

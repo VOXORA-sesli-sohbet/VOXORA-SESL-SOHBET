@@ -444,6 +444,23 @@ public class MainActivity extends Activity {
             return;
         }
         String uid = user.getUid();
+        database.collection("adminAccountBans").document(uid).get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(ban -> {
+                    if (!isStillSignedIn(uid)) return;
+                    if (ban.exists()) {
+                        signOutUser();
+                        emit("signed_out", "VOXLİVE hesabın askıya alındı.", null, null);
+                    } else {
+                        checkAccountEligibility(user, uid);
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (isStillSignedIn(uid)) emit("signed_out",
+                            "Hesap erişimi doğrulanamadı. Bağlantıyı kontrol edip tekrar giriş yap.", null, null);
+                });
+    }
+
+    private void checkAccountEligibility(FirebaseUser user, String uid) {
         database.collection("adultAccounts").document(uid).get(com.google.firebase.firestore.Source.SERVER)
                 .addOnSuccessListener(snapshot -> {
                     if (!isStillSignedIn(uid)) return;

@@ -33,3 +33,5 @@ form button { justify-self:start; }
 .role-label { padding:8px 10px; margin:0; color:#183257; background:#e9eff8; border-radius:7px; font-weight:750; }
 #partners .detail, #staff .detail { margin-bottom:16px; }
 #partners input, #partners textarea, #staff input, #staff textarea { min-width:0; max-width:100%; }
+#manager-tracking:not([hidden]) { display:grid; gap:7px; }
+#account-result { overflow-wrap:anywhere; }

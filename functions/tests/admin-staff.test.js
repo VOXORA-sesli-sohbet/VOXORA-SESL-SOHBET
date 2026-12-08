@@ -22,8 +22,9 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const db=getFirestore(initializeApp({projectId:'demo-voxlive-staff'},'staff-test'));
   const {createAdminHandler}=require('../admin/handler');
   const claims={super:{superAdmin:true}};
+  const evicted=[];
   const handler=createAdminHandler({
-    db,ownerUid:'owner',timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
+    db,ownerUid:'owner',evict:async uid=>{evicted.push(uid);return true;},timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
     auth:{
       verifyIdToken:async token=>{
         const uid=token.split('.')[0];
@@ -48,6 +49,16 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('owner','staffSet',{uid:'stale',role:'bd',reason})).code,200);
     assert.equal((await call('stale','partnerCreate',{kind:'agency',name:'Geç oturum'})).code,403);
     assert.equal((await call('bd','dashboard')).code,403);
+    assert.equal((await call('bd','accountBan',{uid:'member',reason})).code,403);
+    assert.equal((await call('super','accountBan',{uid:'owner',reason})).code,403);
+    assert.equal((await call('owner','accountBan',{uid:'manager',reason})).code,403);
+    assert.equal((await call('super','accountBan',{uid:'member',reason:'x'})).code,400);
+    assert.equal((await call('super','accountBan',{uid:'member',reason})).roomsUpdated,true);
+    assert.deepEqual(evicted,['member']);
+    assert.equal((await call('super','accountDetail',{uid:'member'})).banned,true);
+    assert.equal((await call('owner','staffSet',{uid:'member',role:'manager',reason})).code,400);
+    assert.equal((await call('super','accountUnban',{uid:'member',reason})).banned,false);
+    assert.equal((await call('super','accountDetail',{uid:'member'})).banned,false);
     const applicant=await call('bd','partnerCreate',{kind:'agency',name:'Ajans A',note:'İlk görüşme'});
     const other=await call('bd','partnerCreate',{kind:'publisher',name:'Yayıncı B'});
     assert.equal(applicant.code,200);
@@ -59,12 +70,17 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal(scoped.items[0].id,applicant.id);
     assert.equal(scoped.items[0].intakeNote,undefined);
     assert.equal((await call('manager','partnerUpdate',{id:other.id,note:'Bu kayda atanmadı'})).code,404);
-    assert.equal((await call('manager','partnerUpdate',{id:applicant.id,note:'Eğitim planlandı'})).code,200);
+    assert.equal((await call('manager','partnerUpdate',{id:applicant.id,note:'Eğitim planlandı',managerStatus:'active',nextMeeting:'2026-12-20'})).code,200);
+    assert.equal((await call('manager','partnersList')).items[0].nextMeeting,'2026-12-20');
+    assert.equal((await call('manager','partnerUpdate',{id:applicant.id,note:'Geçersiz tarih',nextMeeting:'2026-02-31'})).code,400);
     const bd=await call('bd','partnersList');
     assert(bd.items.every(item=>item.managerNote===undefined && item.managerUid===undefined));
     assert.equal((await call('owner','staffSet',{uid:'manager',role:'disabled',reason})).code,200);
     assert.equal((await call('manager','partnersList')).code,403);
     assert.equal((await call('super','auditList')).code,403);
-    assert((await call('owner','auditList')).items.some(item=>item.action==='staff.role' && item.target==='manager'));
+    const activity=(await call('owner','auditList')).items;
+    assert(activity.some(item=>item.action==='staff.role' && item.target==='manager'));
+    assert(activity.some(item=>item.action==='account.ban' && item.target==='member' && item.reason===reason));
+    assert(activity.some(item=>item.action==='account.unban' && item.target==='member'));
   } finally {await db.terminate();}
 });

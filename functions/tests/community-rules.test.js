@@ -5,7 +5,7 @@ const localEmulator = /^(127\.0\.0\.1|localhost):[0-9]+$/.test(process.env.FIRES
 test('Firestore denies private data and bypasses, allows delegated room moderation and direct messages',
  {skip:!localEmulator}, async () => {
   const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-  const {doc,getDoc,setDoc,updateDoc,serverTimestamp}=require('firebase/firestore');
+  const {doc,getDoc,setDoc,deleteDoc,updateDoc,serverTimestamp}=require('firebase/firestore');
   const {directThreadId} = require('../community');
   const room='RULESLOCKEDROOM00001', owner='rules-owner', guest='rules-guest', third='rules-third', adult='rules-public';
   const id=directThreadId(owner,guest);
@@ -40,6 +40,14 @@ test('Firestore denies private data and bypasses, allows delegated room moderati
     const message={senderId:guest,text:'Merhaba',createdAt:serverTimestamp()};
     await assertSucceeds(setDoc(doc(b,'directThreads/'+id+'/messages/hello'),message));
     await assertFails(setDoc(doc(a,'directThreads/'+id+'/messages/forged'),message));
+    await assertFails(setDoc(doc(b,'adminAccountBans/'+owner),{}));
+    await app.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),'adminAccountBans/'+guest),{}));
+    await assertSucceeds(getDoc(doc(b,'adminAccountBans/'+guest)));
+    await assertFails(getDoc(doc(c,'adminAccountBans/'+guest)));
+    await assertFails(getDoc(doc(b,'rooms/'+room)));
+    await assertFails(getDoc(doc(b,'directThreads/'+id+'/messages/existing')));
+    await app.withSecurityRulesDisabled(async context=>deleteDoc(doc(context.firestore(),'adminAccountBans/'+guest)));
+    await assertSucceeds(getDoc(doc(b,'rooms/'+room+'/messages/existing')));
     await app.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),'directBlocks/'+id+'/by/'+owner),{}));
     await assertFails(setDoc(doc(b,'directThreads/'+id+'/messages/blocked'),message));
    } finally { await app.cleanup(); }

@@ -24,6 +24,12 @@ function configuredMedia() {
 const {validRoomIds, summarizeParticipants} = require('./room-presence');
 
 const {CommunityError,runCommunity,requireAdult,roomAccess} = require('./community');
+const {accountBanned,evictFromRooms} = require('./account-access');
+async function verifyActiveAccount(token) {
+ const account=await getAuth().verifyIdToken(token,true);
+ if(await accountBanned(getFirestore(),account.uid))throw new CommunityError(403,'Hesabın askıya alındı.');
+ return account;
+}
 const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment']);
 
 exports.voiceToken=onRequest({
@@ -42,7 +48,7 @@ exports.voiceToken=onRequest({
  }
  if (communityActions.has(req.body.action)) {
    try {
-     const account = await getAuth().verifyIdToken(authHeader.slice(7),true);
+     const account = await verifyActiveAccount(authHeader.slice(7));
      return res.json(await runCommunity(getFirestore(),account,req.body,() => FieldValue.serverTimestamp()));
    } catch (error) {
      if (error instanceof CommunityError) return res.status(error.status).json({message:error.message});
@@ -61,7 +67,7 @@ exports.voiceToken=onRequest({
  const adapters={
   serverUrl,
   verifyFirebaseToken:async token=>{
-    const account = await getAuth().verifyIdToken(token,true);
+    const account = await verifyActiveAccount(token);
     if (supportedSignIn(account)) await requireAdult(getFirestore(),account.uid);
     return account;
   },
@@ -208,7 +214,7 @@ const ADMIN_HEALTH_TOKEN = defineSecret('ADMIN_HEALTH_TOKEN');
 const ADMIN_WEB_API_KEY = defineString('ADMIN_WEB_API_KEY', {default:''});
 const ADMIN_WEB_AUTH_DOMAIN = defineString('ADMIN_WEB_AUTH_DOMAIN', {default:''});
 
-exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_HEALTH_TOKEN]},
+exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_HEALTH_TOKEN,API_KEY,API_SECRET]},
   createAdminHandler({
     auth:{
       verifyIdToken:(token,checkRevoked) => getAuth().verifyIdToken(token,checkRevoked),
@@ -216,6 +222,7 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
     },
     db:getFirestore(),
     ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
+    evict:uid => evictFromRooms(voiceRoomService(),uid),
     timestamp:() => FieldValue.serverTimestamp(),
     health:() => configuredMedia()?.mode === 'cloud-build'
       ? {state:'cloud-build',limits:cloudBuild}

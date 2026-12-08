@@ -5,6 +5,7 @@ const {getFirestore} = require('firebase-admin/firestore');
 const {RoomServiceClient,TrackSource} = require('livekit-server-sdk');
 const {mediaProvider} = require('./media-provider');
 const {deploymentReadiness} = require('./deployment-readiness');
+const {collection:banCollection} = require('./account-access');
 const functions = require('./index');
 const provider = mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL,process.env.LIVEKIT_INTERNAL_URL);
 
@@ -37,6 +38,10 @@ app.use((error, _req, res, _next) => {
 });
 
 const active = new Map();
+let banned = new Set();
+db.collection(banCollection).onSnapshot(snapshot=>{
+  banned=new Set(snapshot.docs.map(doc=>doc.id));
+},error=>console.error('Account restrictions unavailable',error?.code || error?.name));
 
 function watch(ref) {
   const state = {room:null,approved:null,stop:[],failed:false};
@@ -73,6 +78,13 @@ async function reconcile() {
     const sources = ['call','broadcast'].includes(room.mediaMode)
       ? [TrackSource.MICROPHONE,TrackSource.CAMERA] : [TrackSource.MICROPHONE];
     for (const person of people) {
+      if (banned.has(person.identity)) {
+        try { await media.removeParticipant(name,person.identity); }
+        catch (error) {
+          if (error?.code !== 'not_found' && error?.status !== 404) throw error;
+        }
+        continue;
+      }
       const canPublish = (room.micMode === 'free' && room.mediaMode !== 'broadcast') ||
         person.identity === room.createdBy || approved.has(person.identity);
       if (person.permission?.canPublish === canPublish) continue;
