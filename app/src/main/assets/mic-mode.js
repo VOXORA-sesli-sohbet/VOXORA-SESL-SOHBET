@@ -82,7 +82,7 @@ function ask(){
   return msg('Mikrofon isteğin gönderiliyor…');
  }
  if(!voice())return msg('Android ses bağlantısı gerekli.');
- if(!connected){joinAfter=true;voice().join(room);msg('Ses kanalına bağlanılıyor…')}
+ if(!connected){joinAfter=true;voice().join(room);msg('Ses kanalına dinleyici olarak bağlanılıyor…')}
  else if(!mic)voice().setMicrophoneEnabled(true);
 }
 var previousLive=w.voxliveLiveUpdate;
@@ -115,7 +115,7 @@ w.voxliveVoiceUpdate=function(e){
  if(!e)return;
  if(e.status==='connected'){
   connected=true;mic=false;
-  if(joinAfter&&allowed()&&voice()){joinAfter=false;voice().setMicrophoneEnabled(true);}
+  if(joinAfter){joinAfter=false;msg('Ses bağlantısı hazır. Konuşmak için boş koltuğa tekrar dokun veya mikrofonu aç.');}
  }else if(e.status==='unmuted')mic=true;
  else if(e.status==='muted')mic=false;
  else if(['error','disconnected','unconfigured'].includes(e.status)){
