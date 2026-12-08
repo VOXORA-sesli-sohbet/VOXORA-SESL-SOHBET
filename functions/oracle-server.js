@@ -5,6 +5,11 @@ const {getFirestore} = require('firebase-admin/firestore');
 const {RoomServiceClient,TrackSource} = require('livekit-server-sdk');
 const {mediaProvider} = require('./media-provider');
 const {deploymentReadiness} = require('./deployment-readiness');
+const {findRenderFirebaseCredentials}=require('./render-firebase');
+if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+  const credentials=findRenderFirebaseCredentials('voxlive-9be45');
+  if (credentials) process.env.GOOGLE_APPLICATION_CREDENTIALS=credentials;
+}
 const functions = require('./index');
 const provider = mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL,process.env.LIVEKIT_INTERNAL_URL);
 
