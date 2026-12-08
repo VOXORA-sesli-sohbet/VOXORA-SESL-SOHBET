@@ -14,6 +14,7 @@ function draw(){
  el('stage-mic-settings').hidden=!canModerate();
  el('stage-mic-requests').hidden=!canModerate();
  el('stage-mic-requests').textContent='✋ '+queue.length;
+ el('stage-mic-request').hidden=mediaMode==='voice'&&mode==='free';
  el('stage-mic-request').disabled=!room||(!allowed()&&request==='pending');
  el('stage-mic-request').textContent=allowed()?'Koltuğa geç':request==='pending'?'Onay bekleniyor':'El kaldır';
  el('voice-toggle-mic').disabled=!connected||(!allowed()&&!mic);
