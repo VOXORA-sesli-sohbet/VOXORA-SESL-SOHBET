@@ -46,6 +46,7 @@ class Element {
   constructor() { this.listeners={};this.children=[];this.value='';this.textContent='';this.disabled=false;this.scrollHeight=0; }
   addEventListener(name,fn) {(this.listeners[name]??=[]).push(fn);}
   dispatch(name) {for(const fn of this.listeners[name]??[])fn({preventDefault(){}});}
+  click() {this.dispatch('click');}
   setAttribute() {}
   focus() {}
   appendChild(child) {this.children.push(child);return child;}
@@ -74,7 +75,8 @@ const window={
     getUid(){return signedIn?'uid123456':''},
     getRegion(){return region},
     getCategory(){return category},
-    navigate(route){navigations.push(route)}
+    navigate(route){navigations.push(route)},
+    feedback(message){calls.push(["notice",message])}
   },
   VOXLIVEVoice:{
     join(roomId){calls.push(['voice-join',roomId])},
@@ -187,6 +189,10 @@ assert.deepEqual(calls.at(-1),['create','Herkese açık','tr','chat',8]);
 item('leave-live-room').dispatch('click');
 assert.deepEqual(calls.slice(-2),[['leave'],['voice-leave']], 'Leaving the room disconnects chat and microphone');
 assert.equal(navigations.at(-1),'rooms');
+window.voxliveLiveUpdate({event:'entered',room:{id:roomId,name:'Test odası',status:'open'}});
+window.voxliveLiveUpdate({event:'room-closed',roomId});
+assert.equal(navigations.at(-1),'rooms');
+assert.deepEqual(calls.slice(-3),[['leave'],['voice-leave'],['notice','Bu oda yönetim tarafından kapatıldı.']]);
 window.VOXLIVELiveUI.reset();
 signedIn=false;
 window.voxliveLiveUpdate({event:'rooms',rooms:[{id:roomId,name:'X'}]});

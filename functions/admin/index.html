@@ -35,6 +35,7 @@
         <button id="dashboard-tab" type="button">Kontrol paneli</button>
         <button id="reports-tab" type="button">Şikâyetler</button>
         <button id="partners-tab" type="button">Ajans ve yayıncılar</button>
+        <button id="rooms-tab" type="button">Odalar ve yayınlar</button>
         <button id="accounts-tab" type="button">Hesaplar ve banlar</button>
         <button id="staff-tab" type="button">Ekip yetkileri</button>
         <button id="audit-tab" type="button">İşlem geçmişi</button>
@@ -46,6 +47,16 @@
           <div><dt>Açık oda kaydı</dt><dd id="openRooms">—</dd></div>
           <div><dt>Toplam şikâyet</dt><dd id="reports">—</dd></div>
         </dl>
+        <section id="owner-overview" hidden aria-labelledby="owner-overview-title">
+          <h2 id="owner-overview-title">Sahip özeti</h2>
+          <p id="owner-overview-status" role="status"></p>
+          <dl class="metrics">
+            <div><dt>Banlı hesaplar</dt><dd id="owner-bannedAccounts">—</dd></div>
+            <div><dt>Panelden yetkilendirilen ekip</dt><dd id="owner-assignedStaff">—</dd></div>
+            <div><dt>Karar bekleyen başvurular</dt><dd id="owner-applications">—</dd></div>
+            <div><dt>Açık yayın kayıtları</dt><dd id="owner-openBroadcasts">—</dd></div>
+          </dl>
+        </section>
         <h2>Medya sunucusu</h2>
         <p id="health-status" role="status"></p>
         <section id="cloud-quotas" hidden aria-label="LiveKit Cloud Build kotaları">
@@ -117,6 +128,28 @@
           <textarea id="partner-note" maxlength="500"></textarea>
           <button class="primary">Kaydet</button>
         </form>
+      </section>
+      <section id="rooms" hidden>
+        <div class="section-title">
+          <h1>Odalar ve yayınlar</h1>
+          <label>Durum <select id="rooms-status"><option value="open">Açık</option><option value="closed">Kapalı</option></select></label>
+        </div>
+        <form id="room-lookup" class="detail">
+          <label for="room-uid">Tam oda ID’si</label>
+          <input id="room-uid" maxlength="20" minlength="20" required>
+          <button class="primary">Odayı bul</button>
+        </form>
+        <p id="rooms-limit" hidden>İlk 50 kayıt gösteriliyor. Diğer kayıtlar için tam oda ID’sini kullan.</p>
+        <ul id="room-items" class="records"></ul>
+        <section id="room-result" class="detail" hidden>
+          <h2 id="room-name" tabindex="-1"></h2>
+          <p id="room-state"></p>
+          <form id="room-decision">
+            <label for="room-reason">Kapatma gerekçesi</label>
+            <textarea id="room-reason" minlength="8" maxlength="500" required></textarea>
+            <button class="primary">Odayı kapat</button>
+          </form>
+        </section>
       </section>
       <section id="accounts" hidden>
         <h1>Hesaplar ve banlar</h1>

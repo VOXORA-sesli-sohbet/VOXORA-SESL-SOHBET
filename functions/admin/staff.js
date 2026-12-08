@@ -4,8 +4,8 @@ const {AdminError} = require('./policy');
 const {collection:banCollection} = require('../account-access');
 
 const permissions = {
-  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts'],
-  superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts'],
+  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms'],
+  superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts','moderateRooms'],
   manager: ['assignedPartners'],
   bd: ['recruitPartners']
 };
@@ -43,7 +43,7 @@ function staffAccess(user, record, ownerUid) {
   }
   if (legacy.superAdmin === true) return {role:'superAdmin',permissions:permissions.superAdmin};
   return {role:'legacy',permissions:permissions.superAdmin.filter(key=>
-    !['managePartners','moderateAccounts'].includes(key) && legacy[key] === true)};
+    !['managePartners','moderateAccounts','moderateRooms'].includes(key) && legacy[key] === true)};
 }
 
 function partnerView(doc, role) {

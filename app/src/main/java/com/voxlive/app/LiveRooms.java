@@ -244,7 +244,7 @@ final class LiveRooms {
                         message("error", "Oda mikrofon ayarları alınamadı.");
                         return;
                     }
-                    JSONObject event = payload("mic-mode");
+                    JSONObject event = payload("open".equals(snapshot.getString("status")) ? "mic-mode" : "room-closed");
                     try {
                         event.put("roomId", roomId);
                         event.put("mode", fallback(snapshot.getString("micMode"), "approval"));

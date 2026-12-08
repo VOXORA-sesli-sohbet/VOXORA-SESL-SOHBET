@@ -26,3 +26,9 @@ Ban kaydı VOXLİVE istemcisinin Firestore erişimini ve sunucu token isteklerin
 Menajer, atanmış kayıtların takip durumunu Başlangıç, Aktif takip veya Beklemede olarak ayarlar. Sonraki görüşme tarihini ve ekip içi notu ekleyebilir. Sahip ve Süper Admin, atanmış kayıtların takip durumunu görebilir.
 
 Canlıya geçerken önce Firestore kurallarını dağıt, sonra backend’i güncelle. Telefonun ban durumunu girişte gösterebilmesi için güncel APK gerekir.
+
+## Uygulama sahibinin operasyon ekranı
+
+**Sahip özeti** bölümünde banlı hesap sayısı, panelden yetkilendirilen ekip sayısı, karar bekleyen başvurular ve açık yayın kayıtları Firestore’dan alınır. Yayın kayıt sayısı, o anda video yayınlandığının doğrulaması değildir.
+
+**Odalar ve yayınlar** ekranı Sahip ve Süper Admin içindir. Açık ve kapalı kayıtlar listelenir, tam oda ID’siyle aranabilir. Kayıt kartı oda türünü, sahibinin UID’sini ve şifre durumunu gösterir. Şifreli odanın gizli verisi panelde gösterilmez. Kapatma son 15 dakika içinde giriş ve gerekçe ister. Firestore kaydı kapatılır, medya sunucusundan oturumun kapatılması istenir ve işlem geçmişine yazılır. Yeni Android sürümü oda kapanınca kullanıcıyı oda listesine döndürüp bilgilendirir.

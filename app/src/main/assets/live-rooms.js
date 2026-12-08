@@ -537,6 +537,9 @@
         renderMemberDialog();
         el('stage-overlay-close').focus();
       }
+    } else if (event.event === 'room-closed' && event.roomId === activeRoomId) {
+      el('leave-live-room').click();
+      window.VOXLIVEUI.feedback('Bu oda yönetim tarafından kapatıldı.');
     } else if (event.event === 'mic-mode' && currentRoom && event.roomId === activeRoomId) {
       currentRoom.micMode = event.mode;
     } else if (event.event === 'rooms' && Array.isArray(event.rooms)) {

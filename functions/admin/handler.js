@@ -5,6 +5,7 @@ const {join} = require('node:path');
 const {AdminError, reportReference, decision, digest, roomId} = require('./policy');
 const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
 const {accountAction} = require('./accounts');
+const {roomAction,ownerOverview} = require('./rooms');
 const {accountBanned} = require('../account-access');
 
 const assets = new Map([
@@ -13,7 +14,7 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
@@ -52,7 +53,8 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
-        auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
+        roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomClose:['moderateRooms'],
+        ownerOverview:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
       };
@@ -67,6 +69,9 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         return res.json(await accountAction({action,input:req.body,user,db,auth,at:timestamp(),ownerUid,evict}));
       if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
         return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
+      if(action==='ownerOverview')return res.json(await ownerOverview(db));
+      if(['roomsList','roomDetail','roomClose'].includes(action))
+        return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia}));
       if (action === 'health') return res.json(await health());
       const now = timestamp();
 

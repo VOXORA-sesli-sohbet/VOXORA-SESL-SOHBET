@@ -8,7 +8,7 @@ import {
 const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const labels = {pending:'Bekliyor', resolved:'Sonuçlandı', dismissed:'Reddedildi'};
-let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner, selectedAccount;
+let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner, selectedAccount, selectedRoom;
 let revision = 0;
 
 async function api(action, payload = {}) {
@@ -48,11 +48,12 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','accounts','staff','audit']) el(name).hidden = tab !== name;
-  selectedPartner=selectedAccount=null;
+  for (const name of ['partners','rooms','accounts','staff','audit']) el(name).hidden = tab !== name;
+  selectedPartner=selectedAccount=selectedRoom=null;
   el('partner-edit').hidden=true;
   el('account-result').hidden=true;
-  for (const name of ['dashboard','reports','partners','accounts','staff','audit']) {
+  el('room-result').hidden=true;
+  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -64,6 +65,20 @@ async function dashboard() {
   const current = selectTab('dashboard');
   el('health-metrics').hidden = true;
   el('cloud-quotas').hidden = true;
+  el('owner-overview').hidden=!can('manageStaff');
+  if(can('manageStaff')){
+    el('owner-overview-status').textContent='Sahip özeti yükleniyor…';
+    for(const key of ['bannedAccounts','assignedStaff','applications','openBroadcasts'])
+      el('owner-'+key).textContent='—';
+    void api('ownerOverview').then(data=>{
+      if(current!==revision)return;
+      el('owner-overview-status').textContent='';
+      for(const key of ['bannedAccounts','assignedStaff','applications','openBroadcasts'])
+        el('owner-'+key).textContent=data[key].toLocaleString('tr');
+    }).catch(()=>{
+      if(current===revision)el('owner-overview-status').textContent='Sahip özeti alınamadı.';
+    });
+  }
   el('health-status').textContent = 'Sunucu durumu alınıyor…';
   void api('health').then(metrics => {
     if (current !== revision) return;
@@ -207,6 +222,40 @@ async function staff(){
   if(!result.items.length)record(host,'Panelden atanmış ekip üyesi yok.');
   for(const item of result.items)record(host,item.uid+' · '+(roleNames[item.role]||'Bilinmiyor'));
 }
+const auditLabels={
+  'staff.role':'Ekip yetkisi değişti','account.ban':'Hesap banlandı','account.unban':'Ban kaldırıldı',
+  'room.close':'Oda veya yayın kapatıldı','partner.create':'Başvuru kaydı açıldı',
+  'partner.update':'Başvuru güncellendi','report.read':'Şikâyet incelendi','report.resolve':'Şikâyet sonuçlandı'
+};
+const modeNames={voice:'Sesli oda',call:'Görüntülü görüşme',broadcast:'Canlı yayın'};
+function showRoom(room){
+  selectedRoom=room;
+  el('room-name').textContent=room.name;
+  el('room-state').textContent=[
+    room.id,modeNames[room.mode],room.status==='open'?'Açık':'Kapalı',
+    room.locked?'Şifreli':'Herkese açık',room.ownerUid?'Sahip UID '+room.ownerUid:''
+  ].filter(Boolean).join(' · ');
+  el('room-reason').value='';
+  el('room-decision').hidden=room.status!=='open';
+  el('room-result').hidden=false;
+  el('room-name').focus();
+}
+async function rooms(){
+  const current=selectTab('rooms');
+  const host=el('room-items');host.replaceChildren();
+  el('rooms-limit').hidden=true;
+  const data=await api('roomsList',{status:el('rooms-status').value});
+  if(current!==revision)return;
+  el('rooms-limit').hidden=!data.limited;
+  if(!data.items.length)record(host,'Bu durumda oda yok.');
+  for(const room of data.items){
+    const row=record(host,room.name+' · '+modeNames[room.mode]+' · '+room.id);
+    const button=document.createElement('button');
+    button.type='button';button.textContent='İncele';
+    button.addEventListener('click',()=>showRoom(room));
+    row.appendChild(button);
+  }
+}
 function accounts(){
   selectTab('accounts');
 }
@@ -235,15 +284,15 @@ async function audit(){
   if(!result.items.length)record(host,'Henüz kayıt yok.');
   for(const item of result.items){
     const at=item.at?new Date(item.at).toLocaleString('tr'):'';
-    record(host,[at,item.action,item.actorUid,item.target,item.reason].filter(Boolean).join(' · '));
+    record(host,[at,auditLabels[item.action]||item.action,item.actorUid,item.target,item.reason].filter(Boolean).join(' · '));
   }
 }
 
 function resetSession() {
   revision++;
-  access = selected = selectedPartner = selectedAccount = resolver = verificationId = null;
-  for (const list of ['partner-items','staff-items','audit-items']) el(list).replaceChildren();
-  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision']) el(form).reset();
+  access = selected = selectedPartner = selectedAccount = selectedRoom = resolver = verificationId = null;
+  for (const list of ['partner-items','staff-items','audit-items','room-items']) el(list).replaceChildren();
+  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision']) el(form).reset();
   verifier?.clear();
   verifier = null;
   el('workspace').hidden = true;
@@ -274,6 +323,7 @@ try {
       el('dashboard-tab').hidden=!can('viewDashboard');
       el('reports-tab').hidden=!can('reviewReports');
       el('partners-tab').hidden=!(can('managePartners')||can('assignedPartners')||can('recruitPartners'));
+      el('rooms-tab').hidden=!can('moderateRooms');
       el('accounts-tab').hidden=!can('moderateAccounts');
       el('staff-tab').hidden=!can('manageStaff');
       el('audit-tab').hidden=!can('reviewAudit');
@@ -337,7 +387,7 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,accounts,staff,audit})){
+  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
   el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
@@ -355,6 +405,20 @@ try {
     if(can('managePartners'))data.managerUid=el('partner-manager').value.trim();
     await api('partnerUpdate',data);
     await partners();
+  }));
+  el('rooms-status').addEventListener('change',run(el('rooms-tab'),rooms));
+  el('room-lookup').addEventListener('submit',run(el('room-lookup').querySelector('button'),async ()=>{
+    const current=revision;
+    const result=await api('roomDetail',{id:el('room-uid').value.trim()});
+    if(current===revision)showRoom(result);
+  }));
+  el('room-decision').addEventListener('submit',run(el('room-decision').querySelector('button'),async ()=>{
+    const room=selectedRoom;
+    if(!room)return;
+    const result=await api('roomClose',{id:room.id,reason:el('room-reason').value});
+    if(selectedRoom?.id!==room.id)return;
+    await rooms();
+    status(result.mediaClosed?'Oda kapatıldı.':'Oda kaydı kapatıldı. Medya oturumunun kapandığı henüz doğrulanmadı.');
   }));
   el('account-lookup').addEventListener('submit',run(el('account-lookup').querySelector('button'),async ()=>{
     await lookupAccount(el('account-uid').value.trim());

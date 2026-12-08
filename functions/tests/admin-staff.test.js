@@ -22,9 +22,10 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const db=getFirestore(initializeApp({projectId:'demo-voxlive-staff'},'staff-test'));
   const {createAdminHandler}=require('../admin/handler');
   const claims={super:{superAdmin:true}};
-  const evicted=[];
+  const evicted=[],closed=[];
   const handler=createAdminHandler({
-    db,ownerUid:'owner',evict:async uid=>{evicted.push(uid);return true;},timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
+    db,ownerUid:'owner',evict:async uid=>{evicted.push(uid);return true;},
+    closeMedia:async id=>{closed.push(id);return true;},timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
     auth:{
       verifyIdToken:async token=>{
         const uid=token.split('.')[0];
@@ -78,9 +79,28 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('owner','staffSet',{uid:'manager',role:'disabled',reason})).code,200);
     assert.equal((await call('manager','partnersList')).code,403);
     assert.equal((await call('super','auditList')).code,403);
+    const roomId='A'.repeat(20);
+    await db.doc('rooms/'+roomId).set({name:'Örnek yayın',status:'open',mediaMode:'broadcast',
+      access:'locked',createdBy:'member',passwordHash:'fixture-secret'});
+    assert.equal((await call('manager','roomsList')).code,403);
+    assert.equal((await call('bd','roomClose',{id:roomId,reason})).code,403);
+    assert.equal((await call('super','ownerOverview')).code,403);
+    assert.equal((await call('owner','ownerOverview')).openBroadcasts,1);
+    const roomResult=await call('super','roomDetail',{id:roomId});
+    assert.equal(roomResult.code,200);
+    assert.equal(roomResult.locked,true);
+    assert.equal(roomResult.passwordHash,undefined);
+    assert.equal((await call('super','roomsList')).items[0].id,roomId);
+    assert.equal((await call('super','roomClose',{id:roomId,reason:'Kısa'})).code,400);
+    assert.equal((await call('super','roomClose',{id:roomId,reason})).mediaClosed,true);
+    assert.equal((await call('owner','roomClose',{id:roomId,reason})).changed,false);
+    assert.deepEqual(closed,[roomId,roomId]);
+    assert.equal((await call('owner','roomsList',{status:'closed'})).items[0].id,roomId);
+    assert.equal((await call('owner','ownerOverview')).openBroadcasts,0);
     const activity=(await call('owner','auditList')).items;
     assert(activity.some(item=>item.action==='staff.role' && item.target==='manager'));
     assert(activity.some(item=>item.action==='account.ban' && item.target==='member' && item.reason===reason));
     assert(activity.some(item=>item.action==='account.unban' && item.target==='member'));
+    assert.equal(activity.filter(item=>item.action==='room.close' && item.target===roomId).length,1);
   } finally {await db.terminate();}
 });

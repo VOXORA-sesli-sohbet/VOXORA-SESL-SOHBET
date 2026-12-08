@@ -223,6 +223,11 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
     db:getFirestore(),
     ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
     evict:uid => evictFromRooms(voiceRoomService(),uid),
+    closeMedia:async id=>{
+      try { await voiceRoomService().deleteRoom('voxlive-'+id); }
+      catch(error) { if(!isMissingParticipant(error))throw error; }
+      return true;
+    },
     timestamp:() => FieldValue.serverTimestamp(),
     health:() => configuredMedia()?.mode === 'cloud-build'
       ? {state:'cloud-build',limits:cloudBuild}

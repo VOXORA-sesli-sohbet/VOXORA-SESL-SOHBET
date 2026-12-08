@@ -35,3 +35,5 @@ form button { justify-self:start; }
 #partners input, #partners textarea, #staff input, #staff textarea { min-width:0; max-width:100%; }
 #manager-tracking:not([hidden]) { display:grid; gap:7px; }
 #account-result { overflow-wrap:anywhere; }
+#room-lookup { margin-bottom:16px; }
+#room-result { overflow-wrap:anywhere; }
