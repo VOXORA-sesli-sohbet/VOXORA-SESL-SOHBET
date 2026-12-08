@@ -68,7 +68,7 @@
         avatar.className = 'directory-portrait';
         avatar.setAttribute('aria-hidden','true');
         label(card,profile.displayName,'h3');
-        const identity = label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        const identity = label(card,String(profile.country).toUpperCase()+' · ID: '+(profile.publicId || 'hazırlanıyor'));
         identity.className = 'directory-identity';
         if (profile.bio) label(card,profile.bio);
         button(card,'Mesaj yaz',async event => {
