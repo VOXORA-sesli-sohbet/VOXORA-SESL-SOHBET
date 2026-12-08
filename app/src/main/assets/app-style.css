@@ -582,3 +582,32 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 .stage-room-settings :is(input,select,textarea) { width:100%; min-height:44px; }
 #minimized-room:not([hidden]) { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
 #minimized-room button { min-height:44px; padding:6px 12px; }
+
+/* VOXLIVE purple voice-room refresh: retain broadcasting and shared navigation styles. */
+body.in-live-stage:not(.in-broadcast-stage) .stage-shell {
+  background: linear-gradient(180deg, #f5f0ff 0%, #ffffff 35%, #faf8ff 100%);
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-header {
+  background: #f4efff;
+  border-bottom: 1px solid #e0d3fb;
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-host-spotlight {
+  background: radial-gradient(ellipse at center, #eadfff 0%, #f6f1ff 55%, #ffffff 100%);
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-seat-avatar {
+  background: #eee6ff;
+  border-color: #9572e9;
+  color: #5731a7;
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-seat.is-occupied .stage-seat-avatar {
+  background: #ded0ff;
+  border-color: #7e4ed8;
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-seat.is-speaking .stage-seat-avatar {
+  border-color: #7345d8;
+  box-shadow: 0 0 0 3px #c8b4fb;
+}
+body.in-live-stage:not(.in-broadcast-stage) .stage-dock {
+  background: #ffffff;
+  border-top: 1px solid #e3d9fa;
+}
