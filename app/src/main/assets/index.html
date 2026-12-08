@@ -57,6 +57,7 @@ a{color:#d8aeff}
 .toast{display:none;position:fixed;bottom:86px;left:18px;right:18px;z-index:9;padding:13px 15px;border-radius:12px;background:#44305e;border:1px solid #b07fda;text-align:center;box-shadow:0 7px 30px #0008}
 .back{background:transparent;border:0;color:#ddbeff;font:inherit;font-weight:700;padding:7px 0;cursor:pointer}
 .mini{font-size:12px;color:#d6c3e7}
+.offline-only{display:none!important}
 .demo-stat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid #574170;border-radius:13px;margin:9px 0;background:#2c2240}
 .giftgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .gift{border:1px solid #715a8c;background:#3b2850;color:white;border-radius:13px;padding:12px 5px;text-align:center;font:inherit;font-size:13px}
@@ -275,7 +276,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
  </div>
  <p class="mini" id="live-status" role="status">Odalar yükleniyor…</p>
  <div id="live-featured"></div>
- <details class="discover-more">
+ <details class="discover-more offline-only">
  <summary>
    <img class="discover-sample-cover" src="covers/night.webp" alt="" width="80" height="72">
    <span><strong>Gece Sohbeti</strong><small>Örnek oda · Çevrimdışı</small></span>
@@ -349,11 +350,11 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <input type="password" id="join-room-secret" maxlength="64" autocomplete="off">
     <button type="submit" class="outline">Odayı aç</button>
   </form>
-  <h2>Çevrimdışı demo odaları</h2>
+  <div class="offline-only"><h2>Çevrimdışı demo odaları</h2>
   <div class="field" style="margin-top:13px"><label for="room-search">Demo oda ara</label><input id="room-search" maxlength="35" placeholder="Demo oda adı"></div>
   <div id="allrooms" class="grid"></div>
   <h2>Yeni demo oda oluştur</h2>
-  <form id="create-room" class="formline"><input id="room-name" maxlength="35" placeholder="Oda adı" required aria-label="Demo oda adı"><button class="primary" type="submit">Demo oluştur</button></form>
+  <form id="create-room" class="formline"><input id="room-name" maxlength="35" placeholder="Oda adı" required aria-label="Demo oda adı"><button class="primary" type="submit">Demo oluştur</button></form></div>
 </section>
 <section class="view" id="view-room">
   <button class="back" id="leave-room">‹ Odalara dön</button>
@@ -466,7 +467,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </div>
  </section>
 
-  <details class="panel message-notes"><summary>Kendi notlarım</summary><div class="space"><b>📝 Kendi notlarım</b><span class="chip">Yalnızca cihazda</span></div>
+  <details class="panel message-notes offline-only"><summary>Kendi notlarım</summary><div class="space"><b>📝 Kendi notlarım</b><span class="chip">Yalnızca cihazda</span></div>
     <p class="sub">Mesaj kutusu tasarımını test etmek için kendine not yazabilirsin.</p>
     <div class="messagefeed" id="note-feed" aria-live="polite"></div>
     <form class="formline" id="notes-form"><input id="notes-input" maxlength="240" placeholder="Bir not yaz" required aria-label="Özel demo notu"><button class="primary" type="submit">Ekle</button></form>
@@ -533,18 +534,18 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div><dd aria-label="Veri yok">—</dd><dt>Ziyaretçi</dt></div>
   </dl>
   <section class="profile-benefits" aria-label="Cüzdan ve üyelik">
-    <a href="#profile-wallet-title"><span><strong>Coin</strong><small>Demo cüzdan</small></span><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"></a>
+    <a href="#profile-wallet-title"><span><strong>Coin</strong><small>Hesap bakiyesi</small></span><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"></a>
     <div><span><strong>VIP Merkezi</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/crown.svg" alt="" aria-hidden="true"></div>
     <div><span><strong>SVIP</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/crown.svg" alt="" aria-hidden="true"></div>
     <div><span><strong>Soyluluk</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"></div>
   </section>
   <nav class="profile-actions" aria-label="Profil kısayolları">
-    <button type="button" id="open-social"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
-    <button type="button" id="profile-daily-open"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
+    <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
+    <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
     <button type="button" id="profile-discovery-open"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"><span>Keşfet</span></button>
     <a href="#blocked-members-title"><img class="ui-icon" src="icons/shield-check.svg" alt="" aria-hidden="true"><span>Engellenenler</span></a>
     <a href="#profile-wallet-title"><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"><span>Cüzdan</span></a>
-    <a href="#profile-level" id="profile-level-open"><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"><span>Seviye</span></a>
+    <a href="#account-level" id="profile-level-open"><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"><span>Seviye</span></a>
     <button type="button" id="profile-live-open"><img class="ui-icon" src="icons/video.svg" alt="" aria-hidden="true"><span>Yayın</span></button>
     <a href="#profile-settings"><img class="ui-icon" src="icons/settings.svg" alt="" aria-hidden="true"><span>Ayarlar</span></a>
   </nav>
@@ -589,17 +590,19 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div id="profile-blocked-members" aria-live="polite"></div>
   </section>
   <section class="profile-wallet" aria-labelledby="profile-wallet-title">
-    <h2 id="profile-wallet-title">Cüzdan <small>Deneme</small></h2>
-    <div class="panel">
+    <h2 id="profile-wallet-title">Cüzdan</h2>
+    <p id="account-balance" aria-live="polite">—</p>
+    <div class="panel offline-only">
       <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
       <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
     </div>
   </section>
-  <details class="profile-details"><summary>Seviye <em>Demo</em> ve rozet</summary>
+  <p id="account-level" aria-live="polite">Üyelik seviyesi · —</p>
+  <details class="profile-details offline-only"><summary>Seviye <em>Demo</em> ve rozet</summary>
     <p><b id="profile-level">Seviye 1</b> · <b id="profile-badge">Yeni Üye</b> · <span id="profile-charisma">Karizma henüz aktif değil</span></p>
     <p class="mini">Seviye ve rozet deneme verileridir.</p>
   </details>
-  <h2>Yönetim Araçları (Önizleme)</h2>
+  <div class="offline-only"><h2>Yönetim Araçları (Önizleme)</h2>
   <div class="panel">
    <h2 style="margin-top:0">🖼️ Banner Stüdyosu</h2>
    <p class="sub">Duyuru ve etkinlik bannerı tasarla. Demo sürümünde gerçek yönetici yetkisi veya herkese yayınlama yoktur.</p>
@@ -607,17 +610,17 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <a class="outline" href="owner-finance.html" style="display:inline-block;margin-top:10px;text-decoration:none">🏦 Ajans, Yayıncı ve OWNER Kazanç Paneli</a>
    <p class="mini">Örnek 1.000 TL: yayıncı 300 TL · ajans 300 TL · OWNER 400 TL (kesintiler sonrası dağıtılabilir gelir).</p>
   </div>
-  <h2 id="profile-settings">Ayarlar ve hesap</h2>
+  </div><h2 id="profile-settings">Ayarlar ve hesap</h2>
   <div class="panel">
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
     <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
     <button type="button" class="outline" id="profile-signout" style="display:none;margin:10px 0 16px">Oturumu kapat</button>
-    <label class="fieldset" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
-    <p class="mini">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
-    <button id="clear-preview" type="button" class="outline">Cihazımdaki demo verilerini sil</button>
-    <p class="mini" id="clear-warning">Bu işlem demo oda, mesaj, profil, coin ve takip bilgilerini sıfırlar.</p>
+    <label class="fieldset offline-only" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
+    <p class="mini offline-only">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
+    <button id="clear-preview" hidden type="button" class="outline">Cihazımdaki demo verilerini sil</button>
+    <p class="mini" id="clear-warning" hidden>Bu işlem demo oda, mesaj, profil, coin ve takip bilgilerini sıfırlar.</p>
   </div>
-  <div class="note"><b>OWNER hesabı oluşturulmadı.</b> Gerçek kullanıcı ID'si, şifreyle giriş, VIP, coin, hediye ve yönetim yetkileri internet sunucusuna bağlanınca açılacak.</div>
+  <div class="note offline-only"><b>OWNER hesabı oluşturulmadı.</b> Gerçek kullanıcı ID'si, şifreyle giriş, VIP, coin, hediye ve yönetim yetkileri internet sunucusuna bağlanınca açılacak.</div>
 </section>
 <section class="view" id="view-admin">
   <button class="back" type="button" id="admin-back">‹ Profile dön</button>
@@ -970,6 +973,7 @@ function renderSocial(){
  });
 }
 function show(page){
+ if(page==='social'||page==='admin'||page==='room')page=page==='room'?'rooms':'profile';
  if(!authReady && page!=='registration')page='login';
  else if(page==='login')page='home';
  document.body.classList.toggle('in-live-stage',page==='live-room');

@@ -71,6 +71,7 @@ jobs:
           VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
         run: |
           set -euo pipefail
+          npm ci --prefix functions
           node --test tests/*.test.js functions/tests/*.test.js
           if [[ -z "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]]; then
             echo "::error::Set FIREBASE_GOOGLE_SERVICES_JSON_B64 for voxlive-9be45."
@@ -89,7 +90,7 @@ jobs:
           assert any(c['client_info']['android_client_info']['package_name'] == 'com.voxlive.app.preview'
                      for c in cfg.get('client', [])), 'Missing Android application in Firebase'
           PY
-          gradle --no-daemon :app:assembleRelease :app:lintRelease
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease :app:lintRelease
       - name: Sign with the owner-provided key
         env:
           VOXLIVE_KEYSTORE_B64: ${{ secrets.VOXLIVE_KEYSTORE_B64 }}
@@ -110,10 +111,16 @@ jobs:
             --ks-pass env:VOXLIVE_KS_PASS --key-pass env:VOXLIVE_KEY_PASS --out VOXLIVE.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
           "$signer" verify --verbose --print-certs VOXLIVE.apk
+          jarsigner -keystore "$signing_dir/key.jks" -storepass:env VOXLIVE_KS_PASS \
+            -keypass:env VOXLIVE_KEY_PASS -signedjar VOXLIVE.aab \
+            app/build/outputs/bundle/release/app-release.aab "$VOXLIVE_KEY_ALIAS"
+          jarsigner -verify VOXLIVE.aab
       - uses: actions/upload-artifact@v4
         with:
           name: VOXLIVE-Signed-APK
-          path: VOXLIVE.apk
+          path: |
+            VOXLIVE.apk
+            VOXLIVE.aab
           if-no-files-found: error
 
   signing-fingerprints:

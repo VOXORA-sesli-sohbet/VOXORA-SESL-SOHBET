@@ -37,7 +37,11 @@ async function catalogAction({action,input,user,db,at}){
     const {maintenance,voiceEnabled,broadcastEnabled}=input;
     if([maintenance,voiceEnabled,broadcastEnabled].some(value=>typeof value!=='boolean'))
       throw new AdminError(400,'Ayarlar geçersiz.');
-    const settings={maintenance,voiceEnabled,broadcastEnabled,minVersion:whole(input.minVersion,1000000),
+    const previous=await appSettings(db);
+    const {dealerEnabled=previous.dealerEnabled,agencyEnabled=previous.agencyEnabled}=input;
+    if([dealerEnabled,agencyEnabled].some(value=>typeof value!=='boolean'))
+      throw new AdminError(400,'Bayi veya ajans ayarı geçersiz.');
+    const settings={dealerEnabled,agencyEnabled,maintenance,voiceEnabled,broadcastEnabled,minVersion:whole(input.minVersion,1000000),
       notice:text(input.notice,240)};
     const reason=text(input.reason,500,true);
     if(reason.length<8)throw new AdminError(400,'Ayar değişikliği için en az 8 karakter gerekçe gir.');

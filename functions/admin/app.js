@@ -50,12 +50,12 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','rooms','accounts','staff','audit','catalog','settings']) el(name).hidden = tab !== name;
+  for (const name of ['partners','rooms','accounts','staff','audit','catalog','settings','coins']) el(name).hidden = tab !== name;
   selectedPartner=selectedAccount=selectedRoom=null;
   el('partner-edit').hidden=true;
   el('account-result').hidden=true;
   el('room-result').hidden=true;
-  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','settings']) {
+  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','settings','coins']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -196,6 +196,7 @@ async function partners(){
   const current=selectTab('partners');
   el('partners-title').textContent=can('assignedPartners')?'Atanmış ajans ve yayıncılar'
     :can('recruitPartners')?'Ajans ve yayıncı başvuruları':'Ajans ve yayıncılar';
+  el('dealer-option').hidden=!can('managePartners');
   el('partner-create').hidden=!(can('managePartners')||can('recruitPartners'));
   const host=el('partner-items');host.replaceChildren();
   const result=await api('partnersList');
@@ -204,7 +205,7 @@ async function partners(){
   for(const item of result.items){
     const tracking=!can('recruitPartners') && item.stage==='approved'
       ? [followupNames[item.managerStatus],item.nextMeeting].filter(Boolean).join(' · ') : '';
-    const row=record(host,[(item.kind==='agency'?'Ajans':'Yayıncı'),item.name,stageNames[item.stage],tracking]
+    const row=record(host,[({agency:'Ajans',publisher:'Yayıncı',dealer:'Coin bayisi'}[item.kind]),item.name,item.kind==='agency'?item.id:'',stageNames[item.stage],tracking]
       .filter(Boolean).join(' · '));
     const editable=!can('recruitPartners')||!['approved','declined'].includes(item.stage);
     if(!editable)continue;
@@ -228,6 +229,8 @@ function editPartner(item){
   }
   select.value=item.stage;
   el('partner-manager').value=item.managerUid||'';
+  el('partner-agency-label').hidden=el('partner-agency').hidden=!management||item.kind!=='publisher';
+  el('partner-agency').value=item.agencyId||'';
   el('manager-tracking').hidden=!assigned;
   el('manager-status').value=item.managerStatus||'onboarding';
   el('manager-meeting').value=item.nextMeeting||'';
@@ -246,6 +249,7 @@ async function staff(){
 }
 const auditLabels={
   'staff.role':'Ekip yetkisi değişti','account.ban':'Hesap banlandı','account.unban':'Ban kaldırıldı',
+  'coin.grant':'Coin yükleme talebi','coin.approve':'Coin yüklemesi onaylandı',
   'catalog.save':'Katalog kaydı değişti','settings.update':'Sistem ayarları değişti',
   'room.close':'Oda veya yayın kapatıldı','partner.create':'Başvuru kaydı açıldı',
   'partner.update':'Başvuru güncellendi','report.read':'Şikâyet incelendi','report.resolve':'Şikâyet sonuçlandı'
@@ -348,11 +352,37 @@ async function catalog(){
   }
 }
 
+let coinRequest;
+
+async function coins(){
+  const current=selectTab('coins');
+  const host=el('coin-pending');
+  host.replaceChildren();
+  el('coin-form').hidden=!can('manageStaff');
+  const result=await api('coinPending');
+  if(current!==revision)return;
+  if(!result.items.length)record(host,'Bekleyen coin işlemi yok.');
+  for(const item of result.items){
+    const row=record(host,item.uid+' · '+item.amount.toLocaleString('tr')+' coin · '+item.reason);
+    if(item.requestedBy===auth.currentUser.uid)continue;
+    const button=document.createElement('button');
+    button.type='button';button.textContent='Onayla';
+    button.addEventListener('click',run(button,async ()=>{
+      if(!window.confirm(item.uid+' hesabına '+item.amount+' coin yüklemeyi onaylıyor musun?'))return;
+      await api('coinApprove',{id:item.id});
+      if(current===revision){await coins();status('Coin yüklemesi onaylandı.');}
+    }));
+    row.append(button);
+  }
+}
+
 async function settings(){
   const current=selectTab('settings');
   el('settings-form').hidden=true;
   const data=await api('settingsGet');
   if(current!==revision)return;
+  el('setting-dealer').checked=data.dealerEnabled===true;
+  el('setting-agency').checked=data.agencyEnabled!==false;
   el('setting-maintenance').checked=data.maintenance;
   el('setting-voice').checked=data.voiceEnabled;
   el('setting-broadcast').checked=data.broadcastEnabled;
@@ -390,6 +420,10 @@ function resetSession() {
   for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items']) el(list).replaceChildren();
   for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
   auditItems=[];
+  coinRequest=undefined;
+  el('coin-form').reset();
+  el('coin-balance').textContent='';
+  el('coin-pending').replaceChildren();
   el('audit-filter').value='';
   verifier?.clear();
   verifier = null;
@@ -425,6 +459,7 @@ try {
       el('accounts-tab').hidden=!can('moderateAccounts');
       el('staff-tab').hidden=!can('manageStaff');
       el('audit-tab').hidden=!can('reviewAudit');
+      el('coins-tab').hidden=!['owner','superAdmin'].includes(access.role);
       el('catalog-tab').hidden=el('settings-tab').hidden=!can('manageStaff');
       el('workspace').hidden=false;
       if (can('viewDashboard')) await dashboard();
@@ -486,7 +521,7 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,settings})){
+  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,settings,coins})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
   el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
@@ -502,6 +537,7 @@ try {
       data.nextMeeting=el('manager-meeting').value;
     } else data.stage=el('partner-stage').value;
     if(can('managePartners'))data.managerUid=el('partner-manager').value.trim();
+    if(!el('partner-agency').hidden)data.agencyId=el('partner-agency').value.trim();
     await api('partnerUpdate',data);
     await partners();
   }));
@@ -580,9 +616,32 @@ try {
     });
     if(current===revision){await catalog();status('Katalog kaydı kaydedildi.');}
   }));
+  el('coin-lookup').addEventListener('click',run(el('coin-lookup'),async ()=>{
+    const current=revision,uid=el('coin-uid').value.trim();
+    const result=await api('coinWallet',{uid});
+    if(current===revision&&el('coin-uid').value.trim()===uid)
+      el('coin-balance').textContent=result.balance.toLocaleString('tr')+' coin';
+  }));
+  el('coin-uid').addEventListener('input',()=>{el('coin-balance').textContent='';});
+  el('coin-form').addEventListener('submit',run(el('coin-submit'),async ()=>{
+    const current=revision;
+    const fields={uid:el('coin-uid').value.trim(),amount:el('coin-amount').valueAsNumber,reason:el('coin-reason').value.trim()};
+    const key=JSON.stringify(fields);
+    if(coinRequest?.key!==key){
+      if(!window.confirm(fields.uid+' hesabına '+fields.amount+' coin yüklemek istiyor musun?'))return;
+      coinRequest={key,id:crypto.randomUUID()};
+    }
+    const result=await api('coinGrant',{...fields,id:coinRequest.id});
+    coinRequest=undefined;
+    if(current===revision){
+      el('coin-form').reset();el('coin-balance').textContent='';
+      await coins();
+      status(result.status==='pending'?'Coin işlemi ikinci onayı bekliyor.':'Coin yüklemesi kaydedildi.');
+    }
+  }));
   el('settings-form').addEventListener('submit',run(el('settings-save'),async ()=>{
     const current=revision;
-    await api('settingsSave',{maintenance:el('setting-maintenance').checked,
+    await api('settingsSave',{dealerEnabled:el('setting-dealer').checked,agencyEnabled:el('setting-agency').checked,maintenance:el('setting-maintenance').checked,
       voiceEnabled:el('setting-voice').checked,broadcastEnabled:el('setting-broadcast').checked,
       minVersion:el('setting-version').valueAsNumber,notice:el('setting-notice').value,reason:el('setting-reason').value});
     if(current===revision){await settings();status('Sistem ayarları kaydedildi.');}

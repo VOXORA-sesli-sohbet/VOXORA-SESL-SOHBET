@@ -38,6 +38,7 @@
         <button id="rooms-tab" type="button">Odalar ve yayınlar</button>
         <button id="accounts-tab" type="button">Hesaplar ve banlar</button>
         <button id="staff-tab" type="button">Ekip yetkileri</button>
+        <button id="coins-tab" type="button">Coin işlemleri</button>
         <button id="catalog-tab" type="button">Katalog</button>
         <button id="settings-tab" type="button">Sistem ayarları</button>
         <button id="audit-tab" type="button">İşlem geçmişi</button>
@@ -108,7 +109,7 @@
           <label for="partner-name">Ajans veya yayıncı adı</label>
           <input id="partner-name" maxlength="80" required>
           <label for="partner-kind">Tür</label>
-          <select id="partner-kind"><option value="agency">Ajans</option><option value="publisher">Yayıncı</option></select>
+          <select id="partner-kind"><option value="agency">Ajans</option><option value="publisher">Yayıncı</option><option id="dealer-option" value="dealer">Coin bayisi</option></select>
           <label for="partner-intake">Görüşme notu</label>
           <textarea id="partner-intake" maxlength="500"></textarea>
           <button class="primary">Kayıt ekle</button>
@@ -128,6 +129,8 @@
             <label for="manager-meeting">Sonraki görüşme</label>
             <input id="manager-meeting" type="date">
           </div>
+          <label id="partner-agency-label" for="partner-agency" hidden>Onaylı ajansın kayıt ID’si</label>
+          <input id="partner-agency" maxlength="20" hidden>
           <label for="partner-note" id="partner-note-label">Not</label>
           <textarea id="partner-note" maxlength="500"></textarea>
           <button class="primary">Kaydet</button>
@@ -203,6 +206,20 @@
         </form>
         <ul id="staff-items" class="records"></ul>
       </section>
+      <section id="coins" hidden>
+        <h1>Coin işlemleri</h1>
+        <form id="coin-form" class="detail" hidden>
+          <label for="coin-uid">Üye ID’si</label><input id="coin-uid" maxlength="128" required>
+          <button id="coin-lookup" type="button">Bakiyeyi sorgula</button>
+          <p id="coin-balance" role="status"></p>
+          <label for="coin-amount">Yüklenecek coin</label><input id="coin-amount" type="number" step="1" min="1" required>
+          <label for="coin-reason">Gerekçe</label><textarea id="coin-reason" minlength="8" maxlength="500" required></textarea>
+          <p>100.000 coin ve üzeri için başka bir yetkilinin onayı gerekir.</p>
+          <button id="coin-submit" class="primary">Coin yükle</button>
+        </form>
+        <h2>Onay bekleyen işlemler</h2>
+        <ul id="coin-pending" class="records"></ul>
+      </section>
       <section id="catalog" hidden>
         <h1>Katalog</h1>
         <p>Hediyeler mobilde, giriş efektleri ve çerçeveler bu panelde önizlenir.</p>
@@ -244,6 +261,8 @@
         <h1>Sistem ayarları</h1>
         <form id="settings-form" class="detail" hidden>
           <label><input id="setting-maintenance" type="checkbox"> Bakım modu</label>
+          <label><input id="setting-dealer" type="checkbox"> Coin bayisi kayıtlarını aç</label>
+          <label><input id="setting-agency" type="checkbox"> Ajans ve yayıncı kayıtlarını aç</label>
           <label><input id="setting-voice" type="checkbox"> Sesli odalara izin ver</label>
           <label><input id="setting-broadcast" type="checkbox"> Canlı yayınlara izin ver</label>
           <label for="setting-version">Gerekli en düşük Android sürüm kodu (0 = kapalı)</label>

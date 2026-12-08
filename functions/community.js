@@ -86,6 +86,12 @@ async function runCommunity(db, user, input, time) {
   }
   await requireAdult(db,uid);
   await rateLimit(db,'account:'+uid,90,60000);
+  if (action === 'wallet') {
+    const [wallet,account]=await db.getAll(db.doc('coinWallets/'+uid),db.doc('adultAccounts/'+uid));
+    const since=account.get('registeredAt')?.toMillis?.();
+    const days=Number.isFinite(since)?Math.max(0,Math.floor((Date.now()-since)/86400000)):null;
+    return {balance:wallet.get('balance')??0,level:days===null?null:Math.floor(days/30)+1};
+  }
   if (action === 'giftCatalog') {
     const rows=await db.collection('publishedGiftCatalog').limit(50).get();
     return {items:rows.docs.map(doc=>{

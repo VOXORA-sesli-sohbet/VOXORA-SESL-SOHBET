@@ -1,5 +1,6 @@
 'use strict';
 
+const {path:settingsPath}=require('../platform-settings');
 const {AdminError} = require('./policy');
 const {collection:banCollection,banActive} = require('../account-access');
 
@@ -55,6 +56,7 @@ function partnerView(doc, role) {
     result.managerUid=data.managerUid || '';
     result.managerStatus=data.managerStatus || 'onboarding';
     result.nextMeeting=data.nextMeeting || '';
+    result.agencyId=data.agencyId || '';
   }
   return result;
 }
@@ -103,17 +105,21 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     // The equality filter enforces scope before any manager data is returned.
     const query=role==='manager' ? partners.where('managerUid','==',user.uid) : partners;
     const rows=await query.limit(50).get();
-    return {items:rows.docs.map(doc=>partnerView(doc,role))};
+    return {items:rows.docs.filter(doc=>doc.get('kind')!=='dealer'||access.permissions.includes('managePartners')).map(doc=>partnerView(doc,role))};
   }
 
   requireRecent(user);
   if (action==='partnerCreate') {
-    if (!['agency','publisher'].includes(input.kind)) throw new AdminError(400,'Kayıt türü geçersiz.');
+    if (!['agency','publisher','dealer'].includes(input.kind)) throw new AdminError(400,'Kayıt türü geçersiz.');
     const name=stringField(input.name,80,'Ad');
     const ref=partners.doc();
     const intakeNote=typeof input.note==='string' && input.note.trim()
       ? stringField(input.note,500,'Başvuru notu') : '';
     await db.runTransaction(async tx=>{
+      const settings=await tx.get(db.doc(settingsPath));
+      const enabled=input.kind==='dealer'?settings.get('dealerEnabled')===true:settings.get('agencyEnabled')!==false;
+      if(!enabled)throw new AdminError(403,'Bu başvuru türü kapalı.');
+      if(input.kind==='dealer'&&!access.permissions.includes('managePartners'))throw new AdminError(403,'Bayi kaydı için yetkin yok.');
       tx.create(ref,{name,kind:input.kind,intakeNote,stage:'new',createdBy:user.uid,updatedAt:at});
       tx.create(audit.doc(),log('partner.create',ref.id));
     });
@@ -124,9 +130,13 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
 
   const ref=partners.doc(input.id);
   await db.runTransaction(async tx=>{
-    const doc=await tx.get(ref);
+    const [doc,settings]=await tx.getAll(ref,db.doc(settingsPath));
     if (!doc.exists || (role==='manager' && doc.get('managerUid')!==user.uid))
       throw new AdminError(404,'Kayıt bulunamadı.');
+    const kind=doc.get('kind');
+    const enabled=kind==='dealer'?settings.get('dealerEnabled')===true:settings.get('agencyEnabled')!==false;
+    if(!enabled)throw new AdminError(403,'Bu başvuru türü kapalı.');
+    if(kind==='dealer'&&!access.permissions.includes('managePartners'))throw new AdminError(403,'Bayi kaydı için yetkin yok.');
     if (role==='manager') {
       const manager=await tx.get(staff.doc(user.uid));
       if (manager.get('role')!=='manager') throw new AdminError(403,'Menajer yetkisi kaldırıldı.');
@@ -165,6 +175,17 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
         patch.managerUid=uid;
       }
       if (stage!=='approved') patch.managerUid='';
+      if(kind==='publisher' && access.permissions.includes('managePartners') && input.agencyId!==undefined){
+        if(input.agencyId!==''){
+          if(typeof input.agencyId!=='string'||!/^[A-Za-z0-9]{20}$/.test(input.agencyId))
+            throw new AdminError(400,'Ajans kimliği geçersiz.');
+          const agency=await tx.get(partners.doc(input.agencyId));
+          if(!agency.exists||agency.get('kind')!=='agency'||agency.get('stage')!=='approved'||stage!=='approved')
+            throw new AdminError(400,'Yalnızca onaylı yayıncı ve ajans eşleştirilebilir.');
+        }
+        patch.agencyId=input.agencyId;
+      }
+      if(stage!=='approved')patch.agencyId='';
       tx.update(ref,patch);
     }
     tx.create(audit.doc(),log('partner.update',ref.id,{stage:role==='manager'?doc.get('stage'):input.stage}));

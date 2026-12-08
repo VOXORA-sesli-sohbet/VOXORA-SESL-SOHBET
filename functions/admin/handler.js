@@ -6,6 +6,7 @@ const {AdminError, reportReference, decision, digest, roomId} = require('./polic
 const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
 const {accountAction} = require('./accounts');
 const {roomAction,ownerOverview} = require('./rooms');
+const {coinAction}=require('./coins');
 const {catalogAction}=require('./catalog');
 const {operatingMetrics} = require('./operations');
 const {accountBanned} = require('../account-access');
@@ -56,7 +57,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomClose:['moderateRooms'],
-        settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
+        coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
       };
@@ -69,6 +70,10 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       await rateLimit(db,user.uid);
       if (['accountSearch','accountDetail','accountBan','accountUnban'].includes(action))
         return res.json(await accountAction({action,input:req.body,user,db,auth,at:timestamp(),ownerUid,evict}));
+      if(['coinPending','coinApprove'].includes(action) && !['owner','superAdmin'].includes(access.role))
+        throw new AdminError(403,'Bu finans işlemi için yetkin yok.');
+      if(['coinWallet','coinGrant','coinPending','coinApprove'].includes(action))
+        return res.json(await coinAction({action,input:req.body,user,db,at:timestamp()}));
       if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
         return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
       if(['settingsGet','settingsSave','catalogList','catalogSave'].includes(action))

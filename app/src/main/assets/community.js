@@ -191,6 +191,19 @@
       el('direct-threads').replaceChildren();
       el('direct-text').value = '';
       if (view === 'home' && bridge()) { discover(); moments(); }
+      if(view==='profile'&&bridge()){
+        const current=revision;
+        const balance=el('account-balance'),level=el('account-level');
+        balance.textContent='Bakiye yükleniyor…';
+        level.textContent='Üyelik seviyesi · —';
+        request('wallet').then(data=>{
+          if(revision!==current)return;
+          balance.textContent=data.balance.toLocaleString('tr')+' coin';
+          if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
+        }).catch(()=>{
+          if(revision===current)balance.textContent='Bakiye alınamadı.';
+        });
+      }
       if (view === 'messages' && bridge()) bridge().listThreads();
     }
   };

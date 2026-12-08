@@ -200,12 +200,6 @@
   function renderGiftPreview() {
     var host=el('stage-overlay-content');
     host.replaceChildren();
-    var groups=[
-      {name:'Popüler',items:[['1f339','Gül',10],['2764','Kalp',35],['1f48e','Elmas',80],['1f451','Taç',100]]},
-      {name:'Lüks',items:[['1f3ce','Spor araba',5000],['1f6e5','Yat',10000],['1f681','Helikopter',20000],['1f3f0','Şato',30000]]},
-      {name:'Etkinlik',items:[['1f409','Ejderha',50000],['1f525','Alev',60000],['1f30c','Galaksi',80000],['1f386','Havai fişek',100000]]}
-    ];
-    groups.unshift({name:'Tümü',items:groups.flatMap(function(group){return group.items;})});
     var controls=document.createElement('div');
     controls.className='stage-gift-filters';
     controls.setAttribute('aria-label','Hediye kategorileri');
@@ -213,7 +207,7 @@
     grid.className='stage-gift-preview';
     var notice=document.createElement('p');
     notice.className='gift-preview-note';
-    notice.textContent='Önizleme. Hediye gönderimi ve coin harcama kapalı.';
+    notice.textContent='Hediye kataloğu yükleniyor…';
     host.appendChild(controls);
     host.appendChild(grid);
     host.appendChild(notice);
@@ -228,14 +222,14 @@
         card.className='stage-gift-item';
         var picture=document.createElement('img');
         picture.referrerPolicy='no-referrer';
-        if(gift[0])picture.src=gift[0].startsWith('https://')?gift[0]:'gifts/'+gift[0]+'.png';
+        if(gift[0])picture.src=gift[0];
         else picture.hidden=true;
         picture.alt='';
         picture.width=52;picture.height=52;
         var name=document.createElement('strong');
         name.textContent=gift[1];
         var cost=document.createElement('small');
-        cost.textContent=gift[2].toLocaleString('tr-TR')+(group.published?' coin':' demo coin');
+        cost.textContent=gift[2].toLocaleString('tr-TR')+' coin';
         card.appendChild(picture);
         card.appendChild(name);
         card.appendChild(cost);
@@ -243,7 +237,7 @@
       });
     }
 
-    function showFilters() {
+    function showFilters(groups) {
       controls.replaceChildren();
       groups.forEach(function(group){
         var button=document.createElement('button');
@@ -254,7 +248,6 @@
       });
       showGroup(groups[0]);
     }
-    showFilters();
     if(window.VOXLIVECommunityUI){
       window.VOXLIVECommunityUI.request('giftCatalog').then(function(result){
         if(!host.contains(grid)||el('stage-overlay').hidden||!Array.isArray(result.items))return;
@@ -268,16 +261,16 @@
         var published=new Map();
         result.items.forEach(function(item){
           var category=Object.hasOwn(categories,item.category)?item.category:'custom';
-          if(!published.has(category))published.set(category,{name:categories[category],items:[],published:true});
+          if(!published.has(category))published.set(category,{name:categories[category],items:[]});
           published.get(category).items.push([
             typeof item.imageUrl==='string' && item.imageUrl.startsWith('https://')?item.imageUrl:'',
             String(item.name),Number(item.amount)||0
           ]);
         });
-        groups=Array.from(published.values());
-        showFilters();
-      }).catch(function(){});
-    }
+        showFilters(Array.from(published.values()));
+        notice.textContent='Hediye gönderimi henüz açık değil.';
+      }).catch(function(){notice.textContent='Hediye kataloğu alınamadı.';});
+    }else notice.textContent='Hediye kataloğu alınamadı.';
   }
 
   function openStageDialog(mode) {
@@ -288,7 +281,7 @@
       el('stage-dialog-title').textContent='Ses katılımcıları';
       renderMemberDialog();
     }else if(mode==='gifts'){
-      el('stage-dialog-title').textContent='Hediyeler · Önizleme';
+      el('stage-dialog-title').textContent='Hediyeler';
       renderGiftPreview();
     }else{
       el('stage-dialog-title').textContent='Oda bilgileri';

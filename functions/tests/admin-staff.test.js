@@ -145,5 +145,23 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert(activity.some(item=>item.action==='account.ban' && item.target==='member' && item.reason===reason));
     assert(activity.some(item=>item.action==='account.unban' && item.target==='member'));
     assert.equal(activity.filter(item=>item.action==='room.close' && item.target===roomId).length,1);
+    await db.doc('adultAccounts/member').set({eligible:true});
+    const load={id:'3d919f20-f107-4e53-802f-62439fdd344b',uid:'member',amount:250,reason};
+    assert.equal((await call('super','coinGrant',load)).code,403);
+    assert.equal((await call('owner','coinGrant',load)).status,'applied');
+    assert.equal((await call('owner','coinGrant',load)).status,'applied');
+    assert.equal((await call('owner','coinWallet',{uid:'member'})).balance,250);
+    const large={...load,id:'3d919f20-f107-4e53-802f-62439fdd344c',amount:100000};
+    assert.equal((await call('owner','coinGrant',large)).status,'pending');
+    assert.equal((await call('owner','coinApprove',{id:large.id})).code,403);
+    assert.equal((await call('super','coinApprove',{id:large.id})).status,'applied');
+    assert.equal((await call('super','coinApprove',{id:large.id})).status,'applied');
+    assert.equal((await call('owner','coinWallet',{uid:'member'})).balance,100250);
+    assert.equal((await call('owner','partnerCreate',{kind:'dealer',name:'Bayi A'})).code,403);
+    await db.doc('publicSettings/app').update({dealerEnabled:true,agencyEnabled:false});
+    assert.equal((await call('owner','partnerCreate',{kind:'dealer',name:'Bayi A'})).code,200);
+    assert.equal((await call('owner','partnerCreate',{kind:'agency',name:'Ajans kapalı'})).code,403);
+    assert.equal((await call('bd','partnerCreate',{kind:'dealer',name:'Bayi B'})).code,403);
+    await db.doc('publicSettings/app').update({agencyEnabled:true});
   } finally {await db.terminate();}
 });

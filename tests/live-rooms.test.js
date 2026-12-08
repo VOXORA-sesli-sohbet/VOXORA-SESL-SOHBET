@@ -125,13 +125,11 @@ assert(html.indexOf('id="stage-gift"')>html.indexOf('id="live-chat-form"'),'Gift
 assert(html.includes('id="stage-mic-request"'),'Mic request CTA is present');
 const giftCallCount=calls.length;
 item('stage-gift').dispatch('click');
-assert.equal(item('stage-dialog-title').textContent,'Hediyeler · Önizleme','Bottom gift CTA opens preview dialog');
+assert.equal(item('stage-dialog-title').textContent,'Hediyeler','Bottom gift CTA opens the catalog');
 const [giftFilters,giftCatalog,giftNotice]=item('stage-overlay-content').children;
-assert.equal(giftFilters.children.length,4,'Gift categories are available');
-assert.equal(giftCatalog.children.length,12,'The complete demo catalog is displayed by default');
-assert.match(giftNotice.textContent,/kapalı/,'Gift operations are labelled unavailable');
-giftFilters.children[2].dispatch('click');
-assert.equal(giftCatalog.children[0].children[1].textContent,'Spor araba','Gift categories update the catalog');
+assert.equal(giftFilters.children.length,0,'Unavailable catalog has no fabricated categories');
+assert.equal(giftCatalog.children.length,0,'Unavailable catalog has no fabricated items');
+assert.match(giftNotice.textContent,/alınamadı/);
 assert.equal(calls.length,giftCallCount,'Gift preview must not call backend or spend coins');
 item('stage-overlay-close').dispatch('click');
 item('voice-join').dispatch('click');

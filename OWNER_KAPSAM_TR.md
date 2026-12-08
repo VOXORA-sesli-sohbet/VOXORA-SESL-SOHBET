@@ -50,3 +50,11 @@ Varsayılan sistem ayarları bakım kapalı, minimum sürüm kontrolü kapalı, 
 Sahip hesabıyla **Katalog** bölümünde ilgili türü seç. Ad, açıklama, HTTPS görsel adresi ve coin miktarını gir. Hediye için kategori, kozmetik ürün için kullanım süresi ayarlanabilir. **Görseli önizle** ile tasarımı kontrol et. Profil çerçevesi örnek avatar üzerinde, giriş efekti kısa bir geçişle gösterilir. Yayımlanan hediye Android oda kataloğuna seçilen kategoriyle yansır. Arşiv işlemi kaydı yayımlanan katalogdan kaldırır ve yönetici denetim kaydına yazılır.
 
 Görseller kullanıcı tarafından sağlanan HTTPS adreslerinden yüklenir. Dosya yükleme, özel animasyon dosyası işleme, gerçek bakiye harcama ve kozmetik ürünleri mobil cihazda kuşanma ya da otomatik gösterme bu akışta henüz yoktur.
+
+## Coin yükleme, bayi ve ajans
+
+Uygulama Sahibi **Coin işlemleri** ekranından mevcut üye ID’sini sorgulayıp pozitif tam sayı coin yükler. 100.000 coin ve üzerindeki kayıtları başka bir yetkili onaylar. Her yükleme bir işlem kimliği taşır; aynı kimlikle tekrar gönderme ikinci kez bakiye eklemez. Android cüzdanı gerçek bakiyeyi okur. Üyelik seviyesi 1’den başlar ve tamamlanan her 30 üyelik gününde bir artar.
+
+**Sistem ayarları** bölümündeki anahtarlar bayi ile ajans/yayıncı kayıtlarını sunucu tarafında açar veya kapatır. Kayıtlar ve geçmiş saklanır. Onaylı bir yayıncıyı onaylı bir ajansın ID’siyle eşleştirebilirsin. Bayi satış ve ödeme altyapısı, yayıncı kazancı ve otomatik komisyon hesapları bu işlemlere bağlı değildir.
+
+Android dağıtımı için GitHub Actions’ta `phone-release.yml` iş akışının `signed-apk` seçeneği APK ve Play Console için AAB imzalar. Firebase Android yapılandırması ve sahibin mevcut imzalama anahtarı gerekir. Render `/readyz` yanıtında hem Firestore hem LiveKit hazır olmalıdır.
