@@ -252,25 +252,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
  </div>
  <p class="mini" id="live-status" role="status">Odalar yükleniyor…</p>
  <div id="live-featured"></div>
- <section class="panel" aria-labelledby="directory-title">
-  <h2 id="directory-title">Üyeler</h2>
-  <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
-   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
-   <button type="submit" class="outline">Ara</button>
-  </form>
-  <div id="directory-results" aria-live="polite"></div>
- </section>
- <section class="panel" aria-labelledby="moments-title">
-  <h2 id="moments-title">Anlar</h2>
-  <form id="moment-form">
-   <label for="moment-text">Bir an paylaş</label>
-   <textarea id="moment-text" maxlength="280" required></textarea>
-   <button type="submit" class="primary" id="moment-submit">Paylaş</button>
-  </form>
-  <div id="moment-results" aria-live="polite"></div>
- </section>
  <details class="discover-more">
- <summary>Bölge ve örnek odalar</summary>
+ <summary>
+   <img class="discover-sample-cover" src="covers/night.webp" alt="" width="80" height="72">
+   <span><strong>Gece Sohbeti</strong><small>Örnek oda · Çevrimdışı</small></span>
+   <img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
+ </summary>
  <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
   <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
   <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
@@ -287,11 +274,28 @@ body:not(.auth-verified) main{padding-bottom:24px}
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
  <div class="panel"><div class="space"><b>🎁 Günlük demo ödülü</b><span id="home-coin-count" class="chip">500 demo coin</span></div><p class="mini">Günde bir kez 25 deneme coini ve 5 XP al.</p><button type="button" class="outline" id="daily-claim">Günlük ödülü al</button></div>
  </details>
+ <section class="panel" aria-labelledby="directory-title">
+  <h2 id="directory-title">Üyeler</h2>
+  <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
+   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
+   <button type="submit" class="outline">Ara</button>
+  </form>
+  <div id="directory-results" aria-live="polite"></div>
+ </section>
+ <section class="panel" aria-labelledby="moments-title">
+  <h2 id="moments-title">Anlar</h2>
+  <form id="moment-form">
+   <label for="moment-text">Bir an paylaş</label>
+   <textarea id="moment-text" maxlength="280" placeholder="Ne düşünüyorsun?" required></textarea>
+   <button type="submit" class="primary" id="moment-submit">Paylaş</button>
+  </form>
+  <div id="moment-results" aria-live="polite"></div>
+ </section>
 </section>
 <section class="view" id="view-rooms">
   <h1>Odalar</h1>
   <p class="sub">Oda oluştur ve sohbet et.</p>
-  <h2>Canlı yazışma odaları</h2>
+  <h2>Canlı odalar</h2>
   <div id="live-rooms" aria-live="polite"></div>
   <h2>Oda oluştur</h2>
   <p id="room-create-status" class="mini" role="status"></p>
@@ -345,14 +349,14 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <section class="view" id="view-live-room">
   <div class="stage-shell">
     <header class="stage-header">
-      <button type="button" id="stage-members" class="stage-icon-btn" aria-label="Ses katılımcıları">Üyeler</button>
+      <button type="button" id="stage-members" class="stage-icon-btn" aria-label="Ses katılımcıları" title="Üyeler"><img class="ui-icon" src="icons/users.svg" alt="" aria-hidden="true"></button>
       <div class="stage-heading">
         <span class="stage-eyebrow"><span class="stage-dot" aria-hidden="true"></span> Oda kodu <span id="live-room-code"></span></span>
         <h1 id="live-room-title">Sesli sohbet odası</h1>
       </div>
       <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
       <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
-      <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş">↗</button>
+      <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş"><img class="ui-icon" src="icons/share.svg" alt="" aria-hidden="true"></button>
     </header>
 
     <div class="stage-inner">
@@ -379,7 +383,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <form id="live-chat-form" class="stage-chat-form">
         <label for="live-chat-input" class="stage-sr">Oda mesajı</label>
         <input id="live-chat-input" maxlength="240" required placeholder="Bir şeyler yaz..." autocomplete="off">
-        <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder">➤</button>
+        <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder"><img class="ui-icon" src="icons/send.svg" alt="" aria-hidden="true"></button>
       </form>
       <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediye önizlemesini aç">Hediye önizlemesi</button>
     </div>
@@ -409,7 +413,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </section>
 <section class="view" id="view-messages">
  <section class="panel" aria-labelledby="direct-title">
-  <h2 id="direct-title">Özel mesajlar</h2>
+  <h1 id="direct-title">Mesajlar</h1>
   <div id="direct-threads"></div>
   <div id="direct-conversation" hidden>
    <h3 id="direct-peer"></h3>
@@ -422,7 +426,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <button type="button" id="direct-unblock" class="outline">Engeli kaldır</button>
   </div>
  </section>
-  <h1>Mesajlar</h1><p class="sub">Özel mesaj ekranı önizlemesi. Buradan gönderilenler başka kişiye ulaşmaz.</p>
+
   <div class="panel"><div class="space"><b>📝 Kendi notlarım</b><span class="chip">Yalnızca cihazda</span></div>
     <p class="sub">Mesaj kutusu tasarımını test etmek için kendine not yazabilirsin.</p>
     <div class="messagefeed" id="note-feed" aria-live="polite"></div>
@@ -467,7 +471,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div id="social-notifications"></div>
 </section>
 <section class="view" id="view-profile">
-  <div class="profile-toolbar"><h1>Profil</h1><button type="button" class="profile-toolbar-settings" id="profile-settings-open" aria-label="Ayarları aç" title="Ayarlar">⚙</button></div>
+  <div class="profile-toolbar"><h1>Profil</h1><button type="button" class="profile-toolbar-settings" id="profile-settings-open" aria-label="Ayarları aç" title="Ayarlar"><img class="ui-icon" src="icons/settings.svg" alt="" aria-hidden="true"></button></div>
   <section class="profile-hero" aria-label="Hesap kartım">
     <div class="profile-cover"><span class="profile-cover-wordmark">✦ VOXLİVE</span><span class="profile-cover-subtitle">Kişisel profilim</span></div>
     <div class="profile-person">
@@ -611,21 +615,20 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <img src="covers/welcome.webp" alt="" width="980" height="640">
  </figure>
  <div class="login-copy">
-  <div class="login-brand" aria-hidden="true">
+  <div class="login-brand">
    <span class="login-mark"><i></i><i></i><i></i></span>
-   <span>VOXLİVE</span>
+   <h1 id="login-heading">VOXLİVE</h1>
   </div>
-  <h1 id="login-heading">Sohbete katıl</h1>
-  <p>Sesli odalara gir, yeni insanlarla tanış.</p>
+  <p>Sohbet et, yeni insanlarla tanış.</p>
  </div>
  <div class="login-actions">
   <button type="button" id="google-signin" class="login-google">
-   <span class="login-provider" aria-hidden="true">G</span>
+   <img class="ui-icon" src="icons/google.svg" alt="" aria-hidden="true">
    <span>Google ile devam et</span>
-   <span class="login-arrow" aria-hidden="true">›</span>
+   <img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
   </button>
   <button type="button" id="phone-signin" class="login-phone" aria-expanded="false" aria-controls="phone-login">
-   Telefon numarası ile giriş yap
+   <img class="ui-icon" src="icons/phone.svg" alt="" aria-hidden="true"><span>Telefon numarası ile giriş yap</span><img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
   </button>
   <section id="phone-login" hidden aria-label="Telefon doğrulama">
    <form id="phone-request">
@@ -659,11 +662,11 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </dialog>
 </main>
 <nav class="nav" aria-label="Uygulama menüsü">
-<button type="button" class="active" data-target="home"><span class="ico" aria-hidden="true">⌕</span>Keşfet</button>
-<button type="button" data-target="rooms"><span class="ico" aria-hidden="true">◉</span>Odalar</button>
-<button type="button" data-target="broadcast"><span class="ico" aria-hidden="true">▷</span>Canlı Yayın</button>
-<button type="button" data-target="messages"><span class="ico" aria-hidden="true">□</span>Mesajlar</button>
-<button type="button" data-target="profile"><span class="ico" aria-hidden="true">○</span>Ben</button>
+<button type="button" class="active" data-target="home"><img class="ico ui-icon" src="icons/home.svg" alt="" aria-hidden="true">Keşfet</button>
+<button type="button" data-target="rooms"><img class="ico ui-icon" src="icons/microphone.svg" alt="" aria-hidden="true">Odalar</button>
+<button type="button" data-target="broadcast"><img class="ico ui-icon" src="icons/video.svg" alt="" aria-hidden="true">Canlı Yayın</button>
+<button type="button" data-target="messages"><img class="ico ui-icon" src="icons/messages.svg" alt="" aria-hidden="true">Mesajlar</button>
+<button type="button" data-target="profile"><img class="ico ui-icon" src="icons/user.svg" alt="" aria-hidden="true">Ben</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script>
