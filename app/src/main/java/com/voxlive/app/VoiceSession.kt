@@ -37,6 +37,7 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
     private var cameraJob: Job? = null
     private var mediaMode = "voice"
     private var visibleVideo = false
+    private var videoStageVisible = true
     private var foreground = true
     private var backgroundAudio = false
     var videoStrip: RoomVideoStrip? = null
@@ -76,8 +77,19 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
         activity.stopService(Intent(activity,RoomPlaybackService::class.java))
     }
 
+    fun setVideoStageVisible(visible: Boolean) {
+        if (videoStageVisible == visible) return
+        videoStageVisible = visible
+        if (visible) room?.let { publishVideo(it) }
+        else {
+            setCameraEnabled(false)
+            videoStrip?.render(null, emptyList())
+            visibleVideo = false
+        }
+    }
+
     private fun publishVideo(current: Room) {
-        if (!foreground || mediaMode == "voice") return
+        if (!foreground || !videoStageVisible || mediaMode == "voice") return
         val participants = listOf(current.localParticipant) + current.remoteParticipants.values
         val tracks = participants.mapNotNull { participant ->
             if (participant.identity?.value in blockedMembers) return@mapNotNull null

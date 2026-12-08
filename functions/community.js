@@ -199,6 +199,29 @@ async function runCommunity(db, user, input, time) {
     });
     return {roomId:ref.id};
   }
+  if (action === 'roomSettings') {
+    requireValue(typeof input.roomId==='string' && roomPattern.test(input.roomId),'Geçersiz oda kodu.');
+    const name=typeof input.name==='string'?input.name.trim():'';
+    const announcement=typeof input.announcement==='string'?input.announcement.trim():'';
+    requireValue(name.length>=2 && name.length<=35 && !/[\u0000-\u001f\u007f]/.test(name),'Oda adı 2–35 karakter olmalı.');
+    requireValue(announcement.length<=200,'Duyuru 200 karakteri geçemez.');
+    const ref=db.doc('rooms/'+input.roomId);
+    await db.runTransaction(async tx=>{
+      const room=await tx.get(ref);
+      requireValue(room.exists && room.get('status')==='open' && room.get('createdBy')===uid,'Bu ayarları oda sahibi değiştirebilir.',403);
+      const changes={name,announcement};
+      if(input.capacity!==undefined){
+        requireValue(room.get('mediaMode')!=='call'&&[4,8,12,16].includes(input.capacity),'Mikrofon sayısı geçersiz.');
+        changes.capacity=input.capacity;
+      }
+      if(input.cover!==undefined){
+        requireValue(['default','night','chat','music','game'].includes(input.cover),'Oda kapak seçimi geçersiz.');
+        changes.cover=input.cover;
+      }
+      tx.update(ref,changes);
+    });
+    return {saved:true};
+  }
   if (action === 'moderator') {
     requireValue(typeof input.roomId === 'string' && roomPattern.test(input.roomId) &&
       typeof input.enabled === 'boolean','Geçersiz oda ayarı.');

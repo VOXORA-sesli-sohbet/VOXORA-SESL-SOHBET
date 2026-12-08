@@ -31,7 +31,7 @@ async function verifyActiveAccount(token) {
  if(await accountBanned(getFirestore(),account.uid))throw new CommunityError(403,'Hesabın askıya alındı.');
  return account;
 }
-const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','wallet','membershipCatalog']);
+const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','wallet','membershipCatalog','roomSettings']);
 
 exports.voiceToken=onRequest({
  region:'europe-west1',secrets:[API_KEY,API_SECRET],

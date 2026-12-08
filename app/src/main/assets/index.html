@@ -383,10 +383,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
       </div>
       <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
       <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
+      <button type="button" id="stage-menu" class="stage-icon-btn" aria-label="Oda menüsü">⋯</button>
       <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş"><img class="ui-icon" src="icons/share.svg" alt="" aria-hidden="true"></button>
     </header>
 
     <div class="stage-inner">
+      <button type="button" id="stage-announcement" class="stage-announcement">Duyuru</button>
       <p class="stage-role"><span id="stage-owner-name"></span> <span id="stage-role" aria-live="polite">Sese bağlı değilsin</span></p>
 
       <div class="stage-host-spotlight" id="stage-host-spotlight" hidden>
@@ -759,6 +761,10 @@ body:not(.auth-verified) main{padding-bottom:24px}
  </form>
 </dialog>
 </main>
+<aside id="minimized-room" hidden aria-label="Küçültülmüş oda">
+ <button type="button" id="restore-room">Odaya dön</button>
+ <button type="button" id="close-minimized-room" aria-label="Odadan çık">×</button>
+</aside>
 <nav class="nav" aria-label="Uygulama menüsü">
 <button type="button" class="active" data-target="home"><img class="ico ui-icon" src="icons/home.svg" alt="" aria-hidden="true">Keşfet</button>
 <button type="button" data-target="rooms"><img class="ico ui-icon" src="icons/microphone.svg" alt="" aria-hidden="true">Odalar</button>

@@ -18,6 +18,7 @@
   var refreshTimer;
   var expiryTimer;
   var roomSort='new';
+  var currentModerator=false;
   var presenceViews=['home','rooms','broadcast'];
 
   function refreshPresence() {
@@ -31,6 +32,10 @@
   function setView(page) {
     if (view === page) return;
     view = page;
+    var cameraBridge=voiceBridge();
+    if(cameraBridge?.setVideoStageVisible) cameraBridge.setVideoStageVisible(page==='live-room');
+    document.body.classList.toggle('in-broadcast-stage',page==='live-room'&&currentRoom?.mediaMode==='broadcast');
+    el('minimized-room').hidden=!activeRoomId||page==='live-room'||!accountUid();
     clearInterval(refreshTimer);
     if (presenceViews.includes(view)) {
       render();
@@ -135,7 +140,7 @@
             var native=voiceBridge();
             if(native) {stageFeedback('Ses kanalına bağlanılıyor…');native.join(activeRoomId);}
             else stageFeedback('Sesli sohbet için Android uygulamasını kullan.');
-          }else if(user) openStageDialog('members');
+          }else if(user) openStageDialog('person',user);
           else stageFeedback('Açık mikrofon koltukları, katılan gerçek üyelerle dolar.');
         });
       })(person);
@@ -150,11 +155,11 @@
     button.addEventListener('click', action);
     host.appendChild(button);
   }
-  function renderMemberDialog() {
+  function renderMemberDialog(selected) {
     var host = el('stage-overlay-content');
     host.replaceChildren();
     if (!voiceParticipants.length) noRooms(host, 'Ses kanalına henüz katılım yok.');
-    voiceParticipants.forEach(function(person) {
+    (selected?[selected]:voiceParticipants).forEach(function(person) {
       var row = document.createElement('div');
       row.className = 'stage-request-item';
       var label = document.createElement('p');
@@ -179,6 +184,14 @@
           if (native && activeRoomId) native.reportMember(activeRoomId, person.uid);
           closeStageDialog();
         });
+        if(selected&&window.VOXLIVECommunityUI){
+          memberAction(row,'Mesaj yaz',async function(){
+            try{
+              await window.VOXLIVECommunityUI.openConversation(person.uid,person.name);
+              closeStageDialog();
+            }catch(error){stageFeedback(error.message);}
+          });
+        }
         if (currentRoom && currentRoom.createdBy === accountUid()
             && currentRoom.micMode !== 'free' && person.hasSeat) {
           memberAction(row, 'Konuşma iznini kaldır', function() {
@@ -273,19 +286,102 @@
     }else notice.textContent='Hediye kataloğu alınamadı.';
   }
 
-  function openStageDialog(mode) {
-    dialogTrigger = document.activeElement;
+  function showRoomSettings(host) {
+    var room=currentRoom;
+    if(!room)return;
+    var owner=room.createdBy===accountUid();
+    if(owner){
+      var form=document.createElement('form');
+      form.className='stage-room-settings';
+      function field(tag,title,value){
+        var label=document.createElement('label');
+        label.textContent=title;
+        var input=document.createElement(tag);
+        label.appendChild(input);form.appendChild(label);
+        if(tag!=='select')input.value=value;
+        return input;
+      }
+      function addOptions(select,options,value){
+        options.forEach(function(pair){
+          var option=document.createElement('option');
+          option.value=pair[0];option.textContent=pair[1];select.appendChild(option);
+        });
+        select.value=String(value);
+      }
+      var name=field('input','Oda adı',room.name);name.required=true;name.minLength=2;name.maxLength=35;
+      var announcement=field('textarea','Oda duyurusu',room.announcement||'');announcement.maxLength=200;
+      var capacity=room.mediaMode==='call'?null:field('select','Mikrofon sayısı (sonraki ses oturumunda)');
+      if(capacity)addOptions(capacity,[4,8,12,16].map(function(n){return [n,String(n)];}),room.capacity||8);
+      var cover=field('select','Oda kapağı');
+      addOptions(cover,[['default','Varsayılan'],['night','Gece'],['chat','Sohbet'],['music','Müzik'],['game','Oyun']],room.cover||'default');
+      var save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Kaydet';form.appendChild(save);
+      form.addEventListener('submit',async function(event){
+        event.preventDefault();
+        if(save.disabled||!window.VOXLIVECommunityUI)return;
+        save.disabled=true;
+        try{
+          var fields={roomId:room.id,name:name.value,announcement:announcement.value,cover:cover.value};
+          if(capacity)fields.capacity=Number(capacity.value);
+          await window.VOXLIVECommunityUI.request('roomSettings',fields);
+          if(activeRoomId===room.id){closeStageDialog();stageFeedback('Oda ayarları kaydedildi.');}
+        }catch(error){noRooms(form,error.message);}
+        finally{save.disabled=false;}
+      });
+      host.appendChild(form);
+    }
+    noRooms(host,room.access==='locked'?'Oda erişimi şifreli.':'Oda herkese açık.');
+    memberAction(host,'Mikrofon modu ve yöneticiler',function(){el('stage-mic-settings').click();});
+    memberAction(host,'Engellenen üyeler',function(){closeStageDialog();window.VOXLIVEUI.navigate('profile');el('blocked-members-title')?.scrollIntoView();});
+  }
+
+  function showRanking(host) {
+    var direction='Gönderilen',period='Günlük';
+    var content=document.createElement('p');
+    var controls=document.createElement('div');
+    controls.className='stage-gift-filters';
+    [['Gönderilen','Alınan'],['Günlük','Haftalık']].forEach(function(values,index){
+      values.forEach(function(value){
+        memberAction(controls,value,function(){
+          if(index===0)direction=value;else period=value;
+          update();
+        });
+      });
+    });
+    function update(){
+      Array.from(controls.children).forEach(function(button){
+        button.setAttribute('aria-pressed',String([direction,period].includes(button.textContent)));
+      });
+      content.textContent=period+' '+direction.toLocaleLowerCase('tr')+' hediye sıralaması için henüz işlem yok.';
+    }
+    host.appendChild(controls);host.appendChild(content);update();
+  }
+
+  function openStageDialog(mode, person) {
+    if(el('stage-overlay').hidden)dialogTrigger = document.activeElement;
     el('stage-overlay').hidden=false;
     el('stage-overlay-close').focus();
-    if(mode==='members'){
-      el('stage-dialog-title').textContent='Ses katılımcıları';
-      renderMemberDialog();
+    var host=el('stage-overlay-content');
+    if(mode==='members'||mode==='person'){
+      el('stage-dialog-title').textContent=person?person.name:'Ses katılımcıları';
+      renderMemberDialog(person);
+    }else if(['menu','announcement','room-settings','ranking'].includes(mode)){
+      host.replaceChildren();
+      el('stage-dialog-title').textContent={menu:'Oda menüsü',announcement:'Oda duyurusu','room-settings':'Oda ayarları',ranking:'Oda sıralaması'}[mode];
+      if(mode==='menu'){
+        if(currentRoom?.createdBy===accountUid()||currentModerator)
+          memberAction(host,'Oda ayarları',function(){openStageDialog('room-settings');});
+        memberAction(host,'Küçült',function(){closeStageDialog();window.VOXLIVEUI.navigate('rooms');});
+        memberAction(host,'Oda sıralaması',function(){openStageDialog('ranking');});
+        memberAction(host,'Odadan çık',function(){el('leave-live-room').click();});
+      }else if(mode==='announcement')noRooms(host,currentRoom?.announcement||'Bu odada henüz duyuru yok.');
+      else if(mode==='room-settings')showRoomSettings(host);
+      else showRanking(host);
     }else if(mode==='gifts'){
       el('stage-dialog-title').textContent='Hediyeler';
       renderGiftPreview();
     }else{
       el('stage-dialog-title').textContent='Oda bilgileri';
-      var host=el('stage-overlay-content');host.replaceChildren();
+      host.replaceChildren();
       var p=document.createElement('p');p.textContent='Bu oda kodunu arkadaşlarına gönderebilirsin. Davet bağlantısı henüz oluşturulmuyor.';
       var code=document.createElement('code');code.textContent=activeRoomId||'';
       host.appendChild(p);host.appendChild(code);
@@ -405,7 +501,8 @@
     var covers = {chat:'room-chat',music:'room-music',game:'room-gaming'};
     cover.className = 'live-room-cover';
     cover.alt = '';
-    cover.src = 'covers/' + (room.name === 'Gece Sohbeti' ? 'night' : room.access==='locked' ? 'room-private' : covers[room.category] || 'room-chat') + '.webp';
+    var customCover={night:'night',chat:'room-chat',music:'room-music',game:'room-gaming'}[room.cover];
+    cover.src = 'covers/' + (customCover || (room.name === 'Gece Sohbeti' ? 'night' : room.access==='locked' ? 'room-private' : covers[room.category] || 'room-chat')) + '.webp';
     var body = document.createElement('span');
     body.className = 'live-room-body';
     var categories = {chat:'Sohbet',music:'Müzik',game:'Oyun'};
@@ -573,8 +670,12 @@
     } else if (event.event === 'room-closed' && event.roomId === activeRoomId) {
       el('leave-live-room').click();
       window.VOXLIVEUI.feedback('Bu oda yönetim tarafından kapatıldı.');
+    } else if (event.event === 'room-moderator' && event.roomId===activeRoomId) {
+      currentModerator=event.active===true;
     } else if (event.event === 'mic-mode' && currentRoom && event.roomId === activeRoomId) {
-      currentRoom.micMode = event.mode;
+      currentRoom={...currentRoom,...event.room,micMode:event.mode};
+      el('live-room-title').textContent=currentRoom.name;
+      renderVoiceSeats();
     } else if (event.event === 'rooms' && Array.isArray(event.rooms)) {
       onlineRooms = event.rooms.filter(function (room) {
         return room && typeof room.id === 'string';
@@ -592,6 +693,7 @@
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
       activeRoomId = event.room.id;
       currentRoom=event.room;
+      currentModerator=false;
       document.body.classList.toggle('in-broadcast-stage',event.room.mediaMode==='broadcast');
       renderVoiceSeats();
       el('live-room-code').textContent='#'+String(activeRoomId).slice(0,6).toUpperCase();
@@ -649,6 +751,7 @@
     renderBlockedMembers();
     activeRoomId = null;
     currentRoom=null;
+    el('minimized-room').hidden=true;
     pendingText = '';
     el('stage-overlay').hidden=true;
     if(voiceBridge())voiceBridge().leave();
@@ -752,6 +855,10 @@
       render();
     });
   });
+  el('stage-menu').addEventListener('click',function(){openStageDialog('menu');});
+  el('stage-announcement').addEventListener('click',function(){openStageDialog('announcement');});
+  el('restore-room').addEventListener('click',function(){if(activeRoomId)window.VOXLIVEUI.navigate('live-room');});
+  el('close-minimized-room').addEventListener('click',function(){el('leave-live-room').click();});
   el('stage-back').addEventListener('click',function(){el('leave-live-room').click();});
   function syncRoomPassword(){
     var required=el('room-media-mode').value==='call';
@@ -811,6 +918,7 @@
     voiceControls(false,false,'Ses kanalından ayrıldın.');
     activeRoomId = null;
     currentRoom=null;
+    el('minimized-room').hidden=true;
     pendingText = '';
     el('stage-overlay').hidden=true;
     el('live-message-send').disabled = false;

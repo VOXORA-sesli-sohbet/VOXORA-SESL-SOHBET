@@ -575,3 +575,10 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 #room-secret-hint { color:var(--muted); }
 .profile-benefits button { font:inherit; text-align:left; min-height:58px; }
 #profile-benefit-detail article + article { border-top:1px solid var(--line); }
+
+.stage-announcement { text-align:left; align-self:start; min-height:44px; margin:4px 0; padding-inline:14px; }
+.stage-room-settings { display:grid; gap:10px; }
+.stage-room-settings label { display:grid; gap:4px; }
+.stage-room-settings :is(input,select,textarea) { width:100%; min-height:44px; }
+#minimized-room { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
+#minimized-room button { min-height:44px; padding:6px 12px; }

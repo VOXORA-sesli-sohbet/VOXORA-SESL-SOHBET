@@ -179,6 +179,13 @@
 
   window.VOXLIVECommunityUI = {
     request,
+    async openConversation(uid,name) {
+      const current=revision;
+      const result=await request('directThread',{uid});
+      if(current!==revision)return;
+      window.VOXLIVEUI.navigate('messages');
+      selectThread(result.threadId,uid,name);
+    },
     setView(view) {
       if (page === view) return;
       if (page === 'messages') bridge()?.closeThreads();

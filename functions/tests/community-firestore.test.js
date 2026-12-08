@@ -36,6 +36,16 @@ test('registration, opt-in discovery, locked rooms, moderators, moments and priv
     const {roomId} = await call('owner',{action:'createLockedRoom',name:'Test Oda',region:'tr',
       category:'chat',capacity:12,password:'test-oda-4096'});
     const room = await db.doc('rooms/'+roomId).get();
+    const update={action:'roomSettings',roomId,name:'Güncel oda',announcement:'Bu akşam sohbet',capacity:12,cover:'night'};
+    await assert.rejects(call('guest',update),{status:403});
+    await assert.rejects(call('owner',{...update,capacity:9}),{status:400});
+    assert.deepEqual(await call('owner',update),{saved:true});
+    const updated=await room.ref.get();
+    assert.equal(updated.get('announcement'),'Bu akşam sohbet');
+    assert.equal(updated.get('capacity'),12);
+    assert.equal(updated.get('access'),'locked');
+    assert.deepEqual((await call('owner',{action:'membershipCatalog',kind:'vip'})).items,[]);
+
     assert.equal(await roomAccess(db,room,uid.guest),false);
     assert.equal(await roomAccess(db,room,uid.owner),true);
     assert.equal(room.get('password'),undefined);

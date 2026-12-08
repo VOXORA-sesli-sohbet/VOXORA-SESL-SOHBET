@@ -265,6 +265,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void leaveSeat() {
             runOnUiThread(() -> { if (voiceSession != null) voiceSession.leaveSeat(); });
         }
+        @JavascriptInterface public void setVideoStageVisible(boolean visible) {
+            runOnUiThread(() -> { if (voiceSession != null) voiceSession.setVideoStageVisible(visible); });
+        }
+
         @JavascriptInterface public void setCameraEnabled(boolean enabled) {
             runOnUiThread(() -> {
                 if (voiceSession == null) return;
@@ -823,7 +827,9 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onStop(){
-        if(voiceSession!=null)voiceSession.setForeground(false);
+        if (voiceSession != null && cameraPermissionConnection == null
+                && microphonePermissionConnection == null && backgroundPermissionConnection == null)
+            voiceSession.setForeground(false);
         super.onStop();
     }
     @Override public void onDestroy() {

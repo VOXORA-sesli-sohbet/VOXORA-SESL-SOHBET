@@ -143,6 +143,8 @@ final class LiveRooms {
         room.put("micMode", fallback(document.getString("micMode"), "approval"));
         room.put("access", fallback(document.getString("access"), "public"));
         room.put("mediaMode", fallback(document.getString("mediaMode"), "voice"));
+        room.put("announcement", fallback(document.getString("announcement"), ""));
+        room.put("cover", fallback(document.getString("cover"), "default"));
         return room;
     }
 
@@ -248,6 +250,7 @@ final class LiveRooms {
                     try {
                         event.put("roomId", roomId);
                         event.put("mode", fallback(snapshot.getString("micMode"), "approval"));
+                        if ("open".equals(snapshot.getString("status"))) event.put("room", roomJson(snapshot));
                         event.put("ownerUid", fallback(snapshot.getString("createdBy"), ""));
                         emit.accept(event);
                     } catch (JSONException ignored) {}
