@@ -174,7 +174,7 @@ final class LiveRooms {
         room.put("capacity", capacity);
         room.put("createdBy", uid);
         room.put("status", "open");
-        room.put("micMode", "approval");
+        room.put("micMode", "free"); // New voice rooms: tap an open seat without a request.
         room.put("createdAt", FieldValue.serverTimestamp());
         db.collection("rooms").add(room)
                 .addOnSuccessListener(reference -> {

@@ -38,7 +38,9 @@ window.voxliveLiveUpdate({event:'mic-mode',roomId,mode:'free',ownerUid:'owner-on
 el('stage-mic-request').trigger();
 assert.deepEqual(calls.at(-1),['join',roomId],'Free mode joins voice without request');
 window.voxliveVoiceUpdate({status:'connected'});
-assert.deepEqual(calls.at(-1),['mic',true],'Microphone enabled after connection');
+assert.deepEqual(calls.at(-1),['join',roomId],'Voice room starts muted, without automatically publishing the microphone');
+el('stage-mic-request').trigger();
+assert.deepEqual(calls.at(-1),['mic',true],'Explicit tap enables microphone after connection');
 window.voxliveLiveUpdate({event:'mic-requests',roomId,requests:[{uid:'guest-2'}]});
 el('stage-mic-requests').trigger();
 assert.equal(el('stage-overlay-content').children.length,1,'Owner sees request entry');
