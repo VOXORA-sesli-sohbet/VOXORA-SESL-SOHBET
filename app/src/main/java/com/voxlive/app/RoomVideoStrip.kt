@@ -1,30 +1,37 @@
 package com.voxlive.app
 
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import io.livekit.android.renderer.TextureViewRenderer
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.VideoTrack
+import livekit.org.webrtc.RendererCommon
 
 /** Render native LiveKit tracks; the WebView never receives frames or credentials. */
-class RoomVideoStrip(private val container: HorizontalScrollView) {
+class RoomVideoStrip @JvmOverloads constructor(
+    private val container: HorizontalScrollView,
+    private val overlay: View? = null
+) {
     private val row = LinearLayout(container.context)
     private val renderers = mutableMapOf<VideoTrack, TextureViewRenderer>()
     private var current: Room? = null
+    private var fullScreen = false
 
     init {
         container.addView(row)
         container.visibility = View.GONE
     }
 
-    fun render(room: Room?, tracks: List<Pair<VideoTrack, Boolean>>) {
-        if (room !== current) {
+    fun render(room: Room?, tracks: List<Pair<VideoTrack, Boolean>>, portraitBroadcast: Boolean = false) {
+        if (room !== current || portraitBroadcast != fullScreen) {
             clear()
             current = room
+            fullScreen = portraitBroadcast
         }
         if (room == null) return
-        val visible = tracks.take(8)
+        val visible = tracks.take(if (fullScreen) 1 else 8)
         val wanted = visible.map { it.first }.toSet()
         for ((track, renderer) in renderers.toMap()) {
             if (track !in wanted) {
@@ -39,12 +46,16 @@ class RoomVideoStrip(private val container: HorizontalScrollView) {
             val renderer = TextureViewRenderer(container.context)
             room.initVideoRenderer(renderer)
             renderer.setMirror(local)
+            if (fullScreen) renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
             val density = container.resources.displayMetrics.density
-            row.addView(renderer, LinearLayout.LayoutParams((170 * density).toInt(), -1))
+            val width = if (fullScreen) {
+                container.width.takeIf { it > 0 } ?: container.resources.displayMetrics.widthPixels
+            } else (170 * density).toInt()
+            row.addView(renderer, LinearLayout.LayoutParams(width, -1))
             track.addRenderer(renderer)
             renderers[track] = renderer
         }
-        container.visibility = if (renderers.isEmpty()) View.GONE else View.VISIBLE
+        updateLayout(renderers.isNotEmpty())
     }
 
     private fun clear() {
@@ -54,6 +65,24 @@ class RoomVideoStrip(private val container: HorizontalScrollView) {
             renderer.release()
         }
         renderers.clear()
-        container.visibility = View.GONE
+        updateLayout(false)
+    }
+
+    private fun updateLayout(hasVideo: Boolean) {
+        container.visibility = if (hasVideo) View.VISIBLE else View.GONE
+        val overlay = overlay ?: return
+        val stripHeight = (136 * container.resources.displayMetrics.density).toInt()
+        val topMargin = if (hasVideo && !fullScreen) stripHeight else 0
+        val videoParams = container.layoutParams as FrameLayout.LayoutParams
+        val height = if (fullScreen) FrameLayout.LayoutParams.MATCH_PARENT else stripHeight
+        if (videoParams.height != height) {
+            videoParams.height = height
+            container.layoutParams = videoParams
+        }
+        val overlayParams = overlay.layoutParams as FrameLayout.LayoutParams
+        if (overlayParams.topMargin != topMargin) {
+            overlayParams.topMargin = topMargin
+            overlay.layoutParams = overlayParams
+        }
     }
 }

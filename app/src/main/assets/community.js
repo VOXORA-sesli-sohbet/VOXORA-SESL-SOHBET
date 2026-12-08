@@ -148,13 +148,24 @@
         const avatar = label(row,Array.from(name.trim())[0]?.toLocaleUpperCase('tr') || '?','span');
         avatar.className = 'direct-thread-avatar';
         avatar.setAttribute('aria-hidden','true');
-        label(row,name,'strong');
+        row.dataset.threadId = item.id;
+        const heading = document.createElement('span');
+        heading.className = 'direct-thread-heading';
+        label(heading,name,'strong');
+        label(heading,item.preview || '','small');
+        row.appendChild(heading);
         const arrow = document.createElement('img');
         arrow.src = 'icons/chevron-right.svg';
         arrow.alt = '';
         arrow.className = 'ui-icon';
         row.appendChild(arrow);
       });
+    } else if (event === 'thread-preview') {
+      const row = Array.from(el('direct-threads').children).find(item => item.dataset.threadId === data.id);
+      if (!row || typeof data.text !== 'string') return;
+      const time = new Date(data.timeMs);
+      const stamp = Number.isFinite(data.timeMs) ? ' · '+time.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) : '';
+      row.querySelector('small').textContent = data.text + stamp;
     } else if (event === 'direct-messages' && selected?.id === data.id) {
       const host = el('direct-feed');
       host.replaceChildren();

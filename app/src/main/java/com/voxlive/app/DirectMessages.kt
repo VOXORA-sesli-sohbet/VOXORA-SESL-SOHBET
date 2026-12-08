@@ -40,6 +40,18 @@ class DirectMessages(
                         .put("name", entry.getString("name")))
                 }
                 listener.update("threads", JSONObject().put("items", items))
+                snapshot.documents.take(8).forEach { entry ->
+                    val threadId = entry.id
+                    db.collection("directThreads").document(threadId).collection("messages")
+                        .orderBy("createdAt", Query.Direction.DESCENDING).limit(1).get()
+                        .addOnSuccessListener { preview ->
+                            if (auth.currentUser?.uid != uid || ticket != generation) return@addOnSuccessListener
+                            val recent = preview.documents.firstOrNull() ?: return@addOnSuccessListener
+                            listener.update("thread-preview", JSONObject().put("id", threadId)
+                                .put("text", recent.getString("text"))
+                                .put("timeMs", recent.getTimestamp("createdAt")?.toDate()?.time))
+                        }
+                }
             }
     }
 

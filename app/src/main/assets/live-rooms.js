@@ -17,10 +17,12 @@
   var view = '';
   var refreshTimer;
   var expiryTimer;
+  var roomSort='new';
+  var presenceViews=['home','rooms','broadcast'];
 
   function refreshPresence() {
     var native = voiceBridge();
-    if (view === 'home' && !document.hidden && visibleRoomIds.length &&
+    if (presenceViews.includes(view) && !document.hidden && visibleRoomIds.length &&
         native && typeof native.loadPresence === 'function') {
       native.loadPresence(JSON.stringify(visibleRoomIds));
     }
@@ -30,15 +32,17 @@
     if (view === page) return;
     view = page;
     clearInterval(refreshTimer);
-    if (view === 'home') {
+    if (presenceViews.includes(view)) {
+      render();
       refreshPresence();
       refreshTimer = setInterval(refreshPresence, 30000);
     }
   }
 
   function renderPresence(roomId, summary) {
-    var host = presenceCards.get(roomId);
-    if (!host) return;
+    (presenceCards.get(roomId)||[]).forEach(function(host){ renderPresenceCard(host,summary); });
+  }
+  function renderPresenceCard(host, summary) {
     host.replaceChildren();
     if (!summary || !Number.isInteger(summary.listeners) || summary.listeners < 0) {
       host.textContent = presence === null ? 'Dinleyici sayısı yükleniyor…' : 'Dinleyici sayısı alınamadı';
@@ -293,11 +297,14 @@
         var snapshot = JSON.parse(payload.message);
         if (!accountUid() || snapshot.uid !== accountUid()) return;
         presence = snapshot.rooms || {};
-        presenceCards.forEach(function(_, id) { renderPresence(id, presence[id]); });
+        if(roomSort==='popular')render();
+        else presenceCards.forEach(function(_, id) { renderPresence(id, presence[id]); });
+        renderOnAir();
         clearTimeout(expiryTimer);
         expiryTimer = setTimeout(function() {
           presence = {};
           presenceCards.forEach(function(_, id) { renderPresence(id); });
+          renderOnAir();
         }, 50000);
       } catch (_) {}
       return;
@@ -361,23 +368,31 @@
     var title = document.createElement('b');
     title.textContent = String(room.name || 'VOXLİVE odası').slice(0, 35);
     var cover = document.createElement('img');
-    var covers = {chat:'shore',music:'radiowaves',game:'courtyard'};
+    var covers = {chat:'room-chat',music:'room-music',game:'room-gaming'};
     cover.className = 'live-room-cover';
     cover.alt = '';
-    cover.src = 'covers/' + (room.name === 'Gece Sohbeti' ? 'night' : covers[room.category] || 'shore') + '.webp';
+    cover.src = 'covers/' + (room.name === 'Gece Sohbeti' ? 'night' : room.access==='locked' ? 'room-private' : covers[room.category] || 'room-chat') + '.webp';
     var body = document.createElement('span');
     body.className = 'live-room-body';
     var categories = {chat:'Sohbet',music:'Müzik',game:'Oyun'};
     var category = document.createElement('small');
     category.textContent = (room.mediaMode==='call'?'Birebir görüntülü':room.mediaMode==='broadcast'?'Görüntülü yayın':categories[room.category] || 'Sohbet')+(room.access==='locked'?' · Şifreli':'');
-    body.appendChild(category);
+    category.className='live-room-category';
+    var meta=document.createElement('span');
+    meta.className='live-room-meta';
+    var identifier=document.createElement('small');
+    identifier.textContent='ID: '+room.id.slice(0,6).toUpperCase();
+    meta.appendChild(identifier);
+    meta.appendChild(category);
     body.appendChild(title);
+    body.appendChild(meta);
     if (showPresence) {
       var info = document.createElement('small');
       info.className = 'live-room-presence';
       body.appendChild(info);
-      presenceCards.set(room.id, info);
-      renderPresence(room.id, presence && presence[room.id]);
+      if(!presenceCards.has(room.id))presenceCards.set(room.id,[]);
+      presenceCards.get(room.id).push(info);
+      renderPresenceCard(info,presence && presence[room.id]);
     }
     button.appendChild(cover);
     button.appendChild(body);
@@ -399,6 +414,33 @@
     });
     return button;
   }
+  function roomAudience(id) {
+    var info=presence && presence[id];
+    return info && Number.isInteger(info.listeners)
+      ? info.listeners + (Array.isArray(info.speakers) ? info.speakers.length : 0) : -1;
+  }
+  function renderOnAir() {
+    var host=el('discover-on-air');
+    host.replaceChildren();
+    onlineRooms.filter(function(room){
+      return room.mediaMode==='broadcast' && roomAudience(room.id)>0;
+    }).slice(0,5).forEach(function(room){
+      var control=document.createElement('button');
+      control.type='button';
+      var circle=document.createElement('span');
+      circle.textContent=String(room.name||'Y').trim().charAt(0).toLocaleUpperCase('tr');
+      var badge=document.createElement('small');
+      badge.textContent='Canlı';
+      var name=document.createElement('strong');
+      name.textContent=room.name||'Yayın';
+      control.appendChild(circle);control.appendChild(badge);control.appendChild(name);
+      control.addEventListener('click',function(){
+        roomButton(room,false).click();
+      });
+      host.appendChild(control);
+    });
+    host.hidden=host.children.length===0;
+  }
   function render() {
     var ui = window.VOXLIVEUI;
     var region = ui ? ui.getRegion() : 'global';
@@ -407,14 +449,19 @@
       return (region === 'global' || room.region === region)
         && (category === 'all' || room.category === category);
     });
-    var ids = visible.slice(0,5).map(function(room) { return room.id; });
+    var broadcasts=visible.filter(function(room){return room.mediaMode==='broadcast';});
+    var ids = (view==='home'||view==='broadcast'
+      ? [...new Set(broadcasts.concat(visible))] : visible).slice(0,5).map(function(room) { return room.id; });
     var selectionChanged = ids.join(',') !== visibleRoomIds.join(',');
     visibleRoomIds = ids;
     presenceCards.clear();
     ['live-featured', 'live-rooms', 'broadcast-rooms'].forEach(function (id) {
       var host = el(id);
       host.replaceChildren();
-      var rooms = id==='broadcast-rooms' ? visible.filter(room => room.mediaMode==='broadcast') : visible;
+      var rooms = id==='broadcast-rooms' ? broadcasts : visible.filter(function(room){return room.mediaMode!=='broadcast';});
+      if(id==='live-rooms' && roomSort==='popular'){
+        rooms=rooms.slice().sort(function(a,b){return roomAudience(b.id)-roomAudience(a.id);});
+      }
       if (!rooms.length) {
         noRooms(host, onlineRooms.length
           ? 'Bu filtrede açık canlı yazışma odası yok.'
@@ -422,9 +469,10 @@
         return;
       }
       rooms.slice(0, id === 'live-featured' ? 5 : 50).forEach(function (room) {
-        host.appendChild(roomButton(room, id === 'live-featured'));
+        host.appendChild(roomButton(room, ids.includes(room.id)));
       });
     });
+    renderOnAir();
     if (selectionChanged) refreshPresence();
   }
   function renderMessages(items) {
@@ -440,7 +488,8 @@
       var bubble = document.createElement('div');
       bubble.className = 'bubble' + (own ? ' mine' : '');
       var author = document.createElement('b');
-      author.textContent = own ? 'Ben' : 'Üye ' + String(item.senderId || '').slice(0, 6);
+      var member=voiceParticipants.find(function(person){return person.uid===item.senderId;});
+      author.textContent = own ? 'Ben' : member?.name || 'Üye ' + String(item.senderId || '').slice(0, 6);
       var body = document.createElement('div');
       body.textContent = String(item.text || '').slice(0, 240);
       var time = document.createElement('small');
@@ -451,6 +500,12 @@
       bubble.appendChild(body);
       bubble.appendChild(time);
       if (!own && typeof item.id === 'string') {
+        var actions=document.createElement('details');
+        actions.className='message-actions';
+        var menu=document.createElement('summary');
+        menu.setAttribute('aria-label','Mesaj seçenekleri');
+        menu.textContent='⋯';
+        actions.appendChild(menu);
         var report = document.createElement('button');
         report.type = 'button';
         report.className = 'report-message';
@@ -459,11 +514,12 @@
           var native = bridge();
           if (native && activeRoomId) native.reportMessage(activeRoomId, item.id);
         });
-        bubble.appendChild(report);
-        memberAction(bubble, 'Üyeyi engelle', function() {
+        actions.appendChild(report);
+        memberAction(actions, 'Üyeyi engelle', function() {
           var native = bridge();
           if (native) native.setMemberBlocked(item.senderId, true);
         });
+        bubble.appendChild(actions);
       }
       host.appendChild(bubble);
     });
@@ -500,6 +556,7 @@
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
       activeRoomId = event.room.id;
       currentRoom=event.room;
+      document.body.classList.toggle('in-broadcast-stage',event.room.mediaMode==='broadcast');
       renderVoiceSeats();
       el('live-room-code').textContent='#'+String(activeRoomId).slice(0,6).toUpperCase();
       el('stage-owner-name').textContent=event.room.createdBy===accountUid()?'Sen · Oda sahibi':'Oda sahibi';
@@ -650,6 +707,16 @@
       event.preventDefault(); first.focus();
     }
   });
+  document.querySelectorAll('[data-room-sort]').forEach(function(control){
+    control.addEventListener('click',function(){
+      roomSort=control.getAttribute('data-room-sort');
+      document.querySelectorAll('[data-room-sort]').forEach(function(button){
+        button.setAttribute('aria-pressed',String(button===control));
+      });
+      render();
+    });
+  });
+  el('stage-back').addEventListener('click',function(){el('leave-live-room').click();});
   el('create-broadcast').addEventListener('click',function(){
     window.VOXLIVEUI.navigate('rooms');
     el('room-media-mode').value='broadcast';

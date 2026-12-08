@@ -54,6 +54,8 @@ import java.util.concurrent.Executor;
 
 public class MainActivity extends Activity {
     private static final int EXPORT_BANNER_REQUEST = 742;
+    private static final int PROFILE_PHOTO_REQUEST = 743;
+    private android.webkit.ValueCallback<Uri[]> profilePhotoResult;
     private static final int RECORD_AUDIO_PERMISSION_REQUEST = 743;
     private static final int CAMERA_PERMISSION_REQUEST = 744;
     private static final int BACKGROUND_NOTIFICATION_REQUEST = 745;
@@ -653,6 +655,26 @@ public class MainActivity extends Activity {
             web.addJavascriptInterface(new LiveBridge(), "VOXLIVELive");
             web.addJavascriptInterface(new VoiceBridge(), "VOXLIVEVoice");
             web.addJavascriptInterface(new CommunityBridge(), "VOXLIVECommunity");
+            web.setWebChromeClient(new android.webkit.WebChromeClient() {
+                @Override public boolean onShowFileChooser(WebView view,
+                        android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
+                    if (!INDEX_URL.equals(view.getUrl()) || auth == null || auth.getCurrentUser() == null) {
+                        callback.onReceiveValue(null);
+                        return true;
+                    }
+                    if (profilePhotoResult != null) profilePhotoResult.onReceiveValue(null);
+                    profilePhotoResult = callback;
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                    try {
+                        startActivityForResult(intent, PROFILE_PHOTO_REQUEST);
+                    } catch (android.content.ActivityNotFoundException error) {
+                        profilePhotoResult = null;
+                        callback.onReceiveValue(null);
+                    }
+                    return true;
+                }
+            });
             web.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(
                         WebView view, WebResourceRequest request) {
@@ -669,14 +691,14 @@ public class MainActivity extends Activity {
             if (BuildConfig.DEBUG) {
                 web.addJavascriptInterface(new DebugVoiceBridge(), "VOXLIVEDebugVoice");
             }
-            android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
-            layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.FrameLayout layout = new android.widget.FrameLayout(this);
             layout.setFitsSystemWindows(true);
+            layout.setBackgroundColor(android.graphics.Color.BLACK);
             android.widget.HorizontalScrollView video = new android.widget.HorizontalScrollView(this);
-            layout.addView(video, new android.widget.LinearLayout.LayoutParams(-1,
-                    (int) (136 * getResources().getDisplayMetrics().density)));
-            layout.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
-            voiceSession.setVideoStrip(new RoomVideoStrip(video));
+            layout.addView(video, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            web.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            layout.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            voiceSession.setVideoStrip(new RoomVideoStrip(video, web));
             setContentView(layout);
             web.loadUrl(INDEX_URL);
         } catch (Exception e) {
@@ -690,6 +712,16 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PROFILE_PHOTO_REQUEST) {
+            android.webkit.ValueCallback<Uri[]> callback = profilePhotoResult;
+            profilePhotoResult = null;
+            if (callback != null) {
+                Uri selected = resultCode == RESULT_OK && data != null ? data.getData() : null;
+                callback.onReceiveValue(selected != null && "content".equals(selected.getScheme())
+                        ? new Uri[]{selected} : null);
+            }
+            return;
+        }
         if (requestCode != EXPORT_BANNER_REQUEST) return;
         byte[] png = bannerPng;
         bannerPng = null;
@@ -747,6 +779,8 @@ public class MainActivity extends Activity {
     }
     @Override public void onDestroy() {
         bannerPng = null;
+        if (profilePhotoResult != null) profilePhotoResult.onReceiveValue(null);
+        profilePhotoResult = null;
         if (phoneSignIn != null) phoneSignIn.cancel();
         pageReady = false;
         if (liveRooms != null) liveRooms.stop();

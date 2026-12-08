@@ -58,11 +58,13 @@ const ids=['live-featured','live-rooms','live-status','live-room-status','live-r
 'voice-seats','voice-listeners','voice-seat-summary','live-room-code','stage-owner-name',
 'stage-overlay','stage-dialog-title','stage-overlay-content',
 'unlock-room-form','unlock-room-cancel','unlock-room-dialog','unlock-room-password','locked-room','voice-camera','voice-background','create-broadcast','room-code-form','room-media-mode','broadcast-rooms','stage-share','stage-members','stage-overlay-close','stage-gift','stage-role','stage-host-spotlight','stage-host-avatar','stage-host-title',
-'room-create-status','profile-blocked-members'];
+'room-create-status','profile-blocked-members','stage-back','discover-on-air'];
 const elements = new Map(ids.map(id => [id,new Element()]));
 const document = {
   getElementById(id) {assert(elements.has(id),'Unknown live UI element: '+id);return elements.get(id);},
-  createElement() {return new Element();}
+  createElement() {return new Element();},
+  querySelectorAll() { return []; },
+  body:{classList:{toggle(){}}}
 };
 let signedIn=false,region='global',category='all';
 const calls=[],navigations=[];
@@ -164,7 +166,7 @@ window.voxliveLiveUpdate({event:'messages',roomId,messages:[
 assert.equal(item('live-message-feed').children.length,2);
 assert.equal(item('live-message-feed').children[0].children[1].textContent,
  '<script>alert(1)</script>','Messages displayed as text, not interpreted as HTML');
-item('live-message-feed').children[0].children[3].dispatch('click');
+item('live-message-feed').children[0].children[3].children[1].dispatch('click');
 assert.deepEqual(calls.at(-1),['report',roomId,messageId],'Reports use native Firebase');
 window.voxliveLiveUpdate({event:'member-blocks',uids:['another_user']});
 assert.equal(item('live-message-feed').children.length,1,'Blocked messages are hidden immediately');

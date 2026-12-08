@@ -84,7 +84,9 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
             val track = publication?.track as? VideoTrack ?: return@mapNotNull null
             if (publication.muted) null else track to (participant === current.localParticipant)
         }
-        videoStrip?.render(current,tracks)
+        val broadcast = mediaMode == "broadcast"
+        val ordered = if (broadcast) tracks.sortedBy { it.second } else tracks
+        videoStrip?.render(current, ordered, broadcast)
     }
 
     fun setCameraEnabled(enabled: Boolean) {
