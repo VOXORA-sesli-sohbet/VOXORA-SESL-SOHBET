@@ -47,3 +47,5 @@ form input, form textarea, form select { min-width:0; max-width:100%; }
 .catalog-preview img { max-width:100%; width:160px; height:120px; object-fit:contain; }
 .catalog-preview[data-kind=profileFrame] img { grid-area:1/1; width:88px; height:88px; z-index:1; }
 #catalog-preview-avatar { grid-area:1/1; align-self:center; display:grid; place-items:center; width:62px; height:62px; border-radius:50%; background:#e9eff8; font-weight:750; }
+
+#sign-out { color:#142039; }
