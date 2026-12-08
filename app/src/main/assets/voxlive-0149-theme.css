@@ -228,3 +228,12 @@ body.in-live-stage:not(.in-broadcast-stage) .stage-dialog h2{color:#261832}
  #view-profile .profile-actions{gap:5px}
 }
 @media (prefers-reduced-motion:reduce){*,:before,:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Real country filters stay visible above live rooms, not inside demo-only accordion. */
+.country-selector{margin:12px 0 16px}
+.country-selector h2{margin:8px 1px 10px;font-size:16px;color:#2d193d;font-weight:850}
+.country-selector .regions{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 8px;scrollbar-width:none}
+.country-selector .regions button{flex:0 0 auto;min-height:45px;display:flex;align-items:center;gap:5px;padding:7px 12px;white-space:nowrap;border-radius:14px;border:1px solid #eadcf9;background:#f7f1ff;color:#4b286d;font-size:12px;font-weight:750}
+.country-selector .regions button.active{background:linear-gradient(125deg,#9829df,#6c17c1);border-color:#7025c2;color:#fff;box-shadow:0 3px 12px #691fb331}
+.country-selector .regions button .flag{font-size:18px;margin:0}
+.country-selector #region-selection-note{font-size:11px;color:#746583;margin:1px}
