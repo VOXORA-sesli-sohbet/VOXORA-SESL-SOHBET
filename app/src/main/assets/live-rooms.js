@@ -184,6 +184,60 @@
     if (dialogTrigger && dialogTrigger.isConnected) dialogTrigger.focus();
     dialogTrigger = null;
   }
+  function renderGiftPreview() {
+    var host=el('stage-overlay-content');
+    host.replaceChildren();
+    var groups=[
+      {name:'Popüler',items:[['1f339','Gül',10],['2764','Kalp',35],['1f48e','Elmas',80],['1f451','Taç',100]]},
+      {name:'Lüks',items:[['1f3ce','Spor araba',5000],['1f6e5','Yat',10000],['1f681','Helikopter',20000],['1f3f0','Şato',30000]]},
+      {name:'Etkinlik',items:[['1f409','Ejderha',50000],['1f525','Alev',60000],['1f30c','Galaksi',80000],['1f386','Havai fişek',100000]]}
+    ];
+    groups.unshift({name:'Tümü',items:groups.flatMap(function(group){return group.items;})});
+    var controls=document.createElement('div');
+    controls.className='stage-gift-filters';
+    controls.setAttribute('aria-label','Hediye kategorileri');
+    var grid=document.createElement('div');
+    grid.className='stage-gift-preview';
+    var notice=document.createElement('p');
+    notice.className='gift-preview-note';
+    notice.textContent='Önizleme. Hediye gönderimi ve coin harcama kapalı.';
+    host.appendChild(controls);
+    host.appendChild(grid);
+    host.appendChild(notice);
+
+    function showGroup(group) {
+      Array.from(controls.children).forEach(function(button){
+        button.setAttribute('aria-pressed',String(button.textContent===group.name));
+      });
+      grid.replaceChildren();
+      group.items.forEach(function(gift){
+        var card=document.createElement('div');
+        card.className='stage-gift-item';
+        var picture=document.createElement('img');
+        picture.src='gifts/'+gift[0]+'.png';
+        picture.alt='';
+        picture.width=52;picture.height=52;
+        var name=document.createElement('strong');
+        name.textContent=gift[1];
+        var cost=document.createElement('small');
+        cost.textContent=gift[2].toLocaleString('tr-TR')+' demo coin';
+        card.appendChild(picture);
+        card.appendChild(name);
+        card.appendChild(cost);
+        grid.appendChild(card);
+      });
+    }
+
+    groups.forEach(function(group){
+      var button=document.createElement('button');
+      button.type='button';
+      button.textContent=group.name;
+      button.addEventListener('click',function(){showGroup(group);});
+      controls.appendChild(button);
+    });
+    showGroup(groups[0]);
+  }
+
   function openStageDialog(mode) {
     dialogTrigger = document.activeElement;
     el('stage-overlay').hidden=false;
@@ -193,20 +247,7 @@
       renderMemberDialog();
     }else if(mode==='gifts'){
       el('stage-dialog-title').textContent='Hediyeler · Önizleme';
-      var giftHost=el('stage-overlay-content');giftHost.replaceChildren();
-      var giftNotice=document.createElement('p');
-      giftNotice.textContent='Hediye gönderimi henüz aktif değil. Bu ekranda coin harcanmaz ve kimseye hediye ulaşmaz.';
-      giftHost.appendChild(giftNotice);
-      var giftGrid=document.createElement('div');giftGrid.className='stage-gift-preview';
-      [{icon:'◇',name:'Gül',cost:10},{icon:'♡',name:'Kalp',cost:35},{icon:'♔',name:'Taç',cost:100}].forEach(function(gift){
-        var giftItem=document.createElement('div');giftItem.className='stage-gift-item';
-        var emoji=document.createElement('strong');emoji.textContent=gift.icon;
-        var label=document.createElement('span');label.textContent=gift.name;
-        var cost=document.createElement('small');cost.textContent=gift.cost+' demo coin';
-        giftItem.appendChild(emoji);giftItem.appendChild(label);giftItem.appendChild(cost);
-        giftGrid.appendChild(giftItem);
-      });
-      giftHost.appendChild(giftGrid);
+      renderGiftPreview();
     }else{
       el('stage-dialog-title').textContent='Oda bilgileri';
       var host=el('stage-overlay-content');host.replaceChildren();
