@@ -6,6 +6,9 @@ Güncel GitHub durumu, doğrulanmış imzalı APK bağlantısı, Render/Firebase
 admin girişindeki eksik ayarlar ve Android telefondan uygulanacak adımlar
 [Business devam ve telefon rehberinde](BUSINESS_DEVAM_TR.md) bulunur.
 Mevcut hedef `voxlive-9be45` / `com.voxlive.app.preview` / Render backend'idir.
+Doğrulanan dağıtım **0.14.7 / 25**; devam taslağı **0.14.8 / 26** adayıdır.
+Güncel APK `apk-download` dalındaki `update.json` üzerinden bulunur. Taslak değişiklikleri
+henüz bu APK'nın içinde değildir; iki gerçek telefonda görüntü ve güncelleme kurulumu beklenir.
 Aşağıdaki eski sürüm başlıkları geliştirme geçmişidir; o sürümlerdeki "henüz yok" ifadeleri
 güncel kaynakta daha sonra eklenen özelliklerin durumu olarak okunmamalıdır.
 

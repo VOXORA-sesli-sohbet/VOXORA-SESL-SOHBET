@@ -383,12 +383,10 @@ body:not(.auth-verified) main{padding-bottom:24px}
       </div>
       <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
       <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
-      <button type="button" id="stage-menu" class="stage-icon-btn" aria-label="Oda menüsü">⋯</button>
       <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş"><img class="ui-icon" src="icons/share.svg" alt="" aria-hidden="true"></button>
     </header>
 
     <div class="stage-inner">
-      <button type="button" id="stage-announcement" class="stage-announcement">Duyuru</button>
       <p class="stage-role"><span id="stage-owner-name"></span> <span id="stage-role" aria-live="polite">Sese bağlı değilsin</span></p>
 
       <div class="stage-host-spotlight" id="stage-host-spotlight" hidden>
@@ -434,6 +432,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
       </div>
       <details class="stage-more"><summary>Ses ve kamera seçenekleri</summary>
+      <button type="button" id="stage-menu" class="outline">Oda menüsü</button>
       <div class="stage-action-row">
         <button id="voice-background" type="button" hidden>Arka plan sesini aç</button>
       </div>
@@ -620,6 +619,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div class="panel">
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
     <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
+    <button type="button" class="outline" data-update-check>Güncellemeyi denetle</button>
     <button type="button" class="outline" id="profile-signout" style="display:none;margin:10px 0 16px">Oturumu kapat</button>
     <label class="fieldset offline-only" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
     <p class="mini offline-only">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
@@ -749,6 +749,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </section>
  </div>
  <p id="login-status" role="status" aria-live="polite">Oturum kontrol ediliyor…</p>
+ <button type="button" class="outline" data-update-check>Güncellemeyi denetle</button>
  </div>
 </section>
 <dialog id="unlock-room-dialog">
@@ -1293,6 +1294,12 @@ el('copy-profile-id').addEventListener('click',function(){
  }else{
   notify('ID kopyalama Android uygulamasında kullanılabilir.');
  }
+});
+document.querySelectorAll('[data-update-check]').forEach(function(button){
+ button.addEventListener('click',function(){
+  if(typeof window.VOXLIVEAuth?.checkForUpdates==='function') window.VOXLIVEAuth.checkForUpdates();
+  else notify('Güncelleme denetimi Android uygulamasında kullanılabilir.');
+ });
 });
 el('profile-signout').addEventListener('click',function(){
  if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.signOut==='function'){

@@ -19,6 +19,30 @@ spec.loader.exec_module(checks)
 REPO = "VOXORA-sesli-sohbet/VOXORA-SESL-SOHBET"
 SHA = "d" * 40
 RUN_ID = 123456
+# Public signing certificate extracted from the verified 0.14.7 APK; no private key.
+RELEASE_CERTIFICATE = base64.b64decode("""
+MIIDyjCCAjKgAwIBAgIJANsZ/XBqALZYMA0GCSqGSIb3DQEBDAUAMBIxEDAOBgNV
+BAMTB1ZPWExJVkUwIBcNMjYxMjA4MDI1MzM4WhgPMjA1NDA0MjUwMjUzMzhaMBIx
+EDAOBgNVBAMTB1ZPWExJVkUwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIB
+gQCxcTPZhvlvdm8JsJAoYXvb/FjL0R3BjRIeK+8w+m39pQIC0yVqT7mdk6Dd4ZzG
+4HW2dkg52JTEFRBcn0Tip0p6MV9To7YEBmIQnHRoKIt11VOpk2RRW4vuaojzDrNK
+CRyhhvov7xsKrPG7+6AtRdDC70jkGxdkSxP0/H6bpli64rhgrj4pQqkSoSjGO3sM
+dd+Idli0KedFL8PRTVylk4s76HCJ66l+/Rsdfr2YjKDRRHfvQ/VC4+q6MBXrT5yI
+Y9X2ETOYpmAVWO8LNWYU3CLNGY/F4w+MRBMYAlouPaDY05UwxnW9RSJwu9PQ4nNW
+74H6ZzZRF2HzFsnv2V2BxK+7TvsRzSGzfqRjXLlusdhzOpwx+Ot8cXvZ3S+g3X8V
+NCiZ1Ki9tXOY85gvuILzn66PFtuI/yBKzu6AWBarm5RbZqmMqhBqPalNytOk4tjZ
+Ozt+n7bc0rAqvPRLqsTELG7xDA2Q8zH2CKIzbPzU8fW9/zVYCQnrS8sT5G2pT+BS
+6NsCAwEAAaMhMB8wHQYDVR0OBBYEFGfIhsTfneF2btrnevca9jrFBaZaMA0GCSqG
+SIb3DQEBDAUAA4IBgQA1l74H7hhNrz9jZyrwms8GaGNgejyBz1focKNu/emiMOiD
+P3TZ0Fqcz7FuZyeFP0OZH11NKQeqEZng0xR+VfrvikOHr2OcyBQNeIipCW4FNjmF
+NHdvaTKYtoz9t9nzUu1/swnatIhuPwK9UHZkNcxLix9syMYFo/utlGYxgd6GLRHo
+FrtlNapSj3/8dT8sQ+nes0dIUV3Ne/CVrfkmde8W8i6Qg6T46SsDPdk2kffvQ9+Z
+fw61ZDJ0cPHYuVFgZ32oV16fvp++wT0lzYTYYA8GXqe1lz2W32tRy+lHI0jkoN8m
+8/c9IwHAiQq4iLOH7KAvphKF4yrZDLaz72A70E8mROWrv9/YZp860tkVIo1kCmMN
+ZBghc2VJdwGL9HvDlsXtoRQQHMJL2t22nSmc6yU526RJoNAj4u+dba/XT42YH/Ki
++7C3FxMwZzGCp1JYF6w/p13DMbEmZZSf9C0LOI0b0Q41/aV7RzxYUKGAxLV25Nno
+tLFQf9jdKcuiNk1wa/Y=
+""")
 GRADLE = """android {
     defaultConfig {
         applicationId 'com.voxlive.app.preview'
@@ -96,7 +120,7 @@ class FirebaseSigningTests(unittest.TestCase):
     def test_cli_checks_exported_certificate_and_does_not_print_config(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            cert = b"fixture-exported-certificate"
+            cert = RELEASE_CERTIFICATE
             certificate = folder / "certificate.der"
             certificate.write_bytes(cert)
             config = folder / "google-services.json"
@@ -112,6 +136,27 @@ class FirebaseSigningTests(unittest.TestCase):
             self.assertEqual(failed.returncode, 1)
             self.assertIn("release signing certificate", failed.stderr.lower())
             self.assertNotIn(cfg["fixture_private_value"], ok.stdout + ok.stderr + failed.stdout + failed.stderr)
+
+    def test_cli_rejects_changed_release_key_even_when_firebase_matches(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            changed_certificate = b"a-different-release-certificate"
+            certificate = folder / "certificate.der"
+            certificate.write_bytes(changed_certificate)
+            config = folder / "google-services.json"
+            changed_sha1 = hashlib.sha1(changed_certificate).hexdigest()
+            cfg = firebase_config(changed_sha1)
+            cfg["fixture_private_value"] = "MUST-NOT-APPEAR-IN-OUTPUT"
+            config.write_text(json.dumps(cfg), encoding="utf-8")
+            checks.validate_firebase(cfg, changed_sha1)
+
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "firebase", "--config", str(config),
+                 "--certificate", str(certificate)], capture_output=True, text=True)
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("does not match the existing VOXLIVE key", result.stderr)
+            self.assertNotIn(cfg["fixture_private_value"], result.stdout + result.stderr)
 
 
 class ReleaseSourceTests(unittest.TestCase):

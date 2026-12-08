@@ -292,6 +292,9 @@ def main():
             config = json.loads(Path(args.config).read_text(encoding="utf-8"))
             certificate = Path(args.certificate).read_bytes()
             require(bool(certificate), "The existing signing certificate could not be read.")
+            require(hashlib.sha256(certificate).hexdigest() == RELEASE_CERT_SHA256,
+                    "The release signing certificate does not match the existing VOXLIVE key. "
+                    "Keep the existing signing key.")
             validate_firebase(config, hashlib.sha1(certificate).hexdigest())
             print("Release signing certificate matches Firebase Android OAuth.")
         elif args.command == "apk":

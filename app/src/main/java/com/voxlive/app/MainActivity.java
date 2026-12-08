@@ -85,7 +85,13 @@ public class MainActivity extends Activity {
 
     // Only bundled local pages are loaded in this WebView. Never expose an
     // ID token, Firebase credentials or Firebase admin privileges to JavaScript.
+    private final AppUpdate appUpdate = new AppUpdate(this);
+
     private final class AuthBridge {
+        @JavascriptInterface public void checkForUpdates() {
+            runOnUiThread(appUpdate::check);
+        }
+
         @JavascriptInterface
         public void startGoogleSignIn() {
             runOnUiThread(() -> beginGoogleSignIn());
