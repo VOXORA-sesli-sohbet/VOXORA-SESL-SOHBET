@@ -171,7 +171,7 @@ async function runCommunity(db, user, input, time) {
     const batch = db.batch();
     batch.create(ref,{name,region:input.region,category:input.category,capacity,
       access:locked?'locked':'public',mediaMode,createdBy:uid,status:'open',
-      micMode:mediaMode==='call'?'free':'approval',createdAt:time()});
+      micMode:mediaMode==='call'||mediaMode==='voice'?'free':'approval',createdAt:time()});
     if (locked) {
       const salt = randomBytes(16);
       const hash = await scrypt(input.password,salt,64);
