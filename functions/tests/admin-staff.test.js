@@ -25,6 +25,10 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const evicted=[],closed=[];
   const handler=createAdminHandler({
     db,ownerUid:'owner',evict:async uid=>{evicted.push(uid);return true;},
+    listMediaParticipants:async()=>[
+      {identity:'guest',name:'Konuk',state:2,permission:{canPublish:false}},
+      {identity:'hidden',name:'Gizli',state:2,permission:{hidden:true}}
+    ],
     closeMedia:async id=>{closed.push(id);return true;},timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
     auth:{
       verifyIdToken:async token=>{
@@ -71,13 +75,29 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('super','settingsSave',configuration)).code,403);
     assert.equal((await call('owner','settingsSave',configuration)).code,200);
     assert.equal((await call('owner','settingsGet')).maintenance,true);
-    const gift={kind:'gift',name:'Gül',state:'published',amount:10,priceMinor:0,durationDays:0};
+    const gift={kind:'gift',category:'event',name:'Gül',state:'published',amount:10,priceMinor:0,durationDays:0};
     const giftResult=await call('owner','catalogSave',gift);
     assert.equal(giftResult.code,200);
-    assert.equal((await db.doc('publishedGiftCatalog/'+giftResult.id).get()).get('amount'),10);
+    const publishedGift=await db.doc('publishedGiftCatalog/'+giftResult.id).get();
+    assert.equal(publishedGift.get('amount'),10);
+    assert.equal(publishedGift.get('category'),'event');
+    assert.equal((await call('owner','catalogSave',{...gift,category:'invalid'})).code,400);
     assert.equal((await call('owner','catalogSave',{...gift,kind:'coinPackage'})).code,409);
     assert.equal((await call('owner','catalogSave',{...gift,id:giftResult.id,state:'archived'})).code,200);
     assert.equal((await db.doc('publishedGiftCatalog/'+giftResult.id).get()).exists,false);
+    for (const kind of ['entryEffect','profileFrame']) {
+      const item={...gift,kind,imageUrl:'https://assets.example.test/design.png',durationDays:7};
+      assert.equal((await call('super','catalogSave',item)).code,403);
+      assert.equal((await call('owner','catalogSave',{...item,imageUrl:''})).code,400);
+      assert.equal((await call('owner','catalogSave',{...item,imageUrl:'http://assets.example.test/design.png'})).code,400);
+      const created=await call('owner','catalogSave',item);
+      assert.equal(created.code,200);
+      const ref=db.doc('publishedCosmeticCatalog/'+created.id);
+      assert.equal((await ref.get()).get('kind'),kind);
+      assert.equal((await ref.get()).get('durationDays'),7);
+      assert.equal((await call('owner','catalogSave',{...item,id:created.id,state:'archived'})).code,200);
+      assert.equal((await ref.get()).exists,false);
+    }
     const applicant=await call('bd','partnerCreate',{kind:'agency',name:'Ajans A',note:'İlk görüşme'});
     const other=await call('bd','partnerCreate',{kind:'publisher',name:'Yayıncı B'});
     assert.equal(applicant.code,200);
@@ -108,6 +128,11 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal(roomResult.code,200);
     assert.equal(roomResult.locked,true);
     assert.equal(roomResult.passwordHash,undefined);
+    assert.equal((await call('manager','roomParticipants',{id:roomId})).code,403);
+    assert.deepEqual((await call('super','roomParticipants',{id:roomId})).items,[{name:'Konuk',role:'listener'}]);
+    const callId='B'.repeat(20);
+    await db.doc('rooms/'+callId).set({name:'Özel görüşme',status:'open',mediaMode:'call'});
+    assert.equal((await call('owner','roomParticipants',{id:callId})).code,403);
     assert.equal((await call('super','roomsList')).items[0].id,roomId);
     assert.equal((await call('super','roomClose',{id:roomId,reason:'Kısa'})).code,400);
     assert.equal((await call('super','roomClose',{id:roomId,reason})).mediaClosed,true);

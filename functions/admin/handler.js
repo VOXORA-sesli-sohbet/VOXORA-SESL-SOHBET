@@ -16,12 +16,12 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, mediaMetrics = async () => null, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, listMediaParticipants, mediaMetrics = async () => null, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
     res.set('Referrer-Policy','no-referrer');
-    res.set('Content-Security-Policy', "default-src 'none'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self'; img-src 'self' data:; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.set('Content-Security-Policy', "default-src 'none'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self'; img-src 'self' data: https:; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     const route = req.path.replace(/^\/+|\/+$/g,'');
     if (req.method === 'GET' && assets.has(route)) {
       const [file,type] = assets.get(route);
@@ -55,7 +55,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
-        roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomClose:['moderateRooms'],
+        roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomClose:['moderateRooms'],
         settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
@@ -75,8 +75,8 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         return res.json(await catalogAction({action,input:req.body,user,db,at:timestamp()}));
       if(action==='operatingMetrics')return res.json(await operatingMetrics(db,mediaMetrics));
       if(action==='ownerOverview')return res.json(await ownerOverview(db));
-      if(['roomsList','roomDetail','roomClose'].includes(action))
-        return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia}));
+      if(['roomsList','roomDetail','roomParticipants','roomClose'].includes(action))
+        return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia,listMediaParticipants}));
       if (action === 'health') return res.json(await health());
       const now = timestamp();
 

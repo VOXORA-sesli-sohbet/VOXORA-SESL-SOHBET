@@ -3,7 +3,7 @@
 const {AdminError}=require('./policy');
 const {requireRecent}=require('./staff');
 const {path,appSettings}=require('../platform-settings');
-const kinds=['coinPackage','gift','vip','svip','nobility','store','task','event','announcement'];
+const kinds=['coinPackage','gift','vip','svip','nobility','entryEffect','profileFrame','store','task','event','announcement'];
 
 function text(value,max,required=false){
   if(value===undefined&&!required)return '';
@@ -52,23 +52,28 @@ async function catalogAction({action,input,user,db,at}){
     throw new AdminError(400,'Katalog kaydı geçersiz.');
   const ref=input.id?catalog.doc(input.id):catalog.doc();
   if(!['draft','published','archived'].includes(input.state))throw new AdminError(400,'Katalog durumu geçersiz.');
-  if(input.state==='published'&&input.kind!=='gift')throw new AdminError(409,'Bu türün mobil bağlantısı henüz hazır değil. Taslak olarak kaydet.');
-  const values={
+  const cosmetic=['entryEffect','profileFrame'].includes(input.kind);
+  if(input.state==='published'&&input.kind!=='gift'&&!cosmetic)throw new AdminError(409,'Bu türün mobil bağlantısı henüz hazır değil. Taslak olarak kaydet.');
+  const category=input.kind==='gift'?(input.category??'custom'):'';
+  if(input.kind==='gift'&&!['custom','popular','luxury','vip','event'].includes(category))
+    throw new AdminError(400,'Hediye kategorisi geçersiz.');
+  const values={category,
     kind:input.kind,name:text(input.name,80,true),description:text(input.description,320),
     imageUrl:cover(input.imageUrl),amount:whole(input.amount,100000000),
     priceMinor:whole(input.priceMinor,100000000),durationDays:whole(input.durationDays,3650),
     state:input.state,updatedAt:at
   };
-  const published=db.collection('publishedGiftCatalog').doc(ref.id);
+  if(cosmetic && !values.imageUrl)throw new AdminError(400,'Çerçeve veya giriş efekti için HTTPS görsel adresi gerekli.');
+  const published=db.collection(cosmetic?'publishedCosmeticCatalog':'publishedGiftCatalog').doc(ref.id);
   await db.runTransaction(async tx=>{
     const previous=await tx.get(ref);
     if(input.id && (!previous.exists||previous.get('kind')!==input.kind))
       throw new AdminError(404,'Katalog kaydı bulunamadı.');
     tx.set(ref,values);
-    if(input.kind==='gift'){
+    if(input.kind==='gift'||cosmetic){
       if(values.state==='published'){
         const {name,description,imageUrl,amount}=values;
-        tx.set(published,{name,description,imageUrl,amount,updatedAt:at});
+        tx.set(published,{kind:values.kind,name,description,imageUrl,amount,category,durationDays:values.durationDays,updatedAt:at});
       }else tx.delete(published);
     }
     tx.create(audit.doc(),{actorUid:user.uid,action:'catalog.save',target:ref.id,kind:values.kind,at});

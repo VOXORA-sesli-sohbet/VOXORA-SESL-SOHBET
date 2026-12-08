@@ -89,8 +89,8 @@ async function runCommunity(db, user, input, time) {
   if (action === 'giftCatalog') {
     const rows=await db.collection('publishedGiftCatalog').limit(50).get();
     return {items:rows.docs.map(doc=>{
-      const {name,description,imageUrl,amount}=doc.data();
-      return {id:doc.id,name,description,imageUrl,amount};
+      const {name,description,imageUrl,amount,category}=doc.data();
+      return {id:doc.id,name,description,imageUrl,amount,category:category||'custom'};
     })};
   }
   if (action === 'discover') {

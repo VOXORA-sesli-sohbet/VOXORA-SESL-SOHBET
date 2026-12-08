@@ -227,6 +227,7 @@
         var card=document.createElement('div');
         card.className='stage-gift-item';
         var picture=document.createElement('img');
+        picture.referrerPolicy='no-referrer';
         if(gift[0])picture.src=gift[0].startsWith('https://')?gift[0]:'gifts/'+gift[0]+'.png';
         else picture.hidden=true;
         picture.alt='';
@@ -234,7 +235,7 @@
         var name=document.createElement('strong');
         name.textContent=gift[1];
         var cost=document.createElement('small');
-        cost.textContent=gift[2].toLocaleString('tr-TR')+(group.name==='Katalog'?' coin':' demo coin');
+        cost.textContent=gift[2].toLocaleString('tr-TR')+(group.published?' coin':' demo coin');
         card.appendChild(picture);
         card.appendChild(name);
         card.appendChild(cost);
@@ -263,10 +264,17 @@
           notice.textContent='Yayımlanmış hediye yok.';
           return;
         }
-        groups=[{name:'Katalog',items:result.items.map(function(item){
-          return [typeof item.imageUrl==='string' && item.imageUrl.startsWith('https://')?item.imageUrl:'',
-            String(item.name),Number(item.amount)||0];
-        })}];
+        var categories={custom:'Özel',popular:'Popüler',luxury:'Lüks',vip:'VIP',event:'Etkinlik'};
+        var published=new Map();
+        result.items.forEach(function(item){
+          var category=Object.hasOwn(categories,item.category)?item.category:'custom';
+          if(!published.has(category))published.set(category,{name:categories[category],items:[],published:true});
+          published.get(category).items.push([
+            typeof item.imageUrl==='string' && item.imageUrl.startsWith('https://')?item.imageUrl:'',
+            String(item.name),Number(item.amount)||0
+          ]);
+        });
+        groups=Array.from(published.values());
         showFilters();
       }).catch(function(){});
     }

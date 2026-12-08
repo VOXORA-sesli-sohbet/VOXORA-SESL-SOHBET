@@ -12,7 +12,7 @@ Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas deği
 | 6 | Süreli ve kalıcı ban | 24 saat, 7 gün, özel tarih veya kalıcı ban ve kaldırma. Süreyi backend ve Firestore doğrular. |
 | 7 | Hesaba özel işlev kısıtları | Mesaj, yayın ve oda yetkilerinin ayrı kısıtlanması eksik. |
 | 8 | İtiraz | Kullanıcının itiraz göndermesi ve takip etmesi eksik. |
-| 9 | Oda moderasyonu | Panelden oda inceleme ve kapatma var. Katılımcıyı panelden susturma veya çıkarma eksik. |
+| 9 | Oda moderasyonu | Panelden oda inceleme, anlık katılımcı ve rol listesi ile kapatma var. Katılımcıyı panelden susturma veya çıkarma eksik. |
 | 10 | Yayın moderasyonu | Yayın oturumunu panelden kapatma var. Uyarı, ihlal ve yayın yasağı eksik. |
 | 11 | Şikâyet ve hesap doğrulama | Şikâyet inceleme ve karar kaydı var. Doğrulama başvurusu ve belge inceleme eksik. |
 | 12 | Rol ve yetki | Uygulama Sahibi, Süper Admin, Menajer ve BD Ekibi hazır rolleri var. Kişiye özel yetki düzenleyici eksik. |
@@ -29,7 +29,7 @@ Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas deği
 | 23 | Ödeme talepleri | Yayıncı ödemeleri ve mutabakat eksik. |
 | 24 | İade | Ödeme sağlayıcısına bağlı iade ve ters bakiye işlemleri eksik. |
 | 25 | VIP, SVIP ve soyluluk | Taslak yönetimi var. Üyelik ve ayrıcalık uygulaması eksik. |
-| 26 | Mağaza | Ürün ve görsel taslağı var. Satın alma ve profil kullanım hakkı eksik. |
+| 26 | Mağaza | Giriş efekti ve profil çerçevesi ayrı kataloglarda düzenlenebilir, önizlenebilir ve arşivlenebilir. Görseller HTTPS adresinden alınır. Mağaza satın alma, profil kullanım hakkı ve odada otomatik efekt gösterimi eksik. |
 | 27 | Görev ve etkinlik | Taslak yönetimi var. Takip, katılım ve ödül dağıtımı eksik. |
 | 28 | Duyuru ve öne çıkarma | Duyuru taslağı var. Mobil iletim ve öne çıkarma eksik. |
 | 29 | Sistem ayarları | Bakım modu, bakım mesajı, minimum Android sürüm kodu ve ses/yayın açma kapama kaydedilir. Etkin medya oturumlarını anında durdurmak için panelde oda kapatmayı kullan. |
@@ -43,3 +43,10 @@ Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas deği
 4. Yeni Android sürümünü dağıtıp giriş ve iki telefonla ses testi yap. Minimum sürüm kodunu ancak yeni APK kullanıcılarca indirilebilir olduktan sonra artır.
 
 Varsayılan sistem ayarları bakım kapalı, minimum sürüm kontrolü kapalı, sesli odalar ve yayınlar açık şeklindedir. Android derleme, emülatör ve tarayıcı kontrolleri üretimde gerçek ödeme veya iki telefon arasında medya aktarımını doğrulamaz.
+
+
+## Özel hediye, giriş efekti ve profil çerçevesi
+
+Sahip hesabıyla **Katalog** bölümünde ilgili türü seç. Ad, açıklama, HTTPS görsel adresi ve coin miktarını gir. Hediye için kategori, kozmetik ürün için kullanım süresi ayarlanabilir. **Görseli önizle** ile tasarımı kontrol et. Profil çerçevesi örnek avatar üzerinde, giriş efekti kısa bir geçişle gösterilir. Yayımlanan hediye Android oda kataloğuna seçilen kategoriyle yansır. Arşiv işlemi kaydı yayımlanan katalogdan kaldırır ve yönetici denetim kaydına yazılır.
+
+Görseller kullanıcı tarafından sağlanan HTTPS adreslerinden yüklenir. Dosya yükleme, özel animasyon dosyası işleme, gerçek bakiye harcama ve kozmetik ürünleri mobil cihazda kuşanma ya da otomatik gösterme bu akışta henüz yoktur.

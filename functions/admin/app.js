@@ -246,6 +246,7 @@ async function staff(){
 }
 const auditLabels={
   'staff.role':'Ekip yetkisi değişti','account.ban':'Hesap banlandı','account.unban':'Ban kaldırıldı',
+  'catalog.save':'Katalog kaydı değişti','settings.update':'Sistem ayarları değişti',
   'room.close':'Oda veya yayın kapatıldı','partner.create':'Başvuru kaydı açıldı',
   'partner.update':'Başvuru güncellendi','report.read':'Şikâyet incelendi','report.resolve':'Şikâyet sonuçlandı'
 };
@@ -257,6 +258,8 @@ function showRoom(room){
     room.id,modeNames[room.mode],room.status==='open'?'Açık':'Kapalı',
     room.locked?'Şifreli':'Herkese açık',room.ownerUid?'Sahip UID '+room.ownerUid:''
   ].filter(Boolean).join(' · ');
+  el('room-participant-items').replaceChildren();
+  el('room-participants').hidden=room.status!=='open'||room.mode==='call';
   el('room-reason').value='';
   el('room-decision').hidden=room.status!=='open';
   el('room-result').hidden=false;
@@ -311,8 +314,11 @@ function syncBanCalendar(){
 function editCatalog(item){
   catalogId=item?.id;
   el('catalog-editor').reset();
+  el('catalog-preview').hidden=true;
+  el('catalog-preview-image').removeAttribute('src');
   el('catalog-mode').textContent=item?'Kaydı düzenle':'Yeni kayıt';
   if(!item)return;
+  el('catalog-category').value=item.category||'custom';
   for(const [field,key] of Object.entries({name:'name',description:'description',image:'imageUrl',
     amount:'amount',price:'priceMinor',days:'durationDays',state:'state'}))
     el('catalog-'+field).value=item[key];
@@ -323,7 +329,9 @@ async function catalog(){
   const kind=el('catalog-kind').value;
   const host=el('catalog-items');host.replaceChildren();
   el('catalog-editor').hidden=true;
-  el('catalog-publish').disabled=kind!=='gift';
+  el('catalog-publish').disabled=!['gift','entryEffect','profileFrame'].includes(kind);
+  el('catalog-category-field').hidden=kind!=='gift';
+  el('catalog-image').required=['entryEffect','profileFrame'].includes(kind);
   editCatalog();
   const data=await api('catalogList',{kind});
   if(current!==revision)return;
@@ -503,6 +511,18 @@ try {
     const result=await api('roomDetail',{id:el('room-uid').value.trim()});
     if(current===revision)showRoom(result);
   }));
+  el('room-participants').addEventListener('click',run(el('room-participants'),async ()=>{
+    const room=selectedRoom,current=revision;
+    if(!room)return;
+    const host=el('room-participant-items');
+    host.replaceChildren();
+    const result=await api('roomParticipants',{id:room.id});
+    if(current!==revision||selectedRoom!==room)return;
+    const roles={owner:'Oda sahibi',moderator:'Moderatör',speaker:'Konuşmacı',listener:'Dinleyici'};
+    if(!result.items.length)record(host,'Aktif katılımcı yok.');
+    if(result.limited)record(host,'İlk 50 katılımcı gösteriliyor.');
+    for(const person of result.items)record(host,person.name+' · '+roles[person.role]);
+  }));
   el('room-decision').addEventListener('submit',run(el('room-decision').querySelector('button'),async ()=>{
     const room=selectedRoom;
     if(!room)return;
@@ -531,11 +551,29 @@ try {
     }
   }));
   el('catalog-kind').addEventListener('change',run(el('catalog-tab'),catalog));
+  el('catalog-preview-button').addEventListener('click',run(el('catalog-preview-button'),()=>{
+    let url;
+    try { url=new URL(el('catalog-image').value); } catch { throw new Error('Geçerli bir HTTPS görsel adresi gir.'); }
+    if(url.protocol!=='https:'||url.username||url.password)throw new Error('Geçerli bir HTTPS görsel adresi gir.');
+    const kind=el('catalog-kind').value;
+    const preview=el('catalog-preview'),image=el('catalog-preview-image');
+    preview.dataset.kind=kind;
+    el('catalog-preview-avatar').hidden=kind!=='profileFrame';
+    el('catalog-preview-caption').textContent=el('catalog-name').value.trim()||'Görsel önizleme';
+    image.src=url.href;
+    preview.hidden=false;
+    if(kind==='entryEffect'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      image.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:400});
+  }));
+  el('catalog-preview-image').addEventListener('error',()=>{
+    el('catalog-preview').hidden=true;
+    status('Görsel yüklenemedi. Adresin tarayıcıdan açıldığını kontrol et.');
+  });
   el('catalog-new').addEventListener('click',()=>editCatalog());
   el('catalog-editor').addEventListener('submit',run(el('catalog-save'),async ()=>{
     const current=revision;
     await api('catalogSave',{
-      id:catalogId,kind:el('catalog-kind').value,name:el('catalog-name').value,
+      id:catalogId,category:el('catalog-category').value,kind:el('catalog-kind').value,name:el('catalog-name').value,
       description:el('catalog-description').value,imageUrl:el('catalog-image').value,
       amount:el('catalog-amount').valueAsNumber,priceMinor:el('catalog-price').valueAsNumber,
       durationDays:el('catalog-days').valueAsNumber,state:el('catalog-state').value

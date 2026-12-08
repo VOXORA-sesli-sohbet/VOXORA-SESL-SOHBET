@@ -1,5 +1,6 @@
 'use strict';
 
+const {ParticipantInfo_State}=require('livekit-server-sdk');
 const {Timestamp}=require('firebase-admin/firestore');
 const {AdminError,roomId} = require('./policy');
 const {requireRecent} = require('./staff');
@@ -11,7 +12,7 @@ function exposeRoom(doc) {
     ownerUid:data.createdBy || '',locked:data.access==='locked',status:data.status};
 }
 
-async function roomAction({action,input,user,db,at,closeMedia}) {
+async function roomAction({action,input,user,db,at,closeMedia,listMediaParticipants}) {
   const rooms=db.collection('rooms');
   if(action==='roomsList'){
     const status=input.status===undefined?'open':input.status;
@@ -26,6 +27,22 @@ async function roomAction({action,input,user,db,at,closeMedia}) {
     const row=await room.get();
     if(!row.exists)throw new AdminError(404,'Oda bulunamadı.');
     return exposeRoom(row);
+  }
+
+  if(action==='roomParticipants'){
+    const row=await room.get();
+    if(!row.exists)throw new AdminError(404,'Oda bulunamadı.');
+    if(row.get('mediaMode')==='call')throw new AdminError(403,'Özel görüşme katılımcıları panelde gösterilmez.');
+    if(row.get('status')!=='open')return {items:[],limited:false};
+    const people=await listMediaParticipants(input.id);
+    const visible=people.filter(person=>person.state===ParticipantInfo_State.ACTIVE && !person.permission?.hidden);
+    const listed=visible.slice(0,50);
+    const roles=listed.length?await db.getAll(...listed.map(person=>room.collection('moderators').doc(person.identity))):[];
+    return {limited:visible.length>50,items:listed.map((person,index)=>({
+      name:String(person.name||'Üye').slice(0,80),
+      role:row.get('createdBy')===person.identity?'owner':roles[index].exists?'moderator':
+        person.permission?.canPublish?'speaker':'listener'
+    }))};
   }
 
   requireRecent(user);

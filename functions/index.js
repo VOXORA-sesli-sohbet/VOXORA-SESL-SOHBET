@@ -246,6 +246,10 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
     ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
     evict:uid => evictFromRooms(voiceRoomService(),uid),
     mediaMetrics:() => mediaMetrics(voiceRoomService(),getFirestore()),
+    listMediaParticipants:async id=>{
+      try { return await voiceRoomService().listParticipants('voxlive-'+id); }
+      catch(error) { if(isMissingParticipant(error))return []; throw error; }
+    },
     closeMedia:async id=>{
       try { await voiceRoomService().deleteRoom('voxlive-'+id); }
       catch(error) { if(!isMissingParticipant(error))throw error; }

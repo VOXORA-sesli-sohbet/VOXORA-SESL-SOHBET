@@ -148,6 +148,8 @@
         <section id="room-result" class="detail" hidden>
           <h2 id="room-name" tabindex="-1"></h2>
           <p id="room-state"></p>
+          <button id="room-participants" type="button" hidden>Katılımcıları göster</button>
+          <ul id="room-participant-items" class="records"></ul>
           <form id="room-decision">
             <label for="room-reason">Kapatma gerekçesi</label>
             <textarea id="room-reason" minlength="8" maxlength="500" required></textarea>
@@ -203,19 +205,30 @@
       </section>
       <section id="catalog" hidden>
         <h1>Katalog</h1>
-        <p>Yayımlanan hediyeler mobilde önizlenir. Diğer türleri taslak olarak hazırlayabilirsin.</p>
+        <p>Hediyeler mobilde, giriş efektleri ve çerçeveler bu panelde önizlenir.</p>
         <label for="catalog-kind">Katalog türü</label>
         <select id="catalog-kind">
           <option value="gift">Hediye</option><option value="coinPackage">Coin paketi</option>
           <option value="vip">VIP</option><option value="svip">SVIP</option><option value="nobility">Soyluluk</option>
-          <option value="store">Mağaza</option><option value="task">Görev</option><option value="event">Etkinlik</option>
+          <option value="entryEffect">Giriş efekti</option><option value="profileFrame">Profil çerçevesi</option><option value="store">Mağaza</option><option value="task">Görev</option><option value="event">Etkinlik</option>
           <option value="announcement">Duyuru</option>
         </select>
         <form id="catalog-editor" class="detail">
           <h2 id="catalog-mode">Yeni kayıt</h2>
+          <div id="catalog-category-field">
+            <label for="catalog-category">Hediye kategorisi</label>
+            <select id="catalog-category"><option value="custom">Özel</option><option value="popular">Popüler</option>
+              <option value="luxury">Lüks</option><option value="vip">VIP</option><option value="event">Etkinlik</option></select>
+          </div>
           <label for="catalog-name">Ad</label><input id="catalog-name" maxlength="80" required>
           <label for="catalog-description">Açıklama</label><textarea id="catalog-description" maxlength="320"></textarea>
           <label for="catalog-image">Görsel adresi (HTTPS)</label><input id="catalog-image" type="url" maxlength="700">
+          <button id="catalog-preview-button" type="button">Görseli önizle</button>
+          <figure id="catalog-preview" class="catalog-preview" hidden>
+            <span id="catalog-preview-avatar" aria-hidden="true">V</span>
+            <img id="catalog-preview-image" alt="Katalog görseli" referrerpolicy="no-referrer">
+            <figcaption id="catalog-preview-caption"></figcaption>
+          </figure>
           <label for="catalog-amount">Coin miktarı</label><input id="catalog-amount" type="number" min="0" max="100000000" value="0" required>
           <label for="catalog-price">Fiyat (kuruş)</label><input id="catalog-price" type="number" min="0" max="100000000" value="0" required>
           <label for="catalog-days">Süre (gün)</label><input id="catalog-days" type="number" min="0" max="3650" value="0" required>
