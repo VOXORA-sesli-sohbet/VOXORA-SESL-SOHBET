@@ -34,7 +34,7 @@ Mevcut devam taslağı, önceki `04955b9` çalışması korunarak güncel `main`
 | Dosya boyutu | 63.055.064 bayt |
 | Android paketi | `com.voxlive.app.preview` |
 | APK sürümü | `0.14.7` / `25` |
-| Android alt/üst hedef | `minSdk 24`, `targetSdk 35` |
+| Android minimum sürüm / hedef SDK | `minSdk 24`, `targetSdk 35` |
 | APK imzası | `apksigner verify`: başarılı; v2 ve v3 imzaları geçerli; tek imzacı |
 | Sertifika | `CN=VOXLIVE`, mevcut release sertifikasıyla eşleşiyor |
 | Git blob SHA-1 | `20855923642a6b1e39ef83f61a67fa1a1bcdbf7d` |
@@ -128,7 +128,7 @@ Birincil test cihazı mevcut Android telefon; ikincisi güvendiğin bir testçin
 
 ### A. Mevcut sürüm ve güncelleme denetimi
 
-1. Mevcut uygulamayı aç; sürümün **0.14.7** olduğunu doğrula.
+1. Telefonun **Ayarlar → Uygulamalar → VOXLİVE → Uygulama bilgileri** ekranından sürümün **0.14.7** olduğunu doğrula; menü adı telefona göre değişebilir. Ardından VOXLİVE'yi aç.
 2. **Ben → Ayarlar → Güncellemeyi denetle** yoluna dokun.
 3. Manifest hâlâ 0.14.7 olduğu için **“VOXLİVE güncel.”** beklenir. Bu sonuç indirme ve kurulum aşamasını henüz test etmez.
 4. Hata olursa mesajın ekran görüntüsünü, Android sürümünü ve Wi-Fi/mobil bağlantı türünü kaydet.
@@ -136,7 +136,7 @@ Birincil test cihazı mevcut Android telefon; ikincisi güvendiğin bir testçin
 ### B. İki telefonda birebir görüntü ve ses
 
 1. A ve B telefonlarında **farklı Google hesaplarıyla** giriş yap; mevcut çalışan giriş yöntemini kullan.
-2. A’da **Odalar → Oda oluştur → Oda türü → Birebir görüntülü görüşme** seç. Oda adı ve en az 8 karakterlik test şifresi gir.
+2. A’da **Odalar → Oda oluştur → Oda türü → Birebir görüntülü görüşme** seç. Oda adı ve en az 8 karakterlik test şifresi gir; formun altındaki **Oda oluştur** düğmesine dokun.
 3. Odanın paylaşım simgesinden **Oda bilgileri** ekranını aç. B’ye **20 karakterlik tam oda kodunu** ve test şifresini aktar. Başlıktaki kısa `#ABCDEF` etiketi katılma kodu değildir.
 4. B’de **Odalar → Oda koduyla katıl** alanlarına tam kodu/şifreyi yaz ve **Odayı aç** seç.
 5. İki telefonda da **Odaya katıl**; bağlantıdan sonra **Kamerayı aç** ve Android kamera iznini ver.
@@ -147,13 +147,13 @@ Birincil test cihazı mevcut Android telefon; ikincisi güvendiğin bir testçin
 
 ### C. Canlı yayın ve arka plan
 
-A’da **Yayın → Yayın oluştur**, ardından **Odaya katıl → Kamerayı aç → Mikrofonu aç**. B aynı yayına katılıp A’nın hareketli görüntüsünü ve sesini doğrular. İzleyicide kamera düğmesinin gizli olması mevcut izin modeline uygundur.
+A’da **Yayın → Yayın oluştur** oda formunu açar ve canlı yayın türünü seçer. Oda adını girip formun altındaki **Oda oluştur** düğmesine dokun; ardından **Odaya katıl → Kamerayı aç → Mikrofonu aç**. B aynı yayına katılıp A’nın hareketli görüntüsünü ve sesini doğrular. İzleyicide kamera düğmesinin gizli olması mevcut izin modeline uygundur.
 
 **Ses ve kamera seçenekleri → Oda menüsü → Küçült** kamera yayınını kapatır; uygulama içindeki ses devam edebilir. Telefonun ana ekranında sesin sürmesi için **Arka plan sesini aç** seçilir. Arka plana geçince kamera kapalı olmalıdır. Wi-Fi/mobil ağ geçişinde yeniden bağlantı ayrıca gözlenir.
 
 ### D. Gerçek güncelleme kurulumu
 
-Bu aşama ancak **0.14.8 / 26** veya daha yüksek kodlu, aynı sertifikayla imzalanmış gerçek APK hazırlandığında yapılır:
+Bu aşama ancak **0.14.8 / 26** veya daha yüksek kodlu, aynı sertifikayla imzalanmış gerçek APK dağıtım dalına eklenip **update.json yeni sürümü ve doğru APK commit’ini gösterecek şekilde yayımlandığında** yapılır:
 
 1. Telefon üzerinde mevcut **0.14.7** kurulu kalsın. Önce görünen kullanıcı ID’sini ve birkaç ayarı not et.
 2. **Güncellemeyi denetle → İndir**; tarayıcıdan dosyayı indir.
