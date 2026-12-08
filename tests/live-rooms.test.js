@@ -45,12 +45,16 @@ for (const part of ['match /rooms/{roomId}', 'match /messages/{messageId}',
 class Element {
   constructor() { this.listeners={};this.children=[];this.value='';this.textContent='';this.disabled=false;this.scrollHeight=0; }
   addEventListener(name,fn) {(this.listeners[name]??=[]).push(fn);}
-  dispatch(name) {for(const fn of this.listeners[name]??[])fn({preventDefault(){}});}
+  dispatch(name) {for(const fn of this.listeners[name]??[])fn.call(this,{preventDefault(){},currentTarget:this});}
   click() {this.dispatch('click');}
   setAttribute() {}
   focus() {}
   appendChild(child) {this.children.push(child);return child;}
   replaceChildren(...items) {this.children=items;}
+  querySelector(selector) {
+    assert.equal(selector,'button[type="submit"]');
+    return this.submitButton ??= new Element();
+  }
 }
 const ids=['live-featured','live-rooms','live-status','live-room-status','live-room-form',
 'live-room-name','live-room-category','live-room-capacity','live-room-title','live-message-feed',
@@ -182,8 +186,28 @@ window.voxliveLiveUpdate({event:'message-sent'});
 assert.equal(item('live-message-send').disabled,false);
 assert.equal(item('live-chat-input').value,'');
 item('live-room-name').value='Herkese açık';
+const createCount=()=>calls.filter(call=>call[0]==='create').length;
+const createSubmit=item('live-room-form').querySelector('button[type="submit"]');
+const beforeCreate=createCount();
 item('live-room-form').dispatch('submit');
 assert.deepEqual(calls.at(-1),['create','Herkese açık','tr','chat',8]);
+assert.equal(createSubmit.disabled,true,'Creation stays pending until its native result');
+item('live-room-form').dispatch('submit');
+assert.equal(createCount(),beforeCreate+1,'A double submission creates only one room');
+window.voxliveLiveUpdate({event:'error',message:'Canlı oda listesi okunamadı.'});
+assert.equal(createSubmit.disabled,true,'An unrelated listener error must not unlock room creation');
+item('live-room-form').dispatch('submit');
+assert.equal(createCount(),beforeCreate+1,'Listener failures must not enable a duplicate write');
+window.voxliveLiveUpdate({event:'room-create-error',message:'Oda oluşturulamadı.'});
+assert.equal(createSubmit.disabled,false,'A failed creation permits retry');
+assert.equal(item('live-room-name').value,'Herkese açık','Failed creation keeps the draft');
+assert.equal(item('room-create-status').textContent,'Oda oluşturulamadı.');
+item('live-room-form').dispatch('submit');
+assert.equal(createCount(),beforeCreate+2,'A deliberate retry starts one fresh creation');
+window.voxliveLiveUpdate({event:'room-created',roomId});
+assert.equal(createSubmit.disabled,false,'Successful creation releases its button');
+assert.equal(item('live-room-name').value,'','Only successful creation clears the draft');
+assert.deepEqual(calls.at(-1),['enter',roomId],'Successful creation enters the resulting room');
 item('leave-live-room').dispatch('click');
 assert.deepEqual(calls.slice(-2),[['leave'],['voice-leave']], 'Leaving the room disconnects chat and microphone');
 assert.equal(navigations.at(-1),'rooms');
@@ -191,7 +215,14 @@ window.voxliveLiveUpdate({event:'entered',room:{id:roomId,name:'Test odası',sta
 window.voxliveLiveUpdate({event:'room-closed',roomId});
 assert.equal(navigations.at(-1),'rooms');
 assert.deepEqual(calls.slice(-3),[['leave'],['voice-leave'],['notice','Bu oda yönetim tarafından kapatıldı.']]);
+item('live-room-name').value='Oturum kapanırken';
+item('live-room-form').dispatch('submit');
+assert.equal(createSubmit.disabled,true);
 window.VOXLIVELiveUI.reset();
+assert.equal(createSubmit.disabled,false,'Signing out must not leave the form disabled');
+const callsAfterReset=calls.length;
+window.voxliveLiveUpdate({event:'room-created',roomId});
+assert.equal(calls.length,callsAfterReset,'A result after reset must not enter a stale room');
 signedIn=false;
 window.voxliveLiveUpdate({event:'rooms',rooms:[{id:roomId,name:'X'}]});
 assert.equal(item('live-rooms').children.length,1,'Rooms cleared after logout');
