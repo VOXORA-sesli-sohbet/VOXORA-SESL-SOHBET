@@ -1,0 +1,5 @@
+.env*
+*.json.bak
+node_modules
+tests
+*service-account*

@@ -1,0 +1,11 @@
+services:
+  proxy:
+    environment:
+      NO_PROXY: livekit,backend,localhost,127.0.0.1
+      no_proxy: livekit,backend,localhost,127.0.0.1
+      VOXLIVE_TURN_HOST: ${VOXLIVE_TURN_HOST:?required}
+      VOXLIVE_HEALTH_TOKEN: ${VOXLIVE_HEALTH_TOKEN:?required}
+    volumes:
+      - "./ops/Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "./runtime/acme:/srv/acme:ro"
+      - "./runtime/health:/srv/health:ro"

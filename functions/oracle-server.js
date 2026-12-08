@@ -1,0 +1,92 @@
+'use strict';
+
+const express = require('express');
+const {getFirestore} = require('firebase-admin/firestore');
+const {RoomServiceClient,TrackSource} = require('livekit-server-sdk');
+const {mediaProvider} = require('./media-provider');
+const {deploymentReadiness} = require('./deployment-readiness');
+const functions = require('./index');
+const provider = mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL,process.env.LIVEKIT_INTERNAL_URL);
+
+if (!provider || !process.env.LIVEKIT_API_KEY?.trim() || !process.env.LIVEKIT_API_SECRET?.trim())
+  throw new Error('Valid LiveKit configuration and credentials required.');
+
+const db = getFirestore();
+const media = new RoomServiceClient(provider.serviceUrl,
+  process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET);
+const readiness = deploymentReadiness({
+  livekit: () => media.listRooms(),
+  firestore: () => db.collection('rooms').limit(1).select().get()
+});
+
+const app = express();
+app.disable('x-powered-by');
+app.enable('strict routing');
+app.use(express.json({limit:'4kb'}));
+app.post('/voiceToken',functions.voiceToken);
+app.get('/admin',(_, res) => res.redirect(308,'/admin/'));
+app.use('/admin',functions.admin);
+app.get('/healthz',(_, res) => res.json({ok:true}));
+app.get('/readyz',async (_, res) => {
+  const result = await readiness();
+  res.set('Cache-Control','no-store');
+  return res.status(result.ready ? 200 : 503).json(result);
+});
+app.use((error, _req, res, _next) => {
+  res.status(error.status === 413 ? 413 : 400).json({error:'INVALID_REQUEST'});
+});
+
+const active = new Map();
+
+function watch(ref) {
+  const state = {room:null,approved:null,stop:[],failed:false};
+  const failure = () => { state.failed = true; };
+  state.stop.push(ref.onSnapshot(doc => { state.room = doc.data() || {}; },failure));
+  state.stop.push(ref.collection('micRequests').where('status','==','approved').onSnapshot(
+    snapshot => { state.approved = new Set(snapshot.docs.map(row => row.id)); },failure));
+  return state;
+}
+
+async function reconcile() {
+  const names = (await media.listRooms()).map(room => room.name)
+    .filter(name => /^voxlive-[A-Za-z0-9]{20}$/.test(name));
+  const current = new Set(names);
+  for (const [name,state] of active) {
+    if (current.has(name) && !state.failed) continue;
+    state.stop.forEach(unsubscribe => unsubscribe());
+    active.delete(name);
+  }
+  for (const name of names) {
+    const people = await media.listParticipants(name);
+    if (!people.length) {
+      active.get(name)?.stop.forEach(unsubscribe => unsubscribe());
+      active.delete(name);
+      continue;
+    }
+    if (!active.has(name)) active.set(name,watch(db.collection('rooms').doc(name.slice(8))));
+    const {room,approved} = active.get(name);
+    if (!room || !approved) continue;
+    if (room.status !== 'open') {
+      await media.deleteRoom(name);
+      continue;
+    }
+    const sources = ['call','broadcast'].includes(room.mediaMode)
+      ? [TrackSource.MICROPHONE,TrackSource.CAMERA] : [TrackSource.MICROPHONE];
+    for (const person of people) {
+      const canPublish = (room.micMode === 'free' && room.mediaMode !== 'broadcast') ||
+        person.identity === room.createdBy || approved.has(person.identity);
+      if (person.permission?.canPublish === canPublish) continue;
+      await media.updateParticipant(name,person.identity,{permission:{
+        canPublish,canPublishData:false,canSubscribe:true,canPublishSources:sources
+      }});
+    }
+  }
+}
+
+async function monitor() {
+  try { await reconcile(); }
+  catch (error) { console.error('Room reconciliation failed',error?.code || error?.name); }
+  setTimeout(monitor,5000).unref();
+}
+
+app.listen(Number(process.env.PORT || 8090),'0.0.0.0',() => { void monitor(); });

@@ -1,0 +1,34 @@
+http://{$VOXLIVE_TURN_HOST} {
+	handle /.well-known/acme-challenge/* {
+		root * /srv/acme
+		file_server
+	}
+	respond 404
+}
+
+{$VOXLIVE_SIGNAL_HOST} {
+	@health {
+		path /__voxlive/health
+		method GET
+		header Authorization "Bearer {$VOXLIVE_HEALTH_TOKEN}"
+	}
+	handle /__voxlive/* {
+		handle @health {
+			header Cache-Control "no-store"
+			root * /srv/health
+			rewrite * /health.json
+			file_server
+		}
+		respond 404
+	}
+	handle /voiceToken {
+		reverse_proxy {$VOXLIVE_BACKEND_UPSTREAM:backend:8090}
+	}
+	@admin path /admin /admin/*
+	handle @admin {
+		reverse_proxy {$VOXLIVE_BACKEND_UPSTREAM:backend:8090}
+	}
+	handle {
+		reverse_proxy livekit:7880
+	}
+}

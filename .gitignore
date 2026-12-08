@@ -1,0 +1,13 @@
+# Do not commit machine-specific Firebase setup and private signing keys.
+app/google-services.json
+**/local.properties
+*.jks
+*.keystore
+.idea/
+.gradle/
+**/build/
+
+# Local deployment credentials. Enter production values in the host's secret settings.
+.env
+.env.*
+firebase-service-account.json

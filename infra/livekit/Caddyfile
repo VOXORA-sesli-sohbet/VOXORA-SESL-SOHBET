@@ -1,0 +1,3 @@
+{$VOXLIVE_SIGNAL_HOST} {
+	reverse_proxy livekit:7880
+}

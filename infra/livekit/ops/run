@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")/.."
+umask 077
+mkdir -p runtime/{tls,acme,health}
+chmod 755 runtime/acme runtime/health
+
+if [[ $(id -u) != 0 ]]; then
+  echo "Run VPS operations as root." >&2
+  exit 1
+fi
+
+compose() {
+  local -a files=(-f compose.yaml -f ops/compose.ops.yaml)
+  local overlay="${VOXLIVE_COMPOSE_OVERLAY:-runtime/approved-compose.json}"
+  if [[ -s "$overlay" ]]; then
+    files+=(-f "$overlay")
+  fi
+  if [[ -s runtime/backend.env && -s runtime/firebase-service-account.json && -f ops/compose.oracle.yaml ]]; then
+    files+=(-f ops/compose.oracle.yaml)
+  fi
+  docker compose --project-name voxlive "${files[@]}" "$@"
+}
+setting() {
+  sed -n "s/^$1=//p" .env
+}
+probe() {
+  local signal turn
+  signal=$(setting VOXLIVE_SIGNAL_HOST)
+  turn=$(setting VOXLIVE_TURN_HOST)
+  curl --silent --show-error --fail --max-time 12 "https://$signal/" >/dev/null &&
+    timeout 12 openssl s_client -connect "$turn:5349" -servername "$turn" \
+      -verify_hostname "$turn" -verify_return_error -brief </dev/null >/dev/null 2>&1
+}
+sync_cert() {
+  local turn source
+  turn=$(setting VOXLIVE_TURN_HOST)
+  source="/etc/letsencrypt/live/$turn"
+  [[ -s "$source/fullchain.pem" && -s "$source/privkey.pem" ]] || return 1
+  if cmp -s "$source/fullchain.pem" runtime/tls/fullchain.pem &&
+     cmp -s "$source/privkey.pem" runtime/tls/privkey.pem; then
+    return 0
+  fi
+  install -m 600 "$source/fullchain.pem" runtime/tls/fullchain.pem.new
+  install -m 600 "$source/privkey.pem" runtime/tls/privkey.pem.new
+  mv runtime/tls/fullchain.pem{.new,}
+  mv runtime/tls/privkey.pem{.new,}
+  compose restart livekit
+}
+snapshot() {
+  export RESTIC_REPOSITORY=/var/lib/voxlive-backups
+  export RESTIC_PASSWORD_FILE
+  RESTIC_PASSWORD_FILE="$PWD/runtime/backup-password"
+  if [[ -f runtime/offsite.env ]]; then
+    if [[ -z $(find runtime/offsite.env -maxdepth 0 -type f -user root -perm 600 -print) ]]; then
+      echo "offsite.env must be owned by root with mode 600." >&2
+      return 1
+    fi
+    # Operator-owned root configuration, never user input from the app.
+    source runtime/offsite.env
+  fi
+  if [[ "$RESTIC_REPOSITORY" == /var/lib/voxlive-backups ]]; then
+    mkdir -p "$RESTIC_REPOSITORY"
+    if [[ ! -f "$RESTIC_PASSWORD_FILE" ]]; then
+      openssl rand -hex 32 > "$RESTIC_PASSWORD_FILE"
+    fi
+    if [[ ! -f "$RESTIC_REPOSITORY/config" ]]; then restic init; fi
+  fi
+  local -a data=(.env compose.yaml configure.py Caddyfile ops runtime/livekit.yaml runtime/signing-keys.json runtime/tls)
+  if [[ -f runtime/approved-compose.json ]]; then data+=(runtime/approved-compose.json); fi
+  if [[ -f runtime/backend.env ]]; then data+=(runtime/backend.env); fi
+  if [[ -f runtime/firebase-service-account.json ]]; then data+=(runtime/firebase-service-account.json); fi
+  if [[ -d functions ]]; then data+=(functions); fi
+  restic backup --quiet --tag voxlive "${data[@]}"
+  date -u +%s > runtime/last-backup
+  restic forget --quiet --tag voxlive --keep-daily 7 --keep-weekly 4 --prune
+}
+
+case "${1:-}" in
+  start)
+    exec 9>runtime/operations.lock; flock -w 30 9
+    [[ -s /etc/voxlive/owner-email ]] || { echo "Missing ACME email." >&2; exit 1; }
+    # Generate or preserve the service credentials before exposing any endpoint.
+    if ! grep -q '^VOXLIVE_HEALTH_TOKEN=' .env; then
+      token=$(openssl rand -hex 32)
+      printf '\nVOXLIVE_HEALTH_TOKEN=%s\n' "$token" >> .env
+    fi
+    python3 configure.py
+    compose up -d --no-deps proxy
+    turn=$(setting VOXLIVE_TURN_HOST)
+    if [[ ! -s "/etc/letsencrypt/live/$turn/fullchain.pem" ]]; then
+      certbot certonly --non-interactive --agree-tos -m "$(cat /etc/voxlive/owner-email)" \
+        --webroot -w "$PWD/runtime/acme" -d "$turn"
+    fi
+    install -m 600 "/etc/letsencrypt/live/$turn/fullchain.pem" runtime/tls/fullchain.pem
+    install -m 600 "/etc/letsencrypt/live/$turn/privkey.pem" runtime/tls/privkey.pem
+    compose up -d --wait livekit proxy
+    for _ in {1..10}; do
+      if probe; then exit 0; fi
+      sleep 6
+    done
+    echo "WSS/TURN readiness check did not pass." >&2
+    exit 1
+    ;;
+  renew)
+    exec 9>runtime/operations.lock; flock -w 30 9
+    sync_cert
+    ;;
+  health)
+    services=$(compose ps --status running --services) || services=""
+    VOXLIVE_SERVICES="$services" python3 ops/health.py
+    ;;
+  backup)
+    exec 9>runtime/operations.lock; flock -w 60 9
+    snapshot
+    ;;
+  backend)
+    [[ -s runtime/backend.env && -s runtime/firebase-service-account.json && -f ops/compose.oracle.yaml ]] || {
+      echo "Oracle backend files and credentials are required." >&2; exit 1;
+    }
+    compose up -d --build backend
+    ;;
+  probe) probe ;;
+  update)
+    [[ -s runtime/approved-images.json ]] || exit 0
+    exec 9>runtime/operations.lock; flock -w 60 9
+    candidate=$(mktemp runtime/image-candidate.XXXXXX)
+    previous=$(mktemp runtime/image-previous.XXXXXX)
+    trap 'rm -f "$candidate" "$previous"' EXIT
+    python3 ops/approved-images.py runtime/approved-images.json "$candidate"
+    if cmp -s "$candidate" runtime/approved-compose.json; then exit 0; fi
+    if [[ -f runtime/approved-compose.json ]]; then cp runtime/approved-compose.json "$previous"; fi
+    if ! active=$(python3 ops/room-activity.py); then
+      echo "Health check failed; update deferred." >&2
+      exit 1
+    fi
+    if [[ "$active" != 0 ]]; then
+      echo "Media participants are connected; update deferred."
+      exit 0
+    fi
+    snapshot
+    if ! VOXLIVE_COMPOSE_OVERLAY="$candidate" compose pull; then
+      echo "Approved images could not be downloaded; running configuration was kept." >&2
+      exit 1
+    fi
+    mv "$candidate" runtime/approved-compose.json
+    if compose up -d --wait; then
+      for _ in {1..15}; do
+        if probe; then exit 0; fi
+        sleep 4
+      done
+    fi
+    if [[ -s "$previous" ]]; then mv "$previous" runtime/approved-compose.json
+    else rm -f runtime/approved-compose.json
+    fi
+    compose up -d --wait
+    echo "Update failed readiness checks; previous configuration restored." >&2
+    exit 1
+    ;;
+  *)
+    echo "Usage: ops/run {start|renew|health|backup|backend|probe|update}" >&2
+    exit 2
+esac

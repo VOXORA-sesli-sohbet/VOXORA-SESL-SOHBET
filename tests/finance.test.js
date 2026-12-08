@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict');
+const M=require('../app/src/main/assets/finance-calc.js');
+const base={priceTL:1000,quantity:1,spentPct:100,vatPct:0,paymentPct:0,refundsTL:0,expensesTL:0,publisherPct:30,agencyPct:30,hasAgency:true};
+assert.deepEqual(M.DEFAULT_SHARES,{publisherPct:30,agencyPct:30,ownerPct:40});
+const retail100K=M.DEFAULT_PACKAGES.find(p=>p.coins===100000);
+assert(retail100K,'100,000 coin retail bundle must exist');
+assert.equal(retail100K.priceTL,1600,'OWNER retail price 100,000 coin = 1,600 TL');
+assert.equal(M.DEFAULT_PACKAGES.length,5);
+const dealer=M.calculate({priceTL:1600,quantity:1,spentPct:100,vatPct:0,paymentPct:0,refundsTL:0,expensesTL:0,publisherPct:30,agencyPct:30,hasAgency:true,dealerDiscountPct:15});
+assert.equal(dealer.dealerRetailCents,160000);
+assert.equal(dealer.dealerWholesaleCents,136000);
+assert.equal(dealer.dealerMarginCents,24000);
+assert.equal(dealer.publisherCents,40800);
+assert.equal(dealer.agencyCents,40800);
+assert.equal(dealer.ownerCents,54400);
+assert.equal(dealer.publisherCents+dealer.agencyCents+dealer.ownerCents,dealer.dealerWholesaleCents);
+assert.throws(()=>M.calculate({...base,dealerDiscountPct:110}),/Bayi indirimi/);
+
+const full=M.calculate(base);
+assert.equal(full.distributableCents,100000);
+assert.equal(full.publisherCents,30000);
+assert.equal(full.agencyCents,30000);
+assert.equal(full.ownerCents,40000);
+assert.equal(full.distributableCents,full.publisherCents+full.agencyCents+full.ownerCents);
+const without=M.calculate({...base,hasAgency:false});
+assert.equal(without.publisherCents,30000);
+assert.equal(without.agencyCents,0);
+assert.equal(without.ownerCents,70000);
+const costs=M.calculate({...base,vatPct:20,paymentPct:3,refundsTL:100,expensesTL:50});
+assert.equal(costs.distributableCents,costs.publisherCents+costs.agencyCents+costs.ownerCents);
+assert(costs.ownerCents>=0);
+assert.throws(()=>M.calculate({...base,publisherPct:80,agencyPct:30}),/100/);
+assert.throws(()=>M.calculate({...base,quantity:1.5}),/tam sayı/);
+assert.throws(()=>M.calculate({...base,refundsTL:1200}),/İadeler/);
+const fs=require('node:fs');
+const html=fs.readFileSync('app/src/main/assets/owner-finance.html','utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+assert.equal(scripts.length,2,'embedded model and OWNER finance scripts exist');
+scripts.forEach(script=>new Function(script));
+for(const id of ['quick-owner','quick-publisher','quick-agency','publisher-rate','agency-rate','owner-rate','package-list','agency-list','publisher-list','dealer-discount','dealer-retail','dealer-margin']){
+ assert(html.includes('id="'+id+'"'),'missing UI element '+id);
+}
+console.log('VOXLIVE finance: 30/30/40 shares, agency-free case, deductions, invalid input and screen syntax PASS');

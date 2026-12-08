@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "targets",
+      "fieldPath": "createdAt",
+      "indexes": [{"order": "DESCENDING", "queryScope": "COLLECTION_GROUP"}]
+    }
+  ]
+}

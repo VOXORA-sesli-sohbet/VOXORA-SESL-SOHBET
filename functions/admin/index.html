@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VOXLİVE Yönetim</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">VOXLİVE <span>Yönetim</span></a>
+    <button id="sign-out" type="button" hidden>Oturumu kapat</button>
+  </header>
+  <main>
+    <section id="login" class="login">
+      <h1>Yönetici girişi</h1>
+      <p>Yetkili Google hesabını ve ikinci doğrulama adımını kullan.</p>
+      <button id="sign-in" class="primary" type="button" disabled>Google ile devam et</button>
+      <div id="mfa" hidden>
+        <label for="factor">Doğrulama yöntemi</label>
+        <select id="factor"></select>
+        <div id="recaptcha"></div>
+        <button id="send-code" type="button">SMS kodu gönder</button>
+        <form id="verify">
+          <label for="code">Doğrulama kodu</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          <button class="primary">Doğrula</button>
+        </form>
+      </div>
+    </section>
+    <div id="workspace" hidden>
+      <nav aria-label="Yönetim bölümleri">
+        <button id="dashboard-tab" type="button">Kontrol paneli</button>
+        <button id="reports-tab" type="button">Şikâyetler</button>
+      </nav>
+      <section id="dashboard" hidden>
+        <h1>Kontrol paneli</h1>
+        <dl class="metrics">
+          <div><dt>Kayıtlı profil</dt><dd id="profiles">—</dd></div>
+          <div><dt>Açık oda kaydı</dt><dd id="openRooms">—</dd></div>
+          <div><dt>Toplam şikâyet</dt><dd id="reports">—</dd></div>
+        </dl>
+        <h2>Medya sunucusu</h2>
+        <p id="health-status" role="status"></p>
+        <section id="cloud-quotas" hidden aria-label="LiveKit Cloud Build kotaları">
+          <dl class="metrics">
+            <div><dt>Aylık katılımcı dakikası</dt><dd id="cloud-minutes">—</dd></div>
+            <div><dt>Aylık çıkış trafiği</dt><dd id="cloud-traffic">—</dd></div>
+            <div><dt>Eşzamanlı bağlantı</dt><dd id="cloud-concurrent">—</dd></div>
+          </dl>
+          <p>Güncel kullanım ve kalan kota için <a href="https://cloud.livekit.io/" target="_blank" rel="noopener noreferrer">LiveKit Cloud panelini aç</a>.</p>
+        </section>
+        <dl id="health-metrics" class="metrics" hidden>
+          <div><dt>LiveKit</dt><dd id="media-livekit">—</dd></div>
+          <div><dt>HTTPS vekili</dt><dd id="media-proxy">—</dd></div>
+          <div><dt>Bellek</dt><dd id="media-memory">—</dd></div>
+          <div><dt>Disk</dt><dd id="media-disk">—</dd></div>
+          <div><dt>1 dk. yük</dt><dd id="media-load">—</dd></div>
+          <div><dt>Son VPS yedeği</dt><dd id="media-backup">—</dd></div>
+        </dl>
+      </section>
+      <section id="report-list" hidden>
+        <div class="section-title">
+          <h1>Şikâyetler</h1>
+          <label>Tür <select id="kind"><option value="message">Oda mesajı</option><option value="member">Oda üyesi</option></select></label>
+        </div>
+        <ul id="items" class="records"></ul>
+        <button id="more" type="button" hidden>Sonraki sayfa</button>
+        <section id="detail" class="detail" hidden aria-labelledby="detail-heading">
+          <h2 id="detail-heading" tabindex="-1">Şikâyet inceleme</h2>
+          <p id="detail-meta"></p>
+          <blockquote id="reported-text" hidden></blockquote>
+          <p id="resolution" hidden></p>
+          <form id="decision" hidden>
+            <label for="outcome">Karar</label>
+            <select id="outcome"><option value="resolved">Sonuçlandır</option><option value="dismissed">Reddet</option></select>
+            <label for="note">Gerekçe</label>
+            <textarea id="note" minlength="8" maxlength="500" required></textarea>
+            <button class="primary">Kararı kaydet</button>
+          </form>
+        </section>
+      </section>
+    </div>
+    <p id="status" role="status">Bağlantı kuruluyor…</p>
+  </main>
+</body>
+</html>

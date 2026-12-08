@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOXLIVE OWNER · Ajans ve Yayıncı</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#fff8ee;color:#422b1d;font:15px system-ui,-apple-system,Arial,sans-serif}main{max-width:680px;margin:auto;padding:14px 14px 60px}
+header{background:linear-gradient(135deg,#fff8dc,#f7c878);border-bottom:3px solid #c78b29;padding:17px}
+h1{margin:7px 0;font-size:24px;color:#6e371f}h2{font-size:19px;margin:0 0 12px;color:#6a431c}h3{font-size:16px;color:#744519}
+a{color:#94500f;font-weight:700}section{margin:16px 0;padding:16px;border:1px solid #dfb876;border-radius:16px;background:#fffdf8;box-shadow:0 4px 18px #8d62221d}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid>div{min-width:0}
+label{display:block;margin:6px 0;font-size:12px;font-weight:700;color:#754e2c}
+input,select{width:100%;min-width:0;background:white;border:1px solid #dfbd85;color:#443123;border-radius:10px;padding:11px;font:inherit}
+button{background:linear-gradient(#ffe5a0,#e6ac48);border:1px solid #c99133;border-radius:11px;color:#61350a;padding:10px 13px;font:inherit;font-weight:750}
+button.secondary{background:#fff7e5}.muted{color:#8d745b;font-size:12px;line-height:1.5}
+.note{background:#fff4d9;border:1px solid #e7c88d;border-radius:12px;padding:11px;color:#765432;font-size:12px;line-height:1.55;margin:10px 0}
+.notice{background:#fff0e9;border-color:#e9b4a0;color:#972f22}.pill{font-size:10px;color:white;background:#b12e28;border-radius:18px;padding:5px 8px;font-weight:800}
+.money{font-size:22px;font-weight:900;color:#693810;display:block;margin-top:5px}
+.kpi{background:linear-gradient(130deg,#fff2cf,#f6d8a4);padding:12px;border:1px solid #ddb572;border-radius:12px}
+.kpi.owner{background:linear-gradient(140deg,#ffe6a3,#edb951);border:2px solid #c1892e;grid-column:1/-1}
+.kpi.owner .money{font-size:29px}.kpi span{font-size:12px;color:#805d36}
+.entry{display:flex;justify-content:space-between;gap:9px;align-items:center;border-bottom:1px solid #e6d5b6;padding:10px 0}
+.entry b{display:block;font-size:14px}.entry small{display:block;font-size:11px;color:#947451}
+.entry input{width:115px}.entry button{font-size:12px;padding:8px 9px}
+.line{display:flex;gap:8px;margin-top:10px}.line input{flex:1}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.actions button{flex:1}
+.error{color:#ba2c29;font-size:13px;font-weight:750}
+.check{display:flex;align-items:center;gap:12px;margin:13px 0}.check input{width:auto;transform:scale(1.3);accent-color:#cd8e2a}
+</style></head><body>
+<header><a href="index.html">‹ Uygulamaya dön</a><h1>👑 VOXLIVE OWNER</h1><div>Bayi satışları · Ajans ve yayıncı kazançları <span class="pill">YEREL DEMO</span></div></header>
+<main>
+<section><h2>🏪 Yalnızca bayi satışı</h2>
+<p><b>VOXLIVE, son kullanıcıya doğrudan coin satmayacak.</b> Müşteri bayinin IBAN'ına ödeme yapacak. Bayinin uygun ticari kayıtları ve sözleşmesi bulunmalı; bayi coin stokunu VOXLIVE'dan alacak.</p>
+<div class="note"><b>Örnek:</b> 100.000 coin müşteriye 1.600 TL · %15 bayi indirimiyle VOXLIVE'dan stok alış bedeli 1.360 TL · bayinin brüt satış farkı 240 TL. Bunlar henüz gerçek işlem değil.</div>
+<p class="muted">Bayinin 1.600 TL'lik tahsilatı VOXLIVE'ın doğrudan cirosu değildir. Yayıncı ve ajans komisyonu aynı satışa iki kez uygulanmaz. Hukuki ve vergisel yapı sözleşmeyle netleştirilmeli.</p>
+</section>
+<p class="note notice"><b>Güvenlik:</b> Bu ekran henüz gerçek OWNER girişine bağlı değil. İşlemler yalnızca telefonundaki deneme verilerini değiştirir. Coin satışı, ajans onayı, gerçek para aktarımı ve ödeme talimatı oluşturulmaz.</p>
+<section><h2>💰 Kazanç dağılımı</h2>
+<p class="muted">Başlangıç oranları: <b>yayıncı %30, ajans %30, OWNER %40.</b> Dağıtılabilir tutardan hesaplanır.</p>
+<div class="grid">
+<div><label for="net-amount">Dağıtılabilir gelir (TL)</label><input id="net-amount" type="number" min="0" max="100000000" step="0.01" value="1000"></div>
+<div><label for="publisher-rate">Yayıncı payı (%)</label><input id="publisher-rate" type="number" min="0" max="100" step="1" value="30"></div>
+<div><label for="agency-rate">Ajans payı (%)</label><input id="agency-rate" type="number" min="0" max="100" step="1" value="30"></div>
+<div><label for="owner-rate">OWNER payı (otomatik)</label><input id="owner-rate" value="%40" readonly></div>
+</div>
+<label class="check" for="has-agency"><input type="checkbox" id="has-agency" checked>Yayıncı bir ajansa bağlı</label>
+<div class="grid" style="margin-top:12px">
+<div class="kpi"><span>🎙️ Yayıncı</span><b id="quick-publisher" class="money">300,00 TL</b></div>
+<div class="kpi"><span>🏢 Ajans</span><b id="quick-agency" class="money">300,00 TL</b></div>
+<div class="kpi owner"><span>👑 Senin OWNER payın</span><b id="quick-owner" class="money">400,00 TL</b></div>
+</div>
+<p id="share-error" class="error" role="alert"></p>
+<div class="actions"><button id="rates-save" type="button">Oranları kaydet (demo)</button><button id="rates-reset" type="button" class="secondary">30 / 30 / 40'a dön</button></div>
+</section>
+<section><h2>🪙 Coin paket fiyat listesi</h2>
+<p class="muted">100.000 coinin <b>bayinin müşteriye satış fiyatı 1.600 TL.</b> Buradaki diğer tutarlar da müşteri satış fiyatı örnekleridir. Bayi alış bedeli, indirim alanından hesaplanır.</p><p class="note notice">Fiyat listesindeki diğer demo paketler henüz bu yeni fiyata göre düzenlenmedi. Örneğin 25.000 coin için eski 1.899 TL fiyatı, 100.000 coin için 1.600 TL'den pahalıdır. Canlı satıştan önce diğer paket fiyatlarını ayrıca belirleyelim.</p>
+<div id="package-list"></div>
+<button id="packages-reset" type="button" class="secondary">Fiyatları sıfırla</button>
+</section>
+<section><h2>📈 Coin gelir simülasyonu</h2>
+<p class="muted">Bayi müşteriden perakende tutarı alır. Hesaplayıcı, VOXLIVE'a gelen bayi stok alış tutarından iade, örnek KDV, ödeme kesintisi ve giderleri düşer; paylaşımı yalnızca harcanmış coin oranına uygular.</p>
+<div class="grid">
+<div><label for="package-select">Paket</label><select id="package-select"></select></div>
+<div><label for="dealer-discount">Bayi stok indirimi (%)</label><input id="dealer-discount" type="number" min="0" max="100" step="0.5" value="15"></div>
+<div><label for="quantity">Paket adedi</label><input id="quantity" type="number" min="1" max="100000" value="1" step="1"></div>
+<div><label for="spent">Harcanan coin (%)</label><input id="spent" type="number" min="0" max="100" value="100"></div>
+<div><label for="vat">Örnek KDV (%)</label><input id="vat" type="number" min="0" max="100" value="20" step="0.5"></div>
+<div><label for="fee">Ödeme komisyonu (%)</label><input id="fee" type="number" min="0" max="100" value="3" step="0.5"></div>
+<div><label for="refunds">İadeler (TL)</label><input id="refunds" type="number" min="0" max="100000000" value="0" step="0.01"></div>
+<div><label for="expenses">Diğer giderler (TL)</label><input id="expenses" type="number" min="0" max="100000000" value="0" step="0.01"></div>
+</div>
+<p id="calc-error" class="error" role="alert"></p>
+<div class="grid" style="margin-top:14px">
+<div class="kpi"><span>Bayinin müşteri satış tutarı (brüt)</span><b class="money" id="dealer-retail">0 TL</b></div>
+<div class="kpi"><span>Bayinin brüt satış farkı</span><b class="money" id="dealer-margin">0 TL</b></div>
+<div class="kpi"><span>VOXLIVE'a bayi stok satışı</span><b class="money" id="gross">0 TL</b></div>
+<div class="kpi"><span>Dağıtılabilir tutar</span><b class="money" id="pool">0 TL</b></div>
+<div class="kpi"><span>Yayıncı tahmini</span><b class="money" id="publisher">0 TL</b></div>
+<div class="kpi"><span>Ajans tahmini</span><b class="money" id="agency">0 TL</b></div>
+<div class="kpi owner"><span>👑 OWNER tahmini payı</span><b class="money" id="owner">0 TL</b></div>
+</div>
+<p class="muted" id="deductions"></p>
+<p class="note notice">Buradaki OWNER payı muhasebe açısından kesin net kâr veya tahakkuk etmiş alacak değildir. Bu prototipte gerçek vergi ve sözleşme işlemleri bulunmaz.</p>
+</section>
+<section><h2>🏢 Ajans başvuruları (demo)</h2>
+<form id="new-agency" class="line"><input id="agency-name" maxlength="40" required placeholder="Örnek ajans adı"><button type="submit">Ekle</button></form>
+<div id="agency-list"></div>
+<h2 style="margin-top:20px">🎙️ Yayıncı başvuruları (demo)</h2>
+<form id="new-publisher">
+<div class="grid">
+<div><label for="publisher-name">Yayıncı adı</label><input id="publisher-name" maxlength="40" required placeholder="Örnek yayıncı"></div>
+<div><label for="publisher-agency">Bağlı ajans</label><select id="publisher-agency"></select></div>
+</div><button type="submit" style="margin-top:10px">Başvuru ekle</button></form>
+<div id="publisher-list"></div>
+<p class="note">Bu onay düğmeleri sadece tasarım denemesidir. Gerçek ajans ve yayıncı yönetiminde OWNER kimlik doğrulaması, yazılı sözleşmeler, yaş doğrulaması ve denetim kayıtları gerekecek.</p>
+</section>
+<p id="status" class="muted" role="status"></p>
+</main>
+<script>
+/* VOXLIVE finance preview. No real payments, balances or payouts. */
+(function(root,factory){
+  var model=factory();
+  if(typeof module==='object' && module.exports)module.exports=model;
+  else root.VOXLIVEFinance=model;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  var PACKAGES=[
+    {coins:1000,priceTL:99.90},
+    {coins:5000,priceTL:449.00},
+    {coins:12000,priceTL:999.00},
+    {coins:25000,priceTL:1899.00},
+    {coins:100000,priceTL:1600.00}
+  ];
+  function numberIn(value,min,max,label){
+    var x=Number(value);
+    if(!Number.isFinite(x)||x<min||x>max)throw Error(label+' için geçerli bir değer gir.');
+    return x;
+  }
+  function calculate(options){
+    var o=options||{};
+    var p=numberIn(o.priceTL,.01,1000000,'Coin fiyatı');
+    var qty=numberIn(o.quantity,1,100000,'Adet');
+    if(!Number.isInteger(qty))throw Error('Paket adedi tam sayı olmalı.');
+    var spent=numberIn(o.spentPct,0,100,'Harcanan coin yüzdesi');
+    var vat=numberIn(o.vatPct,0,100,'KDV');
+    var payment=numberIn(o.paymentPct,0,100,'Ödeme kesintisi');
+    var refunded=numberIn(o.refundsTL,0,100000000,'İade');
+    var expenses=numberIn(o.expensesTL,0,100000000,'Gider');
+    var publisherPct=numberIn(o.publisherPct,0,100,'Yayıncı payı');
+    var agencyPct=numberIn(o.agencyPct,0,100,'Ajans payı');
+    var hasAgency=Boolean(o.hasAgency);
+    var dealerDiscount=numberIn(o.dealerDiscountPct===undefined?0:o.dealerDiscountPct,0,100,'Bayi indirimi');
+    if(publisherPct+agencyPct>100)throw Error('Yayıncı ve ajans yüzdeleri toplamı %100’ü geçemez.');
+    var dealerRetail=Math.round(p*100)*qty;
+    var gross=Math.round(dealerRetail*(100-dealerDiscount)/100);
+    var dealerMargin=dealerRetail-gross;
+    var eligible=Math.round(gross*spent/100);
+    var refunds=Math.round(refunded*100);
+    if(refunds>eligible)throw Error('İadeler, örnek hak edilmiş geliri aşamaz.');
+    var paid=eligible-refunds;
+    var beforeVat=Math.round(paid/(1+vat/100));
+    var vatAmount=paid-beforeVat;
+    var paymentFee=Math.round(paid*payment/100);
+    var other=Math.round(expenses*100);
+    var distributable=Math.max(0,beforeVat-paymentFee-other);
+    var publisher=Math.round(distributable*publisherPct/100);
+    var agency=hasAgency?Math.round(distributable*agencyPct/100):0;
+    var owner=distributable-publisher-agency;
+    return {
+      grossCents:gross,dealerRetailCents:dealerRetail,dealerWholesaleCents:gross,
+      dealerMarginCents:dealerMargin,eligibleCents:eligible,refundCents:refunds,vatCents:vatAmount,
+      paymentFeeCents:paymentFee,costCents:other,distributableCents:distributable,
+      publisherCents:publisher,agencyCents:agency,ownerCents:owner,
+      ownerPct:100-publisherPct-(hasAgency?agencyPct:0)
+    };
+  }
+  return {DEFAULT_PACKAGES:PACKAGES,DEFAULT_SHARES:{publisherPct:30,agencyPct:30,ownerPct:40},calculate:calculate};
+});
+</script><script>
+(function(){
+'use strict';
+var M=window.VOXLIVEFinance, KEY='voxlive_finance_preview_v2';
+var defaults={packages:M.DEFAULT_PACKAGES.map(function(x){return {coins:x.coins,priceTL:x.priceTL};}),publisherPct:30,agencyPct:30,agencies:[],publishers:[]};
+function copy(x){return JSON.parse(JSON.stringify(x));}
+function read(){
+ try{
+  var d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!d||!Array.isArray(d.packages))return copy(defaults);
+  // Add newly introduced coin bundles without deleting previously entered
+  // demo agency applications, custom rates, or prices from older versions.
+  var upgraded=copy(defaults.packages);
+  for(var i=0;i<upgraded.length;i++){
+    var prior=d.packages.find(function(p){return Number(p.coins)===upgraded[i].coins;});
+    if(prior&&Number.isFinite(Number(prior.priceTL))&&Number(prior.priceTL)>=1&&Number(prior.priceTL)<=1000000){
+      upgraded[i].priceTL=Math.round(Number(prior.priceTL)*100)/100;
+    }
+  }
+  d.packages=upgraded;
+  if(!Number.isFinite(Number(d.publisherPct))||!Number.isFinite(Number(d.agencyPct))||d.publisherPct<0||d.agencyPct<0||Number(d.publisherPct)+Number(d.agencyPct)>100)return copy(defaults);
+  if(!Array.isArray(d.agencies)||!Array.isArray(d.publishers))return copy(defaults);
+  return d;
+ }catch(e){return copy(defaults);}
+}
+var state=read();
+function el(id){return document.getElementById(id)}
+function money(c){return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'}).format(c/100)}
+function write(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function note(msg){el('status').textContent=msg}
+function node(tag,txt){var n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}
+function rates(){
+ var publisher=Number(el('publisher-rate').value),agency=Number(el('agency-rate').value);
+ if(!Number.isFinite(publisher)||!Number.isFinite(agency)||publisher<0||agency<0||publisher>100||agency>100||publisher+agency>100)throw Error('Yayıncı ve ajans yüzdeleri toplamı %100’ü geçemez.');
+ return {publisher:publisher,agency:agency,hasAgency:el('has-agency').checked};
+}
+function direct(){
+ try {
+ var r=rates(),total=Number(el('net-amount').value);
+ if(!Number.isFinite(total)||total<0||total>100000000)throw Error('Dağıtılabilir tutarı kontrol et.');
+ var cents=Math.round(total*100);
+ var pub=Math.round(cents*r.publisher/100),agency=r.hasAgency?Math.round(cents*r.agency/100):0;
+ el('quick-publisher').textContent=money(pub);el('quick-agency').textContent=money(agency);
+ el('quick-owner').textContent=money(cents-pub-agency);
+ el('owner-rate').value='%'+(100-r.publisher-(r.hasAgency?r.agency:0));
+ el('share-error').textContent='';
+ }catch(e){
+  el('share-error').textContent=e.message;el('quick-publisher').textContent='—';el('quick-agency').textContent='—';el('quick-owner').textContent='—';el('owner-rate').value='—';
+ }
+ renderCoin();
+}
+function renderPackages(){
+ var list=el('package-list');list.replaceChildren();
+ state.packages.forEach(function(p,i){
+  var row=node('div');row.className='entry';
+  var info=node('div'),name=node('b',p.coins.toLocaleString('tr-TR')+' coin'),caption=node('small','Örnek satış fiyatı (TL)');
+  info.appendChild(name);info.appendChild(caption);
+  var input=node('input');input.type='number';input.min='1';input.max='1000000';input.step='0.01';input.value=String(p.priceTL);
+  input.setAttribute('aria-label',p.coins+' coin fiyatı');
+  input.addEventListener('change',function(){
+   var price=Number(input.value);
+   if(!Number.isFinite(price)||price<1||price>1000000){input.value=String(p.priceTL);note('Fiyat 1 TL ile 1.000.000 TL arasında olmalı.');return;}
+   p.priceTL=Math.round(price*100)/100;write();renderPackageSelect();renderCoin();
+  });
+  row.appendChild(info);row.appendChild(input);list.appendChild(row);
+ });
+ renderPackageSelect();
+}
+function renderPackageSelect(){
+ var sel=el('package-select'),old=sel.value;sel.replaceChildren();
+ state.packages.forEach(function(p,i){var op=node('option',p.coins.toLocaleString('tr-TR')+' coin · '+money(Math.round(p.priceTL*100)));op.value=String(i);sel.appendChild(op)});
+ sel.value=old&&Number(old)<state.packages.length?old:'0';
+}
+function renderCoin(){
+ try{
+  var r=rates(),p=state.packages[Number(el('package-select').value)||0];
+  if(!p)throw Error('Coin paketi bulunamadı.');
+  var o=M.calculate({priceTL:p.priceTL,dealerDiscountPct:Number(el('dealer-discount').value),quantity:Number(el('quantity').value),spentPct:Number(el('spent').value),vatPct:Number(el('vat').value),paymentPct:Number(el('fee').value),refundsTL:Number(el('refunds').value),expensesTL:Number(el('expenses').value),publisherPct:r.publisher,agencyPct:r.agency,hasAgency:r.hasAgency});
+  el('dealer-retail').textContent=money(o.dealerRetailCents);
+  el('dealer-margin').textContent=money(o.dealerMarginCents);
+  el('gross').textContent=money(o.dealerWholesaleCents);
+  el('pool').textContent=money(o.distributableCents);
+  el('publisher').textContent=money(o.publisherCents);
+  el('agency').textContent=money(o.agencyCents);
+  el('owner').textContent=money(o.ownerCents);
+  el('deductions').textContent='Hediyeye dönüşen: '+money(o.eligibleCents)+' · İadeler: '+money(o.refundCents)+' · Örnek KDV: '+money(o.vatCents)+' · Ödeme komisyonu: '+money(o.paymentFeeCents)+' · Diğer giderler: '+money(o.costCents);
+  el('calc-error').textContent='';
+ }catch(e){
+  el('calc-error').textContent=e.message;
+  ['dealer-retail','dealer-margin','gross','pool','publisher','agency','owner'].forEach(function(id){el(id).textContent='—'});
+ }
+}
+function roster(){
+ var agencyList=el('agency-list'),select=el('publisher-agency');agencyList.replaceChildren();select.replaceChildren();
+ var empty=node('option','Ajansa bağlı değil');empty.value='';select.appendChild(empty);
+ state.agencies.forEach(function(a){
+  var row=node('div');row.className='entry';var info=node('div'),title=node('b',a.name),sub=node('small',a.approved?'Demo onaylı':'Demo başvuru');info.appendChild(title);info.appendChild(sub);
+  var action=node('button',a.approved?'Onayı kaldır':'Demo onayla');action.type='button';action.addEventListener('click',function(){a.approved=!a.approved;write();roster()});
+  row.appendChild(info);row.appendChild(action);agencyList.appendChild(row);
+  var op=node('option',a.name);op.value=a.id;select.appendChild(op);
+ });
+ var publishers=el('publisher-list');publishers.replaceChildren();
+ state.publishers.forEach(function(p){
+  var row=node('div');row.className='entry';var info=node('div'),title=node('b',p.name);
+  var agency=state.agencies.find(function(a){return a.id===p.agencyId});
+  var caption=node('small',(agency?agency.name:'Ajanssız')+' · '+(p.approved?'Demo onaylı':'Demo başvuru'));
+  info.appendChild(title);info.appendChild(caption);var btn=node('button',p.approved?'Onayı kaldır':'Demo onayla');
+  btn.type='button';btn.addEventListener('click',function(){p.approved=!p.approved;write();roster()});
+  row.appendChild(info);row.appendChild(btn);publishers.appendChild(row);
+ });
+}
+['net-amount','publisher-rate','agency-rate','has-agency','package-select','dealer-discount','quantity','spent','vat','fee','refunds','expenses'].forEach(function(id){
+ el(id).addEventListener('input',direct);
+ el(id).addEventListener('change',direct);
+});
+el('rates-save').addEventListener('click',function(){
+ try{var r=rates();state.publisherPct=r.publisher;state.agencyPct=r.agency;write();note('Oranlar bu cihazın demo alanına kaydedildi.');}
+ catch(e){el('share-error').textContent=e.message;}
+});
+el('rates-reset').addEventListener('click',function(){el('publisher-rate').value='30';el('agency-rate').value='30';state.publisherPct=30;state.agencyPct=30;write();direct();note('Paylaşım %30 yayıncı, %30 ajans, %40 OWNER olarak ayarlandı.');});
+el('packages-reset').addEventListener('click',function(){state.packages=copy(defaults.packages);write();renderPackages();renderCoin();note('Örnek coin fiyatları sıfırlandı.');});
+el('new-agency').addEventListener('submit',function(e){
+ e.preventDefault();var v=el('agency-name').value.trim();if(v.length<2||state.agencies.length>=20)return note('Ajans adı en az 2 karakter olmalı; demo sınırı 20.');
+ state.agencies.push({id:'a'+Date.now()+'x'+state.agencies.length,name:v,approved:false});write();el('agency-name').value='';roster();note('Örnek ajans başvurusu kaydedildi.');
+});
+el('new-publisher').addEventListener('submit',function(e){
+ e.preventDefault();var v=el('publisher-name').value.trim(),agencyId=el('publisher-agency').value;
+ if(v.length<2||state.publishers.length>=30)return note('Yayıncı adı en az 2 karakter olmalı; demo sınırı 30.');
+ if(agencyId&&!state.agencies.some(function(a){return a.id===agencyId}))return note('Ajans seçimi geçersiz.');
+ state.publishers.push({name:v,agencyId:agencyId,approved:false});write();el('publisher-name').value='';roster();note('Örnek yayıncı başvurusu kaydedildi.');
+});
+el('publisher-rate').value=state.publisherPct;el('agency-rate').value=state.agencyPct;
+renderPackages();roster();direct();
+})();
+</script></body></html>

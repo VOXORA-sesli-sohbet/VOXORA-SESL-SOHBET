@@ -1,0 +1,41 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+
+// A preview APK can still build without a Firebase project.
+// When app/google-services.json is provided, enable the real Google/Firebase flow.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
+android {
+    namespace 'com.voxlive.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.voxlive.app.preview'
+        minSdk 24
+        targetSdk 35
+        versionCode 18
+        versionName '0.14.0-preview'
+        buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://europe-west1-voxlive-e224f.cloudfunctions.net/voiceToken')
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    kotlinOptions { jvmTarget = '17' }
+    buildTypes {
+        release { minifyEnabled false }
+        debug { minifyEnabled false }
+    }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:34.17.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    implementation 'io.livekit:livekit-android:2.30.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+}

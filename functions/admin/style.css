@@ -1,0 +1,32 @@
+:root { color-scheme: light; font: 15px system-ui, sans-serif; color:#142039; background:#f5f7fb; }
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+body { margin:0; }
+header { padding:12px max(16px,4vw); background:#101e36; color:#fff; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.brand { color:inherit; text-decoration:none; font-size:18px; font-weight:800; }
+.brand span { font-size:14px; font-weight:500; }
+main { max-width:1060px; margin:auto; padding:24px 16px; }
+.login, .detail, .metrics div, .records li { background:#fff; border:1px solid #dce2ec; border-radius:9px; padding:18px; }
+.login { max-width:460px; margin:24px auto; }
+h1 { margin:0 0 14px; font-size:26px; }
+button, select, input, textarea { font:inherit; min-height:44px; color:inherit; padding:8px 12px; border:1px solid #8b9ab3; border-radius:6px; background:#fff; }
+button { cursor:pointer; }
+button:disabled { cursor:wait; opacity:.65; }
+.primary, nav button[aria-current] { background:#183257; color:#fff; border-color:#183257; }
+:focus-visible { outline:3px solid #466ba3; outline-offset:3px; }
+nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; }
+.metrics dd { font-size:30px; font-weight:750; margin:4px 0 0; }
+.section-title { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.records { padding:0; list-style:none; }
+.records li { margin-bottom:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; overflow-wrap:anywhere; }
+.detail { margin-top:16px; }
+blockquote { margin-left:0; padding:12px 16px; border-left:3px solid #355c91; background:#f2f5fa; overflow-wrap:anywhere; white-space:pre-wrap; }
+form { display:grid; gap:8px; max-width:560px; }
+form button { justify-self:start; }
+#mfa { margin-top:16px; display:grid; gap:8px; }
+#status { color:#394b66; }
+@media(min-width:800px) {
+ #workspace { display:grid; grid-template-columns:190px minmax(0,1fr); gap:22px; }
+ nav { align-content:start; flex-direction:column; }
+}

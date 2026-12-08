@@ -1,0 +1,235 @@
+'use strict';
+
+const {randomBytes,scrypt:derive,timingSafeEqual,createHash} = require('node:crypto');
+const {promisify} = require('node:util');
+const {supportedSignIn} = require('./voice-logic');
+const scrypt = promisify(derive);
+const uidPattern = /^[A-Za-z0-9_-]{1,128}$/;
+const roomPattern = /^[A-Za-z0-9]{20}$/;
+const countries = ['global','tr','az','kz','kg','uz','tm','cy'];
+
+class CommunityError extends Error {
+  constructor(status,message) { super(message); this.status=status; }
+}
+
+function requireValue(ok,message,status=400) {
+  if (!ok) throw new CommunityError(status,message);
+}
+
+function adultDate(date, now = new Date()) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const birth = new Date(date+'T00:00:00Z');
+  if (!Number.isFinite(+birth) || birth.toISOString().slice(0,10) !== date) return false;
+  const age = now.getUTCFullYear() - birth.getUTCFullYear();
+  const birthdayReached = now.toISOString().slice(5,10) >= date.slice(5);
+  return age <= 120 && age - Number(!birthdayReached) >= 18;
+}
+
+function passwordValid(value) {
+  return typeof value === 'string' && value.length >= 8 && Buffer.byteLength(value) <= 128;
+}
+function digest(value) { return createHash('sha256').update(value).digest('hex'); }
+function directThreadId(a,b) { return digest(JSON.stringify([a,b].sort())); }
+
+async function requireAdult(db, uid) {
+  const account = await db.doc('adultAccounts/'+uid).get();
+  requireValue(account.get('eligible') === true,'Önce hesap kaydını tamamla.',403);
+}
+
+async function roomAccess(db, room, uid) {
+  if (!room.exists || room.get('status') !== 'open') return false;
+  return room.get('access') !== 'locked' || room.get('createdBy') === uid ||
+    (await room.ref.collection('members').doc(uid).get()).exists;
+}
+
+function directoryProfile(doc) {
+  const {displayName,avatar,country,bio} = doc.data();
+  return {uid:doc.id,displayName,avatar,country,bio};
+}
+
+async function rateLimit(db, key, max, interval) {
+  const period = Math.floor(Date.now()/interval);
+  const ref = db.doc('communityLimits/'+digest(key));
+  await db.runTransaction(async tx => {
+    const doc = await tx.get(ref);
+    const count = doc.get('period') === period ? doc.get('count') : 0;
+    requireValue(count < max,'Çok fazla deneme yapıldı. Biraz bekle.',429);
+    tx.set(ref,{period,count:count+1});
+  });
+}
+
+async function runCommunity(db, user, input, time) {
+  requireValue(supportedSignIn(user) && uidPattern.test(user.uid),'Geçerli oturum gerekli.',403);
+  const uid = user.uid;
+  const action = input.action;
+  if (action === 'register') {
+    await rateLimit(db,'register:'+uid,5,60000);
+    const displayName = typeof input.name === 'string' ? input.name.trim() : '';
+    requireValue(adultDate(input.birth),'VOXLİVE için geçerli bir doğum tarihi ve 18 yaş şartı gerekiyor.');
+    requireValue(displayName.length >= 2 && displayName.length <= 30 &&
+      !/[\u0000-\u001f\u007f]/.test(displayName),'Görünen ad 2–30 karakter olmalı.');
+    requireValue(countries.includes(input.country),'Bölge seç.');
+    requireValue(typeof input.discoverable === 'boolean','Keşfet tercihini seç.');
+    await db.runTransaction(async tx => {
+      const account = db.doc('adultAccounts/'+uid);
+      const profile = db.doc('users/'+uid);
+      const [existing,saved] = await tx.getAll(account,profile);
+      if (existing.get('eligible') === true) return;
+      requireValue(!existing.exists,'Hesap kaydı destek gerektiriyor.',409);
+      const data = {displayName,avatar:saved.get('avatar') || '👤',
+        bio:saved.get('bio') || '',country:input.country};
+      tx.set(profile,{...data,updatedAt:time()},{merge:true});
+      tx.create(account,{eligible:true,method:'self_declared',registeredAt:time()});
+      if (input.discoverable) tx.set(db.doc('directory/'+uid),{...data,publishedAt:time()});
+    });
+    return {registered:true};
+  }
+  await requireAdult(db,uid);
+  await rateLimit(db,'account:'+uid,90,60000);
+  if (action === 'discover') {
+    const docs = typeof input.uid === 'string' && input.uid
+      ? [await db.doc('directory/'+checkedUid(input.uid)).get()]
+      : (await db.collection('directory').orderBy('publishedAt','desc').limit(25).get()).docs;
+    const visible = docs.filter(doc => doc.exists && doc.id !== uid);
+    const profiles = visible.length ? await db.getAll(...visible.map(doc => db.doc('users/'+doc.id))) : [];
+    return {profiles:profiles.filter(doc => doc.exists).map(directoryProfile)};
+  }
+  if (action === 'visibility') {
+    requireValue(typeof input.visible === 'boolean','Geçersiz görünürlük.');
+    const entry = db.doc('directory/'+uid);
+    if (!input.visible) await entry.delete();
+    else {
+      await db.runTransaction(async tx => {
+        const saved = await tx.get(db.doc('users/'+uid));
+        requireValue(saved.exists,'Önce profilini oluştur.');
+        const {displayName,avatar,country,bio} = saved.data();
+        tx.set(entry,{displayName,avatar,country,bio,publishedAt:time()});
+      });
+    }
+    return {visible:input.visible};
+  }
+  if (action === 'moments') {
+    const snapshot = await db.collection('moments').orderBy('createdAt','desc').limit(15).get();
+    return {moments:snapshot.docs.map(doc => {
+      const {author,displayName,text} = doc.data();
+      return {id:doc.id,displayName,text,mine:author === uid};
+    })};
+  }
+  if (action === 'postMoment') {
+    const text = typeof input.text === 'string' ? input.text.trim() : '';
+    requireValue(text.length >= 1 && text.length <= 280,'Gönderi 1–280 karakter olmalı.');
+    await rateLimit(db,'moments:'+uid,5,60000);
+    const profile = await db.doc('users/'+uid).get();
+    requireValue(profile.exists,'Önce profilini oluştur.');
+    const moment = await db.collection('moments').add({author:uid,displayName:profile.get('displayName'),text,createdAt:time()});
+    return {momentId:moment.id};
+  }
+  if (action === 'deleteMoment') {
+    requireValue(typeof input.id === 'string' && roomPattern.test(input.id),'Geçersiz gönderi.');
+    const ref = db.doc('moments/'+input.id);
+    await db.runTransaction(async tx => {
+      const moment = await tx.get(ref);
+      requireValue(moment.get('author') === uid,'Bu gönderiyi yalnızca yazarı silebilir.',403);
+      tx.delete(ref);
+    });
+    return {deleted:true};
+  }
+  if (action === 'createLockedRoom' || action === 'createMediaRoom') {
+    const mediaMode = action === 'createLockedRoom' ? 'voice' : input.mediaMode;
+    requireValue(['voice','call','broadcast'].includes(mediaMode) &&
+      (action !== 'createMediaRoom' || mediaMode !== 'voice'),'Geçersiz medya türü.');
+    const locked = mediaMode !== 'broadcast' || Boolean(input.password);
+    const capacity = mediaMode === 'call' ? 2 : input.capacity;
+    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    requireValue(name.length >= 2 && name.length <= 35 && countries.includes(input.region) &&
+      ['chat','music','game'].includes(input.category) && (mediaMode === 'call' || [4,8,12,16].includes(capacity)),
+    'Oda bilgilerini kontrol et.');
+    requireValue(!locked || passwordValid(input.password),'Oda şifresi en az 8 karakter olmalı ve 128 baytı aşmamalı.');
+    await rateLimit(db,'createRoom:'+uid,5,60000);
+    const ref = db.collection('rooms').doc();
+    const batch = db.batch();
+    batch.create(ref,{name,region:input.region,category:input.category,capacity,
+      access:locked?'locked':'public',mediaMode,createdBy:uid,status:'open',
+      micMode:mediaMode==='call'?'free':'approval',createdAt:time()});
+    if (locked) {
+      const salt = randomBytes(16);
+      const hash = await scrypt(input.password,salt,64);
+      batch.create(db.doc('roomSecrets/'+ref.id),{salt:salt.toString('hex'),hash:hash.toString('hex')});
+    }
+    await batch.commit();
+    return {roomId:ref.id};
+  }
+  if (action === 'unlockRoom') {
+    requireValue(typeof input.roomId === 'string' && roomPattern.test(input.roomId) &&
+      passwordValid(input.password),'Oda kodunu ve şifreyi kontrol et.');
+    await rateLimit(db,'unlock:'+uid+':'+input.roomId,5,300000);
+    await rateLimit(db,'roomUnlock:'+input.roomId,60,60000);
+    const ref = db.doc('rooms/'+input.roomId);
+    const secret = db.doc('roomSecrets/'+input.roomId);
+    const saved = await secret.get();
+    requireValue(saved.exists,'Oda bulunamadı veya şifre yanlış.',403);
+    const hash = await scrypt(input.password,Buffer.from(saved.get('salt'),'hex'),64);
+    requireValue(timingSafeEqual(hash,Buffer.from(saved.get('hash'),'hex')),'Oda bulunamadı veya şifre yanlış.',403);
+    await db.runTransaction(async tx => {
+      const [room,current] = await tx.getAll(ref,secret);
+      requireValue(room.get('status') === 'open' && room.get('access') === 'locked' &&
+        current.get('hash') === saved.get('hash'),'Oda artık açık değil.',403);
+      tx.set(ref.collection('members').doc(uid),{joinedAt:time()});
+    });
+    return {roomId:ref.id};
+  }
+  if (action === 'moderator') {
+    requireValue(typeof input.roomId === 'string' && roomPattern.test(input.roomId) &&
+      typeof input.enabled === 'boolean','Geçersiz oda ayarı.');
+    const target = checkedUid(input.uid);
+    requireValue(target !== uid,'Oda sahibi zaten yetkilidir.');
+    const ref = db.doc('rooms/'+input.roomId);
+    await db.runTransaction(async tx => {
+      const room = await tx.get(ref);
+      requireValue(room.get('createdBy') === uid && room.get('status') === 'open',
+        'Bu ayarı yalnızca oda sahibi değiştirebilir.',403);
+      if (input.enabled) {
+        const [account,member] = await tx.getAll(db.doc('adultAccounts/'+target),ref.collection('members').doc(target));
+        requireValue(account.get('eligible') === true &&
+          (room.get('access') !== 'locked' || member.exists),'Üye önce odaya katılmalı.',403);
+        tx.set(ref.collection('moderators').doc(target),{assignedAt:time()});
+      } else tx.delete(ref.collection('moderators').doc(target));
+    });
+    return {moderator:input.enabled};
+  }
+  if (action === 'blockDirect') {
+    const peer = checkedUid(input.uid);
+    requireValue(peer !== uid && typeof input.blocked === 'boolean','Geçersiz üye.');
+    const ref = db.doc('directBlocks/'+directThreadId(uid,peer)+'/by/'+uid);
+    if (input.blocked) await ref.set({at:time()});
+    else await ref.delete();
+    return {blocked:input.blocked};
+  }
+  if (action === 'directThread') {
+    const peer = checkedUid(input.uid);
+    requireValue(peer !== uid,'Kendine özel mesaj gönderemezsin.');
+    const id = directThreadId(uid,peer);
+    const thread = db.doc('directThreads/'+id);
+    await db.runTransaction(async tx => {
+      const [existing,profile,blockA,blockB] = await tx.getAll(thread,db.doc('directory/'+peer),
+        db.doc('directBlocks/'+id+'/by/'+uid),db.doc('directBlocks/'+id+'/by/'+peer));
+      requireValue(!blockA.exists && !blockB.exists && (existing.exists || profile.exists),
+        'Bu kullanıcıyla yeni sohbet açılamıyor.',403);
+      if (!existing.exists) {
+        const own = await tx.get(db.doc('users/'+uid));
+        tx.create(thread,{members:[uid,peer],names:{[uid]:own.get('displayName'),[peer]:profile.get('displayName')},createdAt:time()});
+        tx.set(db.doc('directEntries/'+uid+'/threads/'+id),{peer,name:profile.get('displayName'),createdAt:time()});
+        tx.set(db.doc('directEntries/'+peer+'/threads/'+id),{peer:uid,name:own.get('displayName'),createdAt:time()});
+      }
+    });
+    return {threadId:id};
+  }
+  throw new CommunityError(404,'İşlem bulunamadı.');
+}
+
+function checkedUid(value) {
+  requireValue(typeof value === 'string' && uidPattern.test(value),'Geçersiz kullanıcı ID.');
+  return value;
+}
+
+module.exports = {CommunityError,runCommunity,adultDate,requireAdult,roomAccess,directThreadId};

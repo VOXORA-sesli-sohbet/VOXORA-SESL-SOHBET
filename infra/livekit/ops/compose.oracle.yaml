@@ -1,0 +1,13 @@
+services:
+  backend:
+    build:
+      context: ./functions
+      dockerfile: Dockerfile.oracle
+    restart: unless-stopped
+    env_file: ./runtime/backend.env
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/firebase/service-account.json
+      LIVEKIT_INTERNAL_URL: http://livekit:7880
+      NO_PROXY: livekit,localhost,127.0.0.1
+    volumes:
+      - "./runtime/firebase-service-account.json:/run/firebase/service-account.json:ro"

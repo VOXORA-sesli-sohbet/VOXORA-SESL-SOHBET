@@ -1,0 +1,148 @@
+'use strict';
+
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {AdminError, authorize, reportReference, decision, digest, roomId} = require('./policy');
+
+const assets = new Map([
+  ['', ['index.html','text/html']],
+  ['app.js',['app.js','text/javascript']],
+  ['style.css',['style.css','text/css']]
+]);
+
+function createAdminHandler({auth, db, timestamp, config, health = async () => ({state:'unconfigured'})}) {
+  return async (req, res) => {
+    res.set('Cache-Control','no-store');
+    res.set('X-Content-Type-Options','nosniff');
+    res.set('Referrer-Policy','no-referrer');
+    res.set('Content-Security-Policy', "default-src 'none'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self'; img-src 'self' data:; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    const route = req.path.replace(/^\/+|\/+$/g,'');
+    if (req.method === 'GET' && assets.has(route)) {
+      const [file,type] = assets.get(route);
+      return res.type(type).send(readFileSync(join(__dirname,file),'utf8'));
+    }
+    if (req.method === 'GET' && route === 'config') {
+      return res.json(config());
+    }
+    if (req.method !== 'POST' || route !== 'api')
+      return res.status(404).json({error:'Sayfa bulunamadı.'});
+    try {
+      if (!req.is('application/json') || !req.body || JSON.stringify(req.body).length > 2500)
+        throw new AdminError(400,'Geçersiz istek.');
+      const bearer = req.get('Authorization') || '';
+      if (!/^Bearer [\w.-]{20,8192}$/.test(bearer))
+        throw new AdminError(401,'Oturum aç.');
+      let user;
+      try {
+        user = await auth.verifyIdToken(bearer.slice(7),true);
+      } catch {
+        throw new AdminError(401,'Oturum geçersiz. Yeniden giriş yap.');
+      }
+      const action = req.body.action;
+      const permission = new Map([
+        ['dashboard','viewDashboard'], ['health','viewDashboard'], ['list','reviewReports'],
+        ['detail','reviewReports'], ['resolve','resolveReports']
+      ]).get(action);
+      if (!permission) throw new AdminError(404,'İşlem bulunamadı.');
+      authorize(user, permission);
+      if (action === 'resolve') authorize(user, 'reviewReports');
+      await rateLimit(db,user.uid);
+      if (action === 'health') return res.json(await health());
+      const now = timestamp();
+
+      if (action === 'dashboard') {
+        const queries = [
+          db.collection('users'), db.collection('rooms').where('status','==','open'),
+          db.collection('reports'), db.collectionGroup('targets')
+        ];
+        const [profiles, openRooms, messages, members] = await Promise.all(
+          queries.map(query => query.count().get().then(result => result.data().count)));
+        return res.json({profiles, openRooms, reports:messages + members});
+      }
+
+      if (action === 'list') {
+        // Both streams are bounded independently. Existing reports need no backfill.
+        const query = req.body.kind === 'member' ? db.collectionGroup('targets') : db.collection('reports');
+        const ordered = query.orderBy('createdAt','desc').orderBy('__name__','desc').limit(21);
+        let page = ordered;
+        if (req.body.after !== undefined && req.body.after !== '') {
+          const cursor = reportReference(req.body.after);
+          if (cursor.kind !== (req.body.kind === 'member' ? 'member' : 'message'))
+            throw new AdminError(400,'Geçersiz sayfa.');
+          const snapshot = await db.doc(cursor.path).get();
+          if (!snapshot.exists) throw new AdminError(404,'Sayfa kaydı bulunamadı.');
+          page = ordered.startAfter(snapshot);
+        }
+        const source = await page.get();
+        const docs = source.docs.slice(0,20);
+        const reviews = docs.length ? await db.getAll(...docs.map(doc =>
+          db.collection('adminReportReviews').doc(reportReference(doc.ref.path).key))) : [];
+        return res.json({
+          reports:docs.map((doc,i) => reportSummary(doc,reviews[i])),
+          after:source.size > 20 ? docs.at(-1).ref.path : null
+        });
+      }
+
+      const target = reportReference(req.body.report);
+      const source = db.doc(target.path);
+      const review = db.collection('adminReportReviews').doc(target.key);
+      const audit = db.collection('adminAudit').doc();
+      if (action === 'resolve') {
+        const result = decision(req.body);
+        await db.runTransaction(async tx => {
+          const [report, existing] = await tx.getAll(source,review);
+          if (!report.exists) throw new AdminError(404,'Şikâyet bulunamadı.');
+          if (existing.exists) throw new AdminError(409,'Bu şikâyet zaten sonuçlandırılmış.');
+          tx.create(review,{...result, actorUid:user.uid, report:target.path, at:now});
+          tx.create(audit,{actorUid:user.uid, action:'report.resolve', report:target.path, at:now, status:result.status});
+        });
+        return res.json({status:result.status});
+      }
+
+      const [report, reviewed] = await db.getAll(source,review);
+      if (!report.exists) throw new AdminError(404,'Şikâyet bulunamadı.');
+      let text = null;
+      if (target.kind === 'message') {
+        const data = report.data();
+        if (roomId.test(data.roomId) && roomId.test(data.messageId)) {
+          const message = await db.doc(`rooms/${data.roomId}/messages/${data.messageId}`).get();
+          const value = message.get('text');
+          text = typeof value === 'string' ? value.slice(0,240) : null;
+        }
+      }
+      await audit.create({actorUid:user.uid, action:'report.read', report:target.path, at:now});
+      return res.json({...reportSummary(report,reviewed), text, note:reviewed.get('note') || null});
+    } catch (error) {
+      if (!(error instanceof AdminError)) console.error('Admin operation failed',error?.code || error?.name);
+      return res.status(error instanceof AdminError ? error.status : 503)
+        .json({error:error instanceof AdminError ? error.message : 'Yönetim servisine ulaşılamadı.'});
+    }
+  };
+}
+
+async function rateLimit(db,uid) {
+  const now = Date.now();
+  const minute = Math.floor(now / 60000);
+  const ref = db.collection('adminRateLimits').doc(digest(uid));
+  await db.runTransaction(async tx => {
+    const snapshot = await tx.get(ref);
+    const count = snapshot.get('minute') === minute ? snapshot.get('count') : 0;
+    if (count >= 60) throw new AdminError(429,'Çok fazla istek. Bir dakika sonra tekrar dene.');
+    tx.set(ref,{minute,count:count+1});
+  });
+}
+
+function reportSummary(doc,review) {
+  const reference = reportReference(doc.ref.path);
+  const data = doc.data();
+  const ids = reference.path.split('/');
+  return {
+    report:reference.path, kind:reference.kind,
+    room:reference.kind === 'member' ? ids[1] : data.roomId,
+    target:reference.kind === 'member' ? ids[5] : data.messageId,
+    createdAt:data.createdAt?.toMillis?.() ?? null,
+    status:review?.get('status') || 'pending'
+  };
+}
+
+module.exports = {createAdminHandler};

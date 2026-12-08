@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VOXLİVE</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:#f9f6ff;background:radial-gradient(ellipse at 20% -8%,#4b275d,#151128 59%);min-height:100vh}
+main{max-width:650px;margin:auto;padding:24px 17px calc(108px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:27px}
+.brand{font-size:22px;letter-spacing:1px;font-weight:850}
+.brand span{color:#c08cff}
+.mode{font-size:11px;border:1px solid #7a5c8a;color:#dac2eb;border-radius:50px;padding:7px 9px}
+.view{display:none;animation:fade .16s ease-out}
+.view.active{display:block}
+@keyframes fade{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+h1{font-size:30px;margin:9px 0 8px;line-height:1.18}
+h2{font-size:19px;margin:25px 0 11px}
+p{line-height:1.5}
+.sub{color:#c7badb;font-size:14px;margin-top:4px}
+.chip{font-size:12px;color:#efcfff;background:#40305d;display:inline-block;padding:7px 10px;border-radius:99px;margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel,.room{background:linear-gradient(135deg,#352546,#27223e);border:1px solid #6b5089;border-radius:20px;padding:17px;box-shadow:0 6px 25px #0002}
+.room{min-height:151px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:inherit;width:100%;font:inherit;cursor:pointer}
+.room .emoji{font-size:27px}
+.room b{display:block;font-size:15px}
+.room small{color:#cfbfde;display:block;font-size:12px;margin-top:4px}
+.note{background:#1f1c35;border:1px solid #50416c;border-radius:16px;padding:15px;color:#e0d0ef;font-size:13px;line-height:1.55;margin-top:18px}
+.note b{color:#f8f1ff}
+.primary,.outline{border:0;background:#bf85ff;color:#1a1029;border-radius:13px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer}
+.outline{border:1px solid #775b9b;background:#2d2545;color:#efdefe}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.space{display:flex;align-items:center;justify-content:space-between;gap:10px}
+input{background:#1d1a34;border:1px solid #715b8d;color:white;padding:13px;border-radius:12px;font:inherit;width:100%;min-width:0}
+label{font-weight:650;font-size:13px;display:block;margin:0 0 7px;color:#ddcfed}
+.field{margin:15px 0}
+a{color:#d8aeff}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#171329f5;display:flex;justify-content:space-around;gap:2px;border-top:1px solid #504368;padding:12px 6px calc(13px + env(safe-area-inset-bottom));z-index:4}
+.nav button{background:transparent;border:0;color:#a99abc;flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;gap:4px;font-size:11px;padding:3px 0}
+.nav button.active{color:#d7a8ff;font-weight:800}
+.nav .ico{font-size:22px}
+.seats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.seat{background:#302444;border:1px solid #6a4d8b;color:white;border-radius:14px;min-height:84px;padding:9px 2px;font-size:12px}
+.seat .circle{display:grid;place-items:center;margin:0 auto 6px;width:33px;height:33px;background:#573c75;border-radius:50%;font-size:20px}
+.seat.mine{border-color:#c58aff;background:#503568}
+.seat small{display:block;color:#cdbddd;margin-top:2px}
+.bubble{background:#322747;border-radius:15px;padding:12px;margin:9px 0;max-width:90%;overflow-wrap:anywhere}
+.bubble.mine{margin-left:auto;background:#5c387b}
+.bubble small{font-size:11px;display:block;color:#dac8e8;margin-top:5px}
+.messagefeed{min-height:160px;max-height:300px;overflow-y:auto;padding:9px;background:#1f1a32;border-radius:15px;border:1px solid #4d3b65}
+.formline{display:flex;gap:8px;margin-top:12px}
+.formline input{flex:1}
+.formline button{white-space:nowrap}
+.empty{color:#bcb0cf;text-align:center;padding:32px 8px;font-size:14px}
+.toast{display:none;position:fixed;bottom:86px;left:18px;right:18px;z-index:9;padding:13px 15px;border-radius:12px;background:#44305e;border:1px solid #b07fda;text-align:center;box-shadow:0 7px 30px #0008}
+.back{background:transparent;border:0;color:#ddbeff;font:inherit;font-weight:700;padding:7px 0;cursor:pointer}
+.mini{font-size:12px;color:#d6c3e7}
+.demo-stat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid #574170;border-radius:13px;margin:9px 0;background:#2c2240}
+.giftgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gift{border:1px solid #715a8c;background:#3b2850;color:white;border-radius:13px;padding:12px 5px;text-align:center;font:inherit;font-size:13px}
+.gift strong{display:block;font-size:21px;padding-bottom:6px}
+.muted{color:#c5b5d2;font-size:12px}
+#social-friends button{min-width:78px}
+.alert{border-left:3px solid #b781ff;padding:9px 12px;background:#2d2241;border-radius:8px;margin:9px 0;font-size:13px}
+.fieldset{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fieldset input{width:auto;transform:scale(1.3);accent-color:#bf85ff}
+
+/* VOXLIVE v0.5 Istanbul gold theme: inspired by owner's chosen visual */
+:root{color-scheme:light;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{color:#2f292a;background:linear-gradient(180deg,#fffdfa,#f7f3ed 54%,#fffbf6);min-height:100vh}
+main{max-width:680px;padding:0 14px calc(108px + env(safe-area-inset-bottom))}
+.top{height:63px;margin:0 -14px 0;display:flex;align-items:center;justify-content:center;position:relative;padding:0 14px;background:linear-gradient(180deg,#fff,#fffbf4);border-bottom:1px solid #ecdcc6}
+.brand{font-size:25px;font-weight:950;letter-spacing:1.2px;color:#956014;text-shadow:0 1px 0 #ffeac5}
+.brand span{color:#c68b1c}
+.brand::before{content:"🎙️";font-size:20px;margin-right:5px}
+.mode{position:absolute;right:12px;top:7px;font-size:9px;padding:3px 6px;border-color:#dfb878;color:#8f651d;background:#fff5df;max-width:100px}
+.view{animation:fade .17s ease-out}
+h1{color:#5b351b}h2{color:#5c361d}
+.sub{color:#806953}
+.chip{background:#f8eddb;color:#996117;border:1px solid #e8c889}
+.panel{background:linear-gradient(140deg,#fffefa,#fff3e1);border:1px solid #eac88f;border-radius:17px;box-shadow:0 3px 16px #99602218}
+.note{background:#fff8e8;border:1px solid #e5c489;color:#7b5536}
+.note b{color:#72431f}
+.primary{background:linear-gradient(180deg,#ffe6a1,#e9a938);color:#55310c;border:1px solid #c48524;box-shadow:0 3px 8px #d29b4933}
+.outline{background:#fff8e7;border:1px solid #dfb76b;color:#81541c}
+input{background:#fffdfa;color:#3e312b;border-color:#e1c79b}
+label{color:#6e4827}
+a{color:#ac602e}
+.nav{background:linear-gradient(180deg,#e95f24,#ae201d 70%,#9b191b);border-top:3px solid #ffd177;box-shadow:0 -4px 20px #ba581956;gap:0;padding:10px 5px calc(15px + env(safe-area-inset-bottom))}
+.nav button{color:#ffe2cb;text-shadow:0 1px 2px #6f1b20;gap:3px;font-size:11px}
+.nav button.active{color:#fff2a7;text-shadow:0 0 9px #fff1b1;font-weight:800}
+.nav .ico{font-size:23px}
+.seat{background:linear-gradient(145deg,#fff9e8,#f3dfbd);color:#684620;border:1px solid #d4a45b}
+.seat.mine{background:#ffe09a;border:2px solid #c98d27}
+.seat .circle{background:linear-gradient(150deg,#ffe3ab,#f2b851);color:#704614}
+.seat small{color:#86643f}
+.bubble{background:#fff4dc;color:#634221;border:1px solid #ebd2ab}
+.bubble.mine{background:#ffe2aa}
+.bubble small{color:#9a784e}
+.messagefeed{background:#fffaf2;border-color:#e7cd9d}
+.empty{color:#977a59}
+.toast{background:#fff1cf;color:#5b311d;border-color:#d7a15c}
+.back{color:#9a5e1b}
+.mini{color:#846f5a}
+.demo-stat{background:#fff5de;border-color:#dfbb7a}
+.gift{background:linear-gradient(145deg,#fff4d7,#f5d79e);color:#673f1d;border-color:#d4a054}
+.muted{color:#a48d72}
+.alert{border-left-color:#cf8629;background:#fff7e6;color:#71461f}
+.fieldset input{accent-color:#d07b24}
+#view-home .hero-title{font-size:28px;letter-spacing:-.7px;color:#673d17;margin:11px 0 8px}
+#view-home .gold-note{margin-top:14px}
+#view-home .chip{font-weight:650}
+.lobby-top{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 -14px;padding:10px 14px 8px;background:#fffefc}
+.lobby-tabs{display:flex;gap:25px;align-items:center}
+.lobby-tab{border:0;background:none;color:#77706c;padding:5px 0 9px;font-size:19px;font-weight:650}
+.lobby-tab.active{color:#272422;position:relative;font-weight:800}
+.lobby-tab.active:after{content:"";position:absolute;bottom:2px;left:22%;right:22%;height:5px;border-radius:10px;background:#12ceb4;transform:rotate(-8deg)}
+.lobby-search{border:0;background:transparent;font-size:25px;color:#4d443d;padding:5px}
+.skyline{height:132px;margin:0 -14px 0;overflow:hidden;background:linear-gradient(#8a5fbb 0%,#ffc898 48%,#384e83 50%,#233967 76%,#f3ae66 77%,#26476f 85%,#22425a 100%);position:relative}
+.skyline svg{width:100%;height:100%}
+.category-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 2px}
+.category-tile{border:3px double #d09b2c;outline:1px solid #fff3cb;min-height:103px;border-radius:16px 16px 9px 9px;box-shadow:0 3px 6px #b38d592f;color:#643e18;font-weight:850;padding:9px 2px 6px;font-size:13px;text-shadow:0 1px #fff8d2}
+.category-tile .tile-icon{display:block;font-size:29px;margin-bottom:3px}
+.category-tile.gold{background:linear-gradient(145deg,#fff4b4,#e8aa3a)}
+.category-tile.lilac{background:linear-gradient(145deg,#e2d7f6,#8e72bc)}
+.category-tile.blue{background:linear-gradient(145deg,#90f0de,#219bd5)}
+.category-tile.active{box-shadow:0 0 0 3px #f4cb76,0 3px 8px #b88357b0}
+.promo{padding:17px 16px;margin:9px 1px 16px;border:3px solid #d4aa54;border-radius:18px;background:radial-gradient(circle at 17% 30%,#ffc657 0,#b86230 18%,transparent 55%),linear-gradient(100deg,#301743,#543060 49%,#191844);color:#fff1b5;display:flex;align-items:center;min-height:128px;box-shadow:inset 0 0 0 2px #ffedab,0 5px 13px #622e444f;text-align:left;width:calc(100% - 2px)}
+.promo .promo-icon{font-size:55px;margin-right:15px;filter:drop-shadow(0 2px 2px #0008)}
+.promo b{font-size:26px;display:block;line-height:1.2;color:#ffe0a1;letter-spacing:1px}
+.promo small{display:block;color:#f8e1cb;font-size:12px;margin-top:7px}
+.regions{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.regions button{border:0;border-radius:30px;background:#f0efee;color:#6c6257;padding:10px 13px;white-space:nowrap;min-width:max-content;font-size:13px}
+.regions button.active{background:linear-gradient(130deg,#0cdda7,#06baa8);color:white;font-weight:750}
+.regions button .flag{font-size:18px;margin-right:5px}
+.lobby-title{margin:12px 2px;font-size:18px;color:#64390e}
+#featured{display:flex;flex-direction:column;gap:13px;margin:12px 2px 21px}
+#featured .room{border-radius:14px;min-height:128px;padding:10px;display:grid;grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:11px;text-align:left;position:relative;overflow:visible}
+#featured .room:nth-child(3n+1){background:linear-gradient(120deg,#ffefc5 0%,#fffdf3 68%,#ffedc3 100%);border:3px ridge #d2a44a}
+#featured .room:nth-child(3n+2){background:linear-gradient(120deg,#e7f3ff 0%,#fff 68%,#d8f0ff 100%);border:3px ridge #aebfce}
+#featured .room:nth-child(3n){background:linear-gradient(120deg,#ffdfc6 0%,#fffaf2 68%,#ffe8d5 100%);border:3px ridge #ce936c}
+#featured .room::before{content:none;position:absolute;top:-12px;left:-10px;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:850;background:linear-gradient(#ffe89b,#be761b);color:#6c3614;border:2px solid #fff4ce;box-shadow:0 2px 6px #90531c66}
+#featured .room:nth-child(3n+2)::before{background:linear-gradient(#edfaff,#84b4d5);color:#28516a}
+#featured .room:nth-child(3n)::before{background:linear-gradient(#ffe3c7,#d28b67);color:#733c28}
+#featured .room .emoji{height:95px;width:91px;display:grid;place-items:center;font-size:47px;border-radius:11px;background:radial-gradient(circle at 30% 20%,#f9deae,#61334c 75%);text-shadow:0 3px 7px #0006}
+#featured .room:nth-child(3n+2) .emoji{background:linear-gradient(135deg,#c8e8fd,#5c82b2)}
+#featured .room:nth-child(3n) .emoji{background:linear-gradient(135deg,#ffd2a0,#ac6350)}
+#featured .room b{font-size:16px;color:#493020}
+#featured .room small{color:#846b53}
+#featured .room .fake-tag{display:inline-block;background:#eee8f8;color:#594090;border-radius:25px;padding:4px 8px;font-size:11px;margin-top:8px}
+#allrooms{grid-template-columns:1fr}
+#allrooms .room{background:linear-gradient(130deg,#fffefa,#fff1d8);border-color:#dbb775;color:#4c3219}
+#allrooms .room b{color:#53310f}
+#allrooms .room small{color:#8b673e}
+#allrooms .room .emoji{font-size:34px}
+#view-home .note{font-size:12px}
+
+.star-banner{background:linear-gradient(135deg,#6a2a44,#bd6339 53%,#f3c678);color:#fff8eb;border:3px solid #dfad5d;border-radius:18px;padding:18px 16px;box-shadow:0 6px 19px #975e3333;margin:12px 0}
+.star-banner h2{margin:7px 0 9px;color:#ffedb1;font-size:24px}
+.star-banner .mini{color:#fff1d9}
+.event-status{font-size:12px;border:1px solid #b98043;color:#8b4c22;background:#fff0d3;padding:8px 11px;border-radius:20px}
+.event-card{background:linear-gradient(150deg,#fffefc,#fff0d6);border:1px solid #e1ba7c;border-radius:17px;padding:15px;margin-bottom:14px}
+.event-card b{color:#6e401f}.event-card .mini{line-height:1.5}
+#star-category{background:#fffdfa;border:1px solid #dab47c;border-radius:10px;color:#51351f;width:100%;padding:12px;font-size:15px}
+.star-rules{font-size:12px;color:#815c37;line-height:1.5;margin:14px 0 5px}
+#star-preview{border:2px solid #cf973d;background:linear-gradient(140deg,#fff9dc,#eec17b);color:#805014;min-height:53px;padding:13px;border-radius:14px;font-weight:800;text-align:center}
+#star-request.made{background:#f5cf9f;border-color:#ba822e}
+
+.banner-canvas{display:block;width:100%;height:auto;aspect-ratio:3 / 1;border-radius:15px;border:2px solid #deb270;background:#332047;box-shadow:0 3px 14px #915c3033}
+.banner-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.banner-actions button{flex:1;min-width:132px}
+.banner-panel{margin:15px 0;padding:16px;background:#fff6e5;border:1px solid #d8ab62;border-radius:17px}
+.banner-field{margin:12px 0}
+.banner-field label{display:block;margin-bottom:7px}
+.banner-field select{width:100%;padding:13px;border:1px solid #d3ad74;background:#fffdfa;color:#5b3b20;border-radius:12px;font:inherit}
+.banner-help{color:#835b32;font-size:12px;line-height:1.5;margin:8px 0}
+#banner-live-info{font-weight:700;color:#965c16}
+#view-admin .room{min-height:0}
+#banner-preview-caption{font-size:12px;color:#7d5634;margin:9px 0 0}
+body:not(.auth-verified) .nav{display:none}
+body:not(.auth-verified) main{padding-bottom:24px}
+#view-login{max-width:480px;margin:42px auto 0}
+#view-login .auth-welcome{text-align:center;padding:15px 6px 23px}
+#view-login .auth-emblem{font-size:48px;line-height:1.3}
+#view-login .auth-welcome h1{font-size:29px}
+#google-signin{min-height:56px;font-size:18px}
+.live-room-card{display:block;text-align:left;width:100%;min-height:68px;padding:13px 15px;margin:9px 0;border:1px solid #d1a454;border-radius:14px;background:#fff8e8;color:#5c361b;font:inherit;cursor:pointer}
+.live-room-card b{display:block;font-size:16px}
+.live-room-card small{display:block;color:#865c35;font-size:12px;margin-top:5px}
+#live-rooms{display:block}
+#live-message-feed{min-height:210px}
+#live-message-feed .bubble{max-width:96%}
+#live-message-feed .bubble:not(.mine){background:#f7efe2}
+#live-message-feed .report-message{display:block;margin-top:8px;min-height:36px;background:#fff;color:#8f4a35;border:1px solid #c3a075;border-radius:10px;font:inherit;font-size:12px;padding:6px 10px}
+#live-room-form select{padding:12px;width:100%;border:1px solid #d7b47a;border-radius:12px;background:#fffdf7;color:#59371b;font:inherit}
+#live-room-form .primary{min-height:48px;width:100%}
+
+/* Ben: secure account card, editable fields and honest demo indicators */
+#view-profile{padding-top:12px}
+#view-profile .profile-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:15px}
+#view-profile .profile-toolbar h1{margin:0;color:#533121;font-size:29px}
+#view-profile .profile-toolbar-settings{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;border:1px solid #d5b47f;background:#fff6e6;color:#815015;font-size:24px;cursor:pointer}
+#view-profile .profile-hero{overflow:hidden;border-radius:23px;background:linear-gradient(150deg,#fffdf7 0%,#fff7e6 54%,#f4e1b8 100%);color:#39281b;box-shadow:0 12px 30px #8c622223;border:1px solid #dcc38d;padding:0 17px 17px}
+#view-profile .profile-cover{height:103px;margin:0 -17px 0;padding:19px 19px;background:radial-gradient(circle at 86% -10%,#f9c766ab,transparent 43%),linear-gradient(100deg,#f5e0ad,#e9c77f 65%,#faedce);display:flex;flex-direction:column;justify-content:center;gap:5px}
+#view-profile .profile-cover-wordmark{font-weight:900;letter-spacing:1.8px;color:#513615;font-size:20px}
+#view-profile .profile-cover-subtitle{font-size:12px;color:#654615;letter-spacing:.5px}
+#view-profile .profile-person{display:flex;align-items:center;gap:14px;margin-top:-23px;position:relative;min-width:0}
+#view-profile .profile-avatar{border:4px solid #fff0c9;width:83px;height:83px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:#f8e8bf;flex-shrink:0;box-shadow:0 3px 13px #8c622228}
+#view-profile .profile-person-text{min-width:0;padding-top:23px}
+#view-profile .profile-person-text h2{margin:0 0 5px;color:#39281b;font-size:22px;overflow-wrap:anywhere}
+#view-profile .profile-verification{display:inline-block;font-size:11px;color:#654615;background:#ffffff21;border:1px solid #dcc38d;border-radius:50px;padding:5px 9px}
+#view-profile .profile-region{margin:7px 0 0;font-size:13px;color:#6d5032}
+#view-profile .profile-bio{font-size:13px;color:#39281b;margin:15px 0}
+#view-profile .profile-id-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1px solid #dcc38d;background:#f9eed9;border-radius:14px;padding:11px 12px}
+#view-profile .profile-id-label{display:block;font-size:13px;font-weight:800;color:#654615}
+#view-profile .profile-id-row small{display:block;font-size:10px;margin-top:3px;color:#6d5032}
+#view-profile #profile-id-preview{display:block;text-align:right;font-size:11px;color:#513615;overflow-wrap:anywhere;word-break:break-word;max-width:56%;line-height:1.5}
+#view-profile .profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#view-profile .profile-stats>div{background:#ffffff16;border:1px solid #dcc38d;border-radius:13px;padding:12px 6px;text-align:center;min-width:0}
+#view-profile .profile-stats small{display:block;font-size:11px;color:#6d5032;margin-bottom:7px}
+#view-profile .profile-stats em{font-size:9px;font-style:normal;color:#654615}
+#view-profile .profile-stats b{display:block;font-size:12px;color:#39281b;line-height:1.35;overflow-wrap:anywhere}
+#view-profile .profile-disclaimer{font-size:11px;line-height:1.4;color:#6d5032;margin:12px 2px}
+#view-profile .profile-edit-cta{width:100%;min-height:46px;border:1px solid #ffe3a4;border-radius:13px;background:linear-gradient(110deg,#ffefc0,#e5b766);color:#57350b;font-weight:850;font-size:14px}
+#view-profile .profile-editor{border:1px solid #e1be89;border-radius:16px;background:#fffbf1;margin-top:17px;overflow:hidden}
+#view-profile .profile-editor summary{cursor:pointer;padding:17px 16px;color:#71451f;font-weight:800;min-height:52px}
+#view-profile .profile-editor-body{padding:0 16px 18px}
+#view-profile .profile-editor textarea,#view-profile .profile-editor select{width:100%;background:#fffdfa;color:#4b3129;border:1px solid #d8b990;border-radius:12px;padding:11px;font:inherit}
+#view-profile .profile-wallet h2 small{color:#93775d;font-size:12px;font-weight:600}
+@media(max-width:360px){#view-profile .profile-person-text h2{font-size:19px}#view-profile .profile-avatar{height:72px;width:72px;font-size:34px}#view-profile .profile-stats{gap:5px}}
+#view-room .demo-gift-bottom{margin-top:18px;padding:14px;border:1px solid #dcba88;border-radius:17px;background:#fff7e9}
+#view-room .demo-gift-bottom h2{margin:0 0 10px}
+#dev-voice-open{min-height:44px;padding:6px 12px;font-size:12px}
+#dev-voice-open[hidden]{display:none}
+.night-preview .emoji,#featured .night-preview .emoji{background:radial-gradient(circle at 62% 34%,#735b49,#28222e 72%);color:#f9e4a0}
+</style>
+<link rel="stylesheet" href="room-stage.css">
+<link rel="stylesheet" href="app-style.css">
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">VOX<span>LİVE</span></div><button type="button" id="dev-voice-open" class="outline" hidden>SES DENEME</button><span class="mode">DEMO</span></header>
+<section class="view" id="view-home">
+ <h1 class="discover-title">Keşfet</h1>
+ <div class="category-row" aria-label="Oda konuları">
+  <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
+  <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
+  <button type="button" class="category-tile" data-category="music" aria-pressed="false">Müzik</button>
+  <button type="button" class="category-tile" id="top-game" data-category="game" aria-pressed="false">Oyun</button>
+ </div>
+ <p class="mini" id="live-status" role="status">Odalar yükleniyor…</p>
+ <div id="live-featured"></div>
+ <section class="panel" aria-labelledby="directory-title">
+  <h2 id="directory-title">Üyeler</h2>
+  <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
+   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
+   <button type="submit" class="outline">Ara</button>
+  </form>
+  <div id="directory-results" aria-live="polite"></div>
+ </section>
+ <section class="panel" aria-labelledby="moments-title">
+  <h2 id="moments-title">Anlar</h2>
+  <form id="moment-form">
+   <label for="moment-text">Bir an paylaş</label>
+   <textarea id="moment-text" maxlength="280" required></textarea>
+   <button type="submit" class="primary" id="moment-submit">Paylaş</button>
+  </form>
+  <div id="moment-results" aria-live="polite"></div>
+ </section>
+ <details class="discover-more">
+ <summary>Bölge ve örnek odalar</summary>
+ <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
+  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
+  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
+  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
+  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
+  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
+  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
+  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
+  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
+ </div>
+ <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
+ <h2 class="lobby-title">👑 Öne çıkan demo odalar <span style="font-size:11px;color:#9a7b5a;font-weight:500">· Çevrimdışı demo</span></h2>
+ <div id="featured"></div>
+ <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
+ <div class="panel"><div class="space"><b>🎁 Günlük demo ödülü</b><span id="home-coin-count" class="chip">500 demo coin</span></div><p class="mini">Günde bir kez 25 deneme coini ve 5 XP al.</p><button type="button" class="outline" id="daily-claim">Günlük ödülü al</button></div>
+ </details>
+</section>
+<section class="view" id="view-rooms">
+  <h1>Odalar</h1>
+  <p class="sub">Oda oluştur ve sohbet et.</p>
+  <h2>Canlı yazışma odaları</h2>
+  <div id="live-rooms" aria-live="polite"></div>
+  <h2>Oda oluştur</h2>
+  <p id="room-create-status" class="mini" role="status"></p>
+  <form id="live-room-form" class="panel">
+    <div class="field"><label for="room-media-mode">Oda türü</label><select id="room-media-mode">
+      <option value="voice">Sesli oda</option><option value="call">Birebir görüntülü görüşme</option>
+      <option value="broadcast">Canlı görüntülü yayın</option>
+    </select></div>
+    <div class="field"><label for="live-room-name">Oda adı</label><input id="live-room-name" maxlength="35" placeholder="Örn. Akşam sohbeti" required></div>
+    <div class="field"><label for="live-room-category">Oda kategorisi</label><select id="live-room-category">
+      <option value="chat">Sohbet</option><option value="music">Müzik</option><option value="game">Oyun</option>
+    </select></div>
+    <div class="field"><label for="live-room-capacity">Oda kapasitesi</label><select id="live-room-capacity">
+      <option value="4">4 kişi</option><option value="8" selected>8 kişi</option>
+      <option value="12">12 kişi</option><option value="16">16 kişi</option>
+    </select></div>
+    <div class="field"><label for="locked-room">Oda şifresi (isteğe bağlı)</label>
+      <input id="locked-room" type="password" minlength="8" maxlength="64" autocomplete="new-password">
+    </div>
+    <p class="mini">Ülke seçimi ana sayfadaki bölge filtresinden alınır. Bu odadaki mesajlar diğer Google kullanıcılarına görünür.</p>
+    <button type="submit" class="primary">Oda oluştur</button>
+  </form>
+  <form id="room-code-form" class="panel">
+    <label for="join-room-code">Oda koduyla katıl</label>
+    <input id="join-room-code" minlength="20" maxlength="20" pattern="[A-Za-z0-9]{20}" required>
+    <label for="join-room-secret">Oda şifresi (varsa)</label>
+    <input type="password" id="join-room-secret" maxlength="64" autocomplete="off">
+    <button type="submit" class="outline">Odayı aç</button>
+  </form>
+  <h2>Çevrimdışı demo odaları</h2>
+  <div class="field" style="margin-top:13px"><label for="room-search">Demo oda ara</label><input id="room-search" maxlength="35" placeholder="Demo oda adı"></div>
+  <div id="allrooms" class="grid"></div>
+  <h2>Yeni demo oda oluştur</h2>
+  <form id="create-room" class="formline"><input id="room-name" maxlength="35" placeholder="Oda adı" required aria-label="Demo oda adı"><button class="primary" type="submit">Demo oluştur</button></form>
+</section>
+<section class="view" id="view-room">
+  <button class="back" id="leave-room">‹ Odalara dön</button>
+  <h1 id="room-title"></h1><p class="sub">8 mikrofon koltuğu · Çevrimdışı oda önizlemesi</p>
+  <div class="seats" id="seat-grid"></div>
+  <div class="row"><button class="outline" id="toggle-mic">🎙️ Koltuğa otur</button><button class="outline" type="button" id="star-request">✋ Konuşma iste</button><span class="mini" id="mic-state">Gerçek mikrofon ve ses aktarımı kapalıdır.</span></div>
+  <h2>Oda yazışması (yalnızca bu cihaz)</h2>
+  <div class="messagefeed" id="room-feed" aria-live="polite"></div>
+  <form class="formline" id="room-chat-form"><input id="room-chat-input" maxlength="240" placeholder="Deneme mesajı yaz" required aria-label="Oda mesajı"><button class="primary" type="submit">Gönder</button></form>
+  <div class="demo-gift-bottom" aria-label="Demo oda hediyeleri">
+    <h2>🎁 Hediyeler · Demo</h2>
+    <div class="space"><span class="mini">Gerçek kullanıcıya hediye gönderilmez.</span><span class="chip" id="room-balance">500 demo coin</span></div>
+    <div class="giftgrid" id="gift-grid" style="margin-top:11px"></div>
+    <p id="gift-info" class="mini">Yalnızca bu cihazın deneme bakiyesi kullanılır.</p>
+  </div>
+</section>
+<section class="view" id="view-live-room">
+  <div class="stage-shell">
+    <header class="stage-header">
+      <button type="button" id="stage-members" class="stage-icon-btn" aria-label="Ses katılımcıları">Üyeler</button>
+      <div class="stage-heading">
+        <span class="stage-eyebrow"><span class="stage-dot" aria-hidden="true"></span> Oda kodu <span id="live-room-code"></span></span>
+        <h1 id="live-room-title">Sesli sohbet odası</h1>
+      </div>
+      <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
+      <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
+      <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş">↗</button>
+    </header>
+
+    <div class="stage-inner">
+      <p class="stage-role"><span id="stage-owner-name"></span> <span id="stage-role" aria-live="polite">Sese bağlı değilsin</span></p>
+
+      <div class="stage-seats-heading">
+        <h2>Konuşmacılar</h2>
+        <div id="voice-seat-summary" class="stage-seat-count">0 / 8</div>
+      </div>
+      <div id="voice-seats" class="stage-seat-grid" aria-label="Konuşma koltukları"></div>
+
+      <section class="stage-listeners" aria-labelledby="stage-listener-title">
+        <h2 id="stage-listener-title">Dinleyiciler</h2>
+        <ul id="voice-listeners"></ul>
+      </section>
+
+      <div class="stage-chat-head">
+        <span>💬 <strong>Oda sohbeti</strong></span>
+        <span class="stage-chat-badge">Herkese açık yazışma</span>
+      </div>
+      <p class="stage-chat-status" id="live-room-status" role="status">Mesajlar yükleniyor…</p>
+      <div class="messagefeed stage-feed" id="live-message-feed" aria-live="polite"></div>
+
+      <form id="live-chat-form" class="stage-chat-form">
+        <label for="live-chat-input" class="stage-sr">Oda mesajı</label>
+        <input id="live-chat-input" maxlength="240" required placeholder="Bir şeyler yaz..." autocomplete="off">
+        <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder">➤</button>
+      </form>
+      <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediye önizlemesini aç">Hediye önizlemesi</button>
+    </div>
+    <footer class="stage-dock" aria-label="Oda kontrolleri">
+      <p id="voice-status" role="status">Sese bağlı değilsin</p>
+      <div class="stage-action-row">
+        <button id="voice-join" type="button" class="stage-join-btn">Odaya katıl</button>
+        <button id="stage-mic-request" type="button" class="stage-bottom-request">El kaldır</button>
+        <button id="voice-toggle-mic" type="button" class="stage-mic-btn" disabled>Mikrofonu aç</button>
+        <button id="leave-live-room" type="button" class="stage-leave-btn">Odadan çık</button>
+      </div>
+      <div class="stage-action-row">
+        <button id="voice-camera" type="button" hidden>Kamerayı aç</button>
+        <button id="voice-background" type="button" hidden>Arka plan sesini aç</button>
+      </div>
+      <button id="voice-leave" type="button" class="stage-disconnect" disabled>Yalnızca sesten ayrıl</button>
+    </footer>
+    <div id="stage-overlay" class="stage-overlay" hidden>
+      <div class="stage-dialog" role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title">
+        <div class="stage-dialog-top"><h2 id="stage-dialog-title">Oda bilgileri</h2>
+          <button id="stage-overlay-close" type="button" class="stage-icon-btn" aria-label="Pencereyi kapat">×</button>
+        </div>
+        <div id="stage-overlay-content"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="view" id="view-messages">
+ <section class="panel" aria-labelledby="direct-title">
+  <h2 id="direct-title">Özel mesajlar</h2>
+  <div id="direct-threads"></div>
+  <div id="direct-conversation" hidden>
+   <h3 id="direct-peer"></h3>
+   <div id="direct-feed" class="messagefeed" aria-live="polite"></div>
+   <form id="direct-form">
+    <label for="direct-text">Mesaj</label><input id="direct-text" maxlength="500" required>
+    <button type="submit" class="primary">Gönder</button>
+   </form>
+   <button type="button" id="direct-block" class="outline">Mesajları engelle</button>
+   <button type="button" id="direct-unblock" class="outline">Engeli kaldır</button>
+  </div>
+ </section>
+  <h1>Mesajlar</h1><p class="sub">Özel mesaj ekranı önizlemesi. Buradan gönderilenler başka kişiye ulaşmaz.</p>
+  <div class="panel"><div class="space"><b>📝 Kendi notlarım</b><span class="chip">Yalnızca cihazda</span></div>
+    <p class="sub">Mesaj kutusu tasarımını test etmek için kendine not yazabilirsin.</p>
+    <div class="messagefeed" id="note-feed" aria-live="polite"></div>
+    <form class="formline" id="notes-form"><input id="notes-input" maxlength="240" placeholder="Bir not yaz" required aria-label="Özel demo notu"><button class="primary" type="submit">Ekle</button></form>
+  </div>
+</section>
+<section class="view" id="view-broadcast">
+ <h1>Canlı Yayın</h1>
+ <button id="create-broadcast" type="button" class="primary">Yayın oluştur</button>
+ <div id="broadcast-rooms" aria-live="polite"></div>
+</section>
+<section class="view" id="view-social">
+  <h1>Sosyal</h1>
+  <p class="sub">Arkadaşlar, etkinlikler ve bildirimlerin çevrimdışı önizlemesi.</p>
+  <div class="star-banner">
+    <div class="space"><b>👑 HAFTANIN SES YILDIZI</b><span class="chip">ETKİNLİK DEMOSU</span></div>
+    <h2>Sesinle sahneye çık!</h2>
+    <p class="mini">Şarkı, şiir veya sohbet sunumunu seç. Katılım önizlemesi ücretsizdir. Şans oyunu, para veya coin ödülü yoktur.</p>
+    <div class="event-status" id="star-status" role="status">Demo başvuru henüz yapılmadı.</div>
+  </div>
+  <div class="event-card">
+    <h2 style="margin-top:0">Katılım önizlemesi</h2>
+    <p class="sub">Etkinlik tarihi organizatör tarafından daha sonra açıklanacak.</p>
+    <label for="star-category">Katılmak istediğin bölüm</label>
+    <select id="star-category">
+      <option value="sing">🎶 Şarkı</option>
+      <option value="poem">📜 Şiir</option>
+      <option value="host">🎙️ Sohbet sunumu</option>
+    </select>
+    <p class="star-rules">Katılım yalnızca bu cihazda kaydedilir; gerçek yarışmaya kayıt değildir. Kazanan ve rozet, ileride yetkili moderatörler tarafından seçilecek. Şimdilik gerçek ses kaydı veya gönderimi yapılmaz.</p>
+    <button class="primary" type="button" id="star-join">Demo katılımı kaydet</button>
+    <button class="outline" type="button" id="star-cancel" style="margin-top:8px">Katılımı geri çek</button>
+  </div>
+  <h2>Rozet önizlemesi</h2>
+  <div id="star-preview">🏅 Haftanın Ses Yıldızı · Örnek rozet</div>
+  <div class="note">Bu rozet, kazanılmış bir ödül değildir ve profilinde resmî olarak görünmez. Kazananı yalnızca yetkili moderatörlerin değerlendireceği gerçek etkinlik sistemi yayına alındığında verebiliriz.</div>
+  <h2>Örnek arkadaşlar</h2>
+  <div class="note"><b>Örnek kişiler:</b> Bu hesaplar gerçek VOXLİVE kullanıcıları değildir. Takip işlemi yalnızca bu telefonda görünür.</div>
+  <h2>Örnek arkadaşlar</h2>
+  <div id="social-friends"></div>
+  <h2>Etkinlik geçmişi</h2>
+  <div id="social-notifications"></div>
+</section>
+<section class="view" id="view-profile">
+  <div class="profile-toolbar"><h1>Profil</h1><button type="button" class="profile-toolbar-settings" id="profile-settings-open" aria-label="Ayarları aç" title="Ayarlar">⚙</button></div>
+  <section class="profile-hero" aria-label="Hesap kartım">
+    <div class="profile-cover"><span class="profile-cover-wordmark">✦ VOXLİVE</span><span class="profile-cover-subtitle">Kişisel profilim</span></div>
+    <div class="profile-person">
+      <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
+      <div class="profile-person-text"><h2 id="profile-heading">Google hesabı</h2><span class="profile-verification" id="profile-account-badge">Google doğrulaması gerekli</span><p id="profile-region-preview" class="profile-region">🌐 Global</p></div>
+    </div>
+    <p id="profile-bio-preview" class="profile-bio">Henüz kendini tanıtan bir yazı eklemedin.</p>
+    <div class="profile-id-row"><div><span class="profile-id-label">VOXLİVE ID</span><small>Google / Firebase kimliği</small></div><code id="profile-id-preview">Giriş gerekli</code><button type="button" class="outline" id="copy-profile-id">ID kopyala</button></div>
+    <div class="profile-stats">
+      <div><small>Seviye <em>Demo</em></small><b id="profile-level">Seviye 1</b></div>
+      <div><small>Karizma</small><b id="profile-charisma">Henüz aktif değil</b></div>
+      <div><small>Rozet <em>Demo</em></small><b id="profile-badge">Yeni Üye</b></div>
+    </div>
+    <p class="profile-disclaimer">Seviye ve rozet deneme verileridir. Karizma puanı henüz hesaplanmıyor.</p>
+    <button class="profile-edit-cta" type="button" id="profile-edit-open">✎ Profili düzenle</button>
+  </section>
+  <details class="profile-editor" id="profile-editor">
+    <summary>Profil bilgilerimi düzenle</summary>
+    <div class="profile-editor-body">
+      <p class="sub">Adını, simgeni, bölgeni ve biyografini değiştir.</p>
+    <form id="profile-form">
+      <div class="field"><label for="nickname">Görünen ad</label><input id="nickname" maxlength="30" placeholder="İsmini yaz" required autocomplete="nickname"></div>
+      <div class="field"><label for="profile-avatar">Profil simgesi</label>
+        <select id="profile-avatar">
+          <option value="👤">👤 Klasik</option><option value="👑">👑 Taç</option>
+          <option value="🎙️">🎙️ Mikrofon</option><option value="⭐">⭐ Yıldız</option>
+          <option value="🌙">🌙 Ay</option><option value="🦁">🦁 Aslan</option>
+        </select>
+      </div>
+      <div class="field"><label for="profile-country">Ülke / bölge</label>
+        <select id="profile-country">
+          <option value="global">🌐 Global</option>
+          <option value="tr">🇹🇷 Türkiye</option><option value="az">🇦🇿 Azerbaycan</option>
+          <option value="kz">🇰🇿 Kazakistan</option><option value="kg">🇰🇬 Kırgızistan</option>
+          <option value="uz">🇺🇿 Özbekistan</option><option value="tm">🇹🇲 Türkmenistan</option>
+          <option value="cy">🇨🇾 KKTC</option>
+        </select>
+      </div>
+      <div class="field"><label for="profile-bio">Hakkımda (en fazla 120 karakter)</label>
+        <textarea id="profile-bio" maxlength="120" rows="3" placeholder="Örn. Müzik ve sohbet severim"></textarea>
+      </div>
+      <button class="primary" type="submit">Profilimi kaydet</button>
+    </form>
+    <p class="mini">Profil bilgilerin hesabında saklanır. Fotoğraf yükleme ve herkese açık profil henüz aktif değil.</p>
+    </div>
+  </details>
+  <section class="panel">
+   <h2>Keşfet görünürlüğü</h2>
+   <button type="button" class="outline" id="discovery-on">Profilimi göster</button>
+   <button type="button" class="outline" id="discovery-off">Profilimi gizle</button>
+  </section>
+  <section class="panel" aria-labelledby="blocked-members-title">
+    <h2 id="blocked-members-title">Engellenen üyeler</h2>
+    <p class="mini">Bu cihazda engellediğin üyelerin mesajları gizlenir ve sesi sana ulaşmaz.</p>
+    <div id="profile-blocked-members" aria-live="polite"></div>
+  </section>
+  <section class="profile-wallet">
+    <h2>Cüzdan <small>Deneme</small></h2>
+    <div class="panel">
+      <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
+      <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
+    </div>
+  </section>
+  <h2>Yönetim Araçları (Önizleme)</h2>
+  <div class="panel">
+   <h2 style="margin-top:0">🖼️ Banner Stüdyosu</h2>
+   <p class="sub">Duyuru ve etkinlik bannerı tasarla. Demo sürümünde gerçek yönetici yetkisi veya herkese yayınlama yoktur.</p>
+   <button type="button" class="primary" id="open-admin-demo">Banner hazırlamaya başla</button>
+   <a class="outline" href="owner-finance.html" style="display:inline-block;margin-top:10px;text-decoration:none">🏦 Ajans, Yayıncı ve OWNER Kazanç Paneli</a>
+   <p class="mini">Örnek 1.000 TL: yayıncı 300 TL · ajans 300 TL · OWNER 400 TL (kesintiler sonrası dağıtılabilir gelir).</p>
+  </div>
+  <button type="button" id="open-social" class="outline">Etkinlikler</button>
+  <h2 id="profile-settings">Ayarlar ve hesap</h2>
+  <div class="panel">
+    <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
+    <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
+    <button type="button" class="outline" id="profile-signout" style="display:none;margin:10px 0 16px">Oturumu kapat</button>
+    <label class="fieldset" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
+    <p class="mini">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
+    <button id="clear-preview" type="button" class="outline">Cihazımdaki demo verilerini sil</button>
+    <p class="mini" id="clear-warning">Bu işlem demo oda, mesaj, profil, coin ve takip bilgilerini sıfırlar.</p>
+  </div>
+  <div class="note"><b>OWNER hesabı oluşturulmadı.</b> Gerçek kullanıcı ID'si, şifreyle giriş, VIP, coin, hediye ve yönetim yetkileri internet sunucusuna bağlanınca açılacak.</div>
+</section>
+<section class="view" id="view-admin">
+  <button class="back" type="button" id="admin-back">‹ Profile dön</button>
+  <h1>Banner Stüdyosu</h1>
+  <p class="sub">VOXLİVE yönetim paneli için tasarım önizlemesi. Burada gerçek OWNER veya admin yetkisi verilmez.</p>
+  <div class="banner-panel">
+    <div class="space"><b>🖼️ Yeni Banner</b><span class="chip">YEREL DEMO</span></div>
+    <div class="banner-field"><label for="banner-title-input">Başlık</label><input id="banner-title-input" maxlength="36" placeholder="Örn. VOXLİVE Etkinliği" value="VOXLİVE"></div>
+    <div class="banner-field"><label for="banner-subtitle-input">Açıklama</label><input id="banner-subtitle-input" maxlength="75" placeholder="Duyuru açıklaması" value="Sesli Sohbet · Müzik · Eğlence"></div>
+    <div class="banner-field"><label for="banner-action-input">Düğme / çağrı yazısı</label><input id="banner-action-input" maxlength="25" value="Hemen katıl"></div>
+    <div class="banner-field"><label for="banner-theme">Tasarım teması</label>
+      <select id="banner-theme">
+        <option value="istanbul">İstanbul Altın</option>
+        <option value="neon">Mat Mor</option>
+        <option value="vip">Kırmızı VIP</option>
+      </select></div>
+    <div class="banner-field"><label for="banner-region">Hedef bölge (demo etiketi)</label>
+      <select id="banner-region">
+        <option value="global">Global</option>
+        <option value="tr">Türkiye</option><option value="az">Azerbaycan</option>
+        <option value="kz">Kazakistan</option><option value="kg">Kırgızistan</option>
+        <option value="uz">Özbekistan</option><option value="tm">Türkmenistan</option>
+        <option value="cy">KKTC (ayrı bölge)</option>
+      </select></div>
+    <canvas id="banner-preview" class="banner-canvas" width="960" height="320" aria-label="Banner tasarım önizlemesi"></canvas>
+    <p id="banner-preview-caption">960 × 320 PNG · Önizleme</p>
+    <div class="banner-actions">
+      <button type="button" class="outline" id="banner-event-preset">🏅 Ses Yıldızı şablonu</button>
+      <button type="button" class="primary" id="banner-local-save">Ana sayfada göster (demo)</button>
+      <button type="button" class="outline" id="banner-export">PNG kaydet</button>
+      <button type="button" class="outline" id="banner-clear">Varsayılana dön</button>
+    </div>
+    <p class="banner-help" id="banner-live-info" role="status">Bu stüdyo yalnızca cihazdaki tasarımı değiştirir. Gerçek kullanıcılar bannerı görmez.</p>
+  </div>
+  <div class="note"><b>Canlı panel güvenliği:</b> Gerçek banner oluşturma, onaylama, planlama ve yayınlama yalnızca internetteki sunucuda OWNER veya OWNER'ın yetki verdiği admin rolüyle yapılabilir. Bu demo herkes tarafından açılabilir, hiçbir gerçek yönetim işlemi yapmaz.</div>
+</section>
+<section class="view" id="view-registration">
+ <div class="panel">
+  <h1>Hesap kaydı</h1>
+  <p>VOXLİVE 18 yaş ve üzeri içindir. Yaş sınırı beyan ettiğin doğum tarihine göre kontrol edilir.</p>
+  <form id="registration-form">
+   <div class="field"><label for="registration-name">Görünen ad</label><input id="registration-name" minlength="2" maxlength="30" required></div>
+   <div class="field"><label for="registration-birth">Doğum tarihi</label><input id="registration-birth" type="date" required></div>
+   <div class="field"><label for="registration-country">Bölge</label><select id="registration-country">
+     <option value="global">Global</option><option value="tr">Türkiye</option><option value="az">Azerbaycan</option>
+     <option value="kz">Kazakistan</option><option value="kg">Kırgızistan</option><option value="uz">Özbekistan</option>
+     <option value="tm">Türkmenistan</option><option value="cy">KKTC</option>
+   </select></div>
+   <label><input type="checkbox" id="registration-discovery"> Adımı ve profil bilgilerimi üye keşfinde göster</label>
+   <p id="registration-status" role="status"></p>
+   <button type="submit" class="primary" id="registration-submit">Kaydı tamamla</button>
+   <button type="button" class="outline" id="registration-signout">Oturumu kapat</button>
+  </form>
+ </div>
+</section>
+<section class="view active" id="view-login" aria-labelledby="login-heading">
+ <figure class="login-art">
+  <img src="covers/welcome.webp" alt="" width="980" height="640">
+ </figure>
+ <div class="login-copy">
+  <div class="login-brand" aria-hidden="true">
+   <span class="login-mark"><i></i><i></i><i></i></span>
+   <span>VOXLİVE</span>
+  </div>
+  <h1 id="login-heading">Sohbete katıl</h1>
+  <p>Sesli odalara gir, yeni insanlarla tanış.</p>
+ </div>
+ <div class="login-actions">
+  <button type="button" id="google-signin" class="login-google">
+   <span class="login-provider" aria-hidden="true">G</span>
+   <span>Google ile devam et</span>
+   <span class="login-arrow" aria-hidden="true">›</span>
+  </button>
+  <button type="button" id="phone-signin" class="login-phone" aria-expanded="false" aria-controls="phone-login">
+   Telefon numarası ile giriş yap
+  </button>
+  <section id="phone-login" hidden aria-label="Telefon doğrulama">
+   <form id="phone-request">
+    <label for="phone-country">Ülke kodu</label>
+    <select id="phone-country">
+     <option value="+90">Türkiye (+90)</option><option value="+994">Azerbaycan (+994)</option>
+     <option value="+49">Almanya (+49)</option><option value="+44">Birleşik Krallık (+44)</option>
+     <option value="+1">ABD / Kanada (+1)</option><option value="">Diğer · Uluslararası numara</option>
+    </select>
+    <label for="phone-number">Telefon numarası</label>
+    <input id="phone-number" type="tel" autocomplete="tel" maxlength="24" required>
+    <button class="outline" type="submit" id="request-phone-code">SMS kodu gönder</button>
+   </form>
+   <form id="phone-verify" hidden>
+    <label for="phone-code">SMS kodu</label>
+    <input id="phone-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+    <button type="submit" id="verify-phone-code" class="primary">Kodu doğrula</button>
+   </form>
+  </section>
+ </div>
+ <p id="login-status" role="status" aria-live="polite">Oturum kontrol ediliyor…</p>
+</section>
+<dialog id="unlock-room-dialog">
+ <form id="unlock-room-form">
+  <h2>Şifreli oda</h2><label for="unlock-room-password">Oda şifresi</label>
+  <input id="unlock-room-password" type="password" minlength="8" maxlength="64" required>
+  <p id="unlock-room-status" role="status"></p>
+  <button type="submit" class="primary" id="unlock-room-submit">Katıl</button>
+  <button type="button" class="outline" id="unlock-room-cancel">Vazgeç</button>
+ </form>
+</dialog>
+</main>
+<nav class="nav" aria-label="Uygulama menüsü">
+<button type="button" class="active" data-target="home"><span class="ico" aria-hidden="true">⌕</span>Keşfet</button>
+<button type="button" data-target="rooms"><span class="ico" aria-hidden="true">◉</span>Odalar</button>
+<button type="button" data-target="broadcast"><span class="ico" aria-hidden="true">▷</span>Canlı Yayın</button>
+<button type="button" data-target="messages"><span class="ico" aria-hidden="true">□</span>Mesajlar</button>
+<button type="button" data-target="profile"><span class="ico" aria-hidden="true">○</span>Ben</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+var KEY='voxlive_preview_v2';
+function load(){
+ try { var v=JSON.parse(localStorage.getItem(KEY)||'{}'); return v&&typeof v==='object'?v:{}; }
+ catch(e){return {};}
+}
+var state=load();
+if(!Array.isArray(state.rooms))state.rooms=[];
+if(!state.notes||!Array.isArray(state.notes))state.notes=[];
+if(!state.roomChats||typeof state.roomChats!=='object')state.roomChats={};
+if(!state.seats||typeof state.seats!=='object')state.seats={};
+if(typeof state.nickname!=='string')state.nickname='';
+if(typeof state.profileBio!=='string')state.profileBio='';
+if(!['👤','👑','🎙️','⭐','🌙','🦁'].includes(state.profileAvatar))state.profileAvatar='👤';
+if(!Number.isFinite(state.demoCoins)||state.demoCoins<0)state.demoCoins=500;
+if(!Number.isFinite(state.xp)||state.xp<0)state.xp=0;
+if(!Array.isArray(state.gifts))state.gifts=[];
+if(!Array.isArray(state.following))state.following=[];
+if(!Array.isArray(state.events))state.events=[];
+if(typeof state.lastClaim!=='string')state.lastClaim='';
+if(typeof state.quiet!=='boolean')state.quiet=false;
+if(!state.starSignup || typeof state.starSignup!=='object')state.starSignup=null;
+if(!state.starRequests || typeof state.starRequests!=='object')state.starRequests={};
+if(state.localBanner && typeof state.localBanner!=='object')state.localBanner=null;
+var regionLabels={
+ global:'🌐 Global',tr:'🇹🇷 Türkiye',az:'🇦🇿 Azerbaycan',kz:'🇰🇿 Kazakistan',
+ kg:'🇰🇬 Kırgızistan',uz:'🇺🇿 Özbekistan',tm:'🇹🇲 Türkmenistan',cy:'🇨🇾 KKTC'
+};
+if(!Object.prototype.hasOwnProperty.call(regionLabels,state.previewRegion))state.previewRegion='global';
+if(!Object.prototype.hasOwnProperty.call(regionLabels,state.profileCountry))state.profileCountry='global';
+var defaultRooms=[
+{id:'lounge',name:'VOXLİVE Sohbet',emoji:'👑',subtitle:'Genel sohbet',category:'chat'},
+{id:'night',name:'Gece Sohbeti',emoji:'🌙',subtitle:'Gecenin keyfi',category:'chat'},
+{id:'music',name:'Müzik ve Keyif',emoji:'🎧',subtitle:'Müzik ve sohbet',category:'music'},
+{id:'vip',name:'VIP Lounge',emoji:'💎',subtitle:'Özel oda demosu',category:'chat'},
+{id:'game',name:'Bilgi Yarışması',emoji:'🎮',subtitle:'Ödülsüz eğlence',category:'game',region:'tr'},
+{id:'az-baku',name:'Bakü Sohbet',emoji:'🗣️',subtitle:'Bakü arkadaşlık odası',category:'chat',region:'az'},
+{id:'kz-almaty',name:'Almatı Sohbet',emoji:'🏔️',subtitle:'Kazakistan sohbet odası',category:'chat',region:'kz'},
+{id:'kg-bishkek',name:'Bişkek Sohbet',emoji:'🌄',subtitle:'Kırgızistan sohbet odası',category:'chat',region:'kg'},
+{id:'uz-tashkent',name:'Taşkent Sohbet',emoji:'🌙',subtitle:'Özbekistan sohbet odası',category:'chat',region:'uz'},
+{id:'tm-ashgabat',name:'Aşkabat Sohbet',emoji:'🌿',subtitle:'Türkmenistan sohbet odası',category:'chat',region:'tm'},
+{id:'cy-lefkosa',name:'Lefkoşa Sohbet',emoji:'🌊',subtitle:'KKTC bölgesi sohbet odası',category:'chat',region:'cy'}
+];
+var currentRoom=null, toastTimer=null;
+function el(id){return document.getElementById(id);}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function notify(msg){
+ var box=el('toast'); box.textContent=msg;box.style.display='block';
+ if(toastTimer)clearTimeout(toastTimer);
+ toastTimer=setTimeout(function(){box.style.display='none';},2800);
+}
+function rooms(){return defaultRooms.concat(state.rooms);}
+var bannerThemes={
+ istanbul:{a:'#392145',b:'#b6713a',c:'#f8d487',accent:'#ffeaab',badge:'İSTANBUL'},
+ neon:{a:'#161135',b:'#5920a5',c:'#8760bd',accent:'#ece0ff',badge:'MOR'},
+ vip:{a:'#280d1e',b:'#91212f',c:'#f4a443',accent:'#ffedba',badge:'VIP'}
+};
+function bannerValues(){
+ return {
+  title:el('banner-title-input').value.trim().slice(0,36)||'VOXLİVE',
+  subtitle:el('banner-subtitle-input').value.trim().slice(0,75)||'Sesli Sohbet · Müzik · Eğlence',
+  action:el('banner-action-input').value.trim().slice(0,25)||'Hemen katıl',
+  theme:bannerThemes[el('banner-theme').value]?el('banner-theme').value:'istanbul',
+  region:Object.prototype.hasOwnProperty.call(regionLabels,el('banner-region').value)?el('banner-region').value:'global'
+ };
+}
+function bannerApplyForm(value){
+ if(!value)return;
+ el('banner-title-input').value=String(value.title||'VOXLİVE').slice(0,36);
+ el('banner-subtitle-input').value=String(value.subtitle||'').slice(0,75);
+ el('banner-action-input').value=String(value.action||'Hemen katıl').slice(0,25);
+ el('banner-theme').value=bannerThemes[value.theme]?value.theme:'istanbul';
+ el('banner-region').value=Object.prototype.hasOwnProperty.call(regionLabels,value.region)?value.region:'global';
+}
+function drawBanner(){
+ var canvas=el('banner-preview'),ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ var v=bannerValues(),t=bannerThemes[v.theme];
+ var w=canvas.width,h=canvas.height;
+ var gradient=ctx.createLinearGradient(0,0,w,h);
+ gradient.addColorStop(0,t.a);gradient.addColorStop(.54,t.b);gradient.addColorStop(1,t.c);
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+ ctx.globalAlpha=.16;ctx.fillStyle='#fff6ce';
+ for(var k=0;k<26;k++){
+   var px=(k*139+31)%w,py=(k*71+17)%h;
+   ctx.beginPath();ctx.arc(px,py,2+(k%4),0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ ctx.strokeStyle=t.accent;ctx.lineWidth=5;ctx.strokeRect(13,13,w-26,h-26);
+ ctx.strokeStyle='#ffffff77';ctx.lineWidth=2;ctx.strokeRect(23,23,w-46,h-46);
+ ctx.globalAlpha=.13;ctx.fillStyle='#111124';
+ for(var x=20;x<360;x+=23){
+  var bh=35+(x*11)%92;
+  ctx.fillRect(x,h-20-bh,16,bh);
+ }
+ ctx.globalAlpha=1;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.shadowBlur=12;ctx.shadowColor='#0007';
+ ctx.font='bold 105px sans-serif';ctx.fillStyle=t.accent;ctx.fillText('🎙',167,138);
+ ctx.restore();
+ ctx.textAlign='left';
+ ctx.fillStyle='#fff3cb';ctx.font='bold 20px sans-serif';ctx.fillText('✦ VOXLİVE  ·  '+t.badge,340,79);
+ ctx.font='bold 53px sans-serif';
+ var title=v.title;while(ctx.measureText(title).width>565 && title.length>4)title=title.slice(0,-2)+'…';
+ ctx.fillText(title,340,149);
+ ctx.fillStyle='#fff8e8';ctx.font='27px sans-serif';
+ var sub=v.subtitle;while(ctx.measureText(sub).width>564 && sub.length>4)sub=sub.slice(0,-2)+'…';
+ ctx.fillText(sub,340,200);
+ ctx.fillStyle='#371b2c';ctx.fillRect(341,229,355,53);
+ ctx.fillStyle=t.accent;ctx.fillRect(345,232,347,47);
+ ctx.fillStyle=t.a;ctx.font='bold 23px sans-serif';
+ var action=v.action;while(ctx.measureText(action).width>310 && action.length>4)action=action.slice(0,-2)+'…';
+ ctx.fillText(action+' ›',364,264);
+}
+function updateHomeBanner(){
+ var b=state.localBanner;
+ el('home-banner-title').textContent=b&&b.title?b.title:'VOXLİVE';
+ el('home-banner-subtitle').textContent=b&&b.subtitle?b.subtitle:'Sesli Sohbet · Müzik · Eğlence';
+ el('home-banner-action').textContent=b&&b.action?b.action+' ›':'Odalara göz at ›';
+ var promo=el('promo-open');
+ if(b&&bannerThemes[b.theme]){
+   var t=bannerThemes[b.theme];promo.style.background='linear-gradient(120deg,'+t.a+','+t.b+','+t.c+')';
+ } else promo.style.background='';
+}
+
+var giftCatalog=[{id:'rose',name:'Gül',icon:'🌹',cost:10},{id:'heart',name:'Kalp',icon:'💜',cost:35},{id:'crown',name:'Taç',icon:'👑',cost:100}];
+var fakeFriends=[{id:'sample-1',name:'Sohbet Dostu',emoji:'🎙️'},{id:'sample-2',name:'Müzik Meraklısı',emoji:'🎶'},{id:'sample-3',name:'Gece Kuşu',emoji:'🌙'}];
+function localDate(){
+ var d=new Date();
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function level(){return Math.min(99,1+Math.floor(state.xp/100));}
+function badge(){return level()>=10?'Yıldız Üye':level()>=5?'Aktif Üye':level()>=2?'Sohbetçi':'Yeni Üye';}
+function activity(text){
+ state.events.unshift({text:text,at:timestamp()});state.events=state.events.slice(0,30);
+ persist();renderSocial();
+ if(!state.quiet)notify(text);
+}
+function renderExtra(){
+ el('home-coin-count').textContent=state.demoCoins+' demo coin';
+ el('room-balance').textContent=state.demoCoins+' demo coin';
+ el('profile-coins').textContent=String(state.demoCoins);
+ el('profile-level').textContent='Seviye '+level()+' · '+state.xp+' XP';
+ el('profile-badge').textContent=badge();
+ el('daily-claim').disabled=state.lastClaim===localDate();
+ el('daily-claim').textContent=state.lastClaim===localDate()?'Bugünün ödülü alındı':'Günlük ödülü al';
+ el('quiet-mode').checked=state.quiet;
+}
+function renderGifts(){
+ var host=el('gift-grid');host.replaceChildren();
+ giftCatalog.forEach(function(gift){
+  var button=document.createElement('button');button.type='button';button.className='gift';
+  var icon=document.createElement('strong');icon.textContent=gift.icon;
+  var label=document.createElement('span');label.textContent=gift.name+' · '+gift.cost+' coin';
+  button.appendChild(icon);button.appendChild(label);
+  button.addEventListener('click',function(){
+   if(!currentRoom)return;
+   if(state.demoCoins<gift.cost)return notify('Demo coin yetersiz. Günlük ödülü deneyebilirsin.');
+   state.demoCoins-=gift.cost;state.xp+=10;
+   state.gifts.unshift({room:currentRoom,gift:gift.name,cost:gift.cost,at:timestamp()});
+   state.gifts=state.gifts.slice(0,40);
+   persist();renderExtra();activity(gift.icon+' '+gift.name+' demo hediyesi seçildi (gerçek transfer yok)');
+   el('gift-info').textContent='Demo '+gift.name+' animasyonu: '+gift.icon+' ✨ · '+gift.cost+' coin düşüldü. Gerçek alıcı yok.';
+  });host.appendChild(button);
+ });
+}
+var starCategories={sing:'Şarkı',poem:'Şiir',host:'Sohbet sunumu'};
+function renderStar(){
+ var signup=state.starSignup;
+ el('star-status').textContent=signup && starCategories[signup.category]
+  ? 'Demo katılım kaydedildi · '+starCategories[signup.category]
+  : 'Demo başvuru henüz yapılmadı.';
+ el('star-join').textContent=signup?'Demo katılımı değiştir':'Demo katılımı kaydet';
+ el('star-cancel').disabled=!signup;
+ if(signup && starCategories[signup.category])el('star-category').value=signup.category;
+ if(currentRoom){
+  var requested=Boolean(state.starRequests[currentRoom]);
+  el('star-request').textContent=requested?'✋ İsteği geri çek':'✋ Konuşma iste';
+  el('star-request').classList.toggle('made',requested);
+ }
+}
+function renderSocial(){
+ renderStar();
+ var host=el('social-friends');host.replaceChildren();
+ fakeFriends.forEach(function(friend){
+  var followed=state.following.includes(friend.id);
+  var row=document.createElement('div');row.className='demo-stat';
+  var name=document.createElement('span');name.textContent=friend.emoji+' '+friend.name+' (örnek)';
+  var button=document.createElement('button');button.className='outline';button.type='button';
+  button.textContent=followed?'Takibi bırak':'Demo takip et';
+  button.addEventListener('click',function(){
+    if(followed)state.following=state.following.filter(function(x){return x!==friend.id;});
+    else state.following.push(friend.id);
+    persist();renderSocial();activity(friend.name+' için demo takip tercihi güncellendi');
+  });row.appendChild(name);row.appendChild(button);host.appendChild(row);
+ });
+ var news=el('social-notifications');news.replaceChildren();
+ if(!state.events.length){
+  var empty=document.createElement('p');empty.className='empty';empty.textContent='Henüz bu cihazda etkinlik yok.';news.appendChild(empty);
+ }
+ state.events.slice(0,12).forEach(function(event){
+  var row=document.createElement('div');row.className='alert';
+  var t=document.createElement('div');t.textContent=event.text;
+  var time=document.createElement('small');time.className='muted';time.textContent=event.at;
+  row.appendChild(t);row.appendChild(time);news.appendChild(row);
+ });
+}
+function show(page){
+ if(!authReady && page!=='registration')page='login';
+ else if(page==='login')page='home';
+ document.body.classList.toggle('in-live-stage',page==='live-room');
+ if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.setView(page);
+ if(window.VOXLIVECommunityUI)window.VOXLIVECommunityUI.setView(page);
+ document.querySelectorAll('.view').forEach(function(node){node.classList.toggle('active',node.id==='view-'+page);});
+ document.querySelectorAll('.nav button').forEach(function(node){
+  var active=node.getAttribute('data-target')===((page==='room'||page==='live-room')?'rooms':page);
+  node.classList.toggle('active',active);
+  if(active)node.setAttribute('aria-current','page');
+  else node.removeAttribute('aria-current');
+ });
+ window.scrollTo(0,0);
+}
+function createRoomButton(room,rank){
+ var b=document.createElement('button'); b.className='room';b.type='button';
+ if(rank)b.setAttribute('data-rank',String(rank));
+ var e=document.createElement('span');e.className='emoji';e.textContent=room.emoji||'🎙️';
+ var base=document.createElement('div'),title=document.createElement('b'),subtitle=document.createElement('small');
+ title.textContent=room.name;
+ if(room.id==='night'){
+  b.classList.add('night-preview');
+  var cover=document.createElement('img');cover.src='covers/night.webp';cover.alt='';
+  e.textContent='';e.appendChild(cover);
+ }
+ var regionId=Object.prototype.hasOwnProperty.call(regionLabels,room.region)?room.region:'tr';
+ subtitle.textContent=regionLabels[regionId]+' · '+(room.subtitle||'Kendi demo odan')+' · Demo';
+ var tag=document.createElement('span');tag.className='fake-tag';tag.textContent='💬 Sohbet · Önizleme';
+ base.appendChild(title);base.appendChild(subtitle);
+ if(rank)base.appendChild(tag);
+ b.appendChild(e);b.appendChild(base);
+ b.addEventListener('click',function(){openRoom(room.id);});
+ return b;
+}
+var lobbyRegion=state.previewRegion, lobbyCategory='all';
+function refreshRegionControls(){
+ document.querySelectorAll('#regions button').forEach(function(x){
+  x.classList.toggle('active',x.getAttribute('data-region')===lobbyRegion);
+ });
+ el('region-selection-note').textContent=regionLabels[lobbyRegion]+' · Canlı yazışma ve demo odaları bölgeye göre filtrelenir.';
+}
+function filteredLobbyRooms(all){
+ return all.filter(function(room){
+  var region=Object.prototype.hasOwnProperty.call(regionLabels,room.region)?room.region:'tr';
+  if(lobbyRegion!=='global' && lobbyRegion!==region)return false;
+  if(lobbyCategory==='all')return true;
+  var category=room.category||'chat';
+  return category===lobbyCategory;
+ });
+}
+function renderRooms(){
+ var all=rooms();
+ var q=el('room-search').value.trim().toLocaleLowerCase('tr-TR');
+ var filtered=all.filter(function(room){
+  var region=Object.prototype.hasOwnProperty.call(regionLabels,room.region)?room.region:'tr';
+  return (lobbyRegion==='global'||region===lobbyRegion)&&room.name.toLocaleLowerCase('tr-TR').includes(q);
+ });
+ var featured=filteredLobbyRooms(all);
+ var home=el('featured');home.replaceChildren();
+ featured.slice(0,8).forEach(function(room,i){home.appendChild(createRoomButton(room,i+1));});
+ if(!featured.length){
+  var blank=document.createElement('p');blank.className='empty';blank.textContent='Bu kategoride demo oda bulunmuyor.';home.appendChild(blank);
+ }
+ var list=el('allrooms');list.replaceChildren();
+ filtered.forEach(function(room){list.appendChild(createRoomButton(room));});
+}
+function feed(host,items,empty){
+ host.replaceChildren();
+ if(!items.length){var d=document.createElement('div');d.className='empty';d.textContent=empty;host.appendChild(d);return;}
+ items.forEach(function(item){
+  var b=document.createElement('div');b.className='bubble mine';
+  var line=document.createElement('div');line.textContent=item.text; b.appendChild(line);
+  var caption=document.createElement('small');caption.textContent=item.at||'Bu cihaz';b.appendChild(caption);
+  host.appendChild(b);
+ });
+ host.scrollTop=host.scrollHeight;
+}
+function timestamp(){return new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}
+function renderSeats(){
+ var host=el('seat-grid');host.replaceChildren();
+ for(var i=1;i<=8;i++){
+  (function(n){
+   var mine=state.seats[currentRoom]===n;
+   var btn=document.createElement('button');btn.type='button';btn.className='seat'+(mine?' mine':'');
+   var icon=document.createElement('span');icon.className='circle';icon.textContent=mine?'👤':'＋';
+   var caption=document.createElement('span');caption.textContent=n+'. Koltuk';
+   var status=document.createElement('small');status.textContent=mine?'Sen (demo)':'Boş';
+   btn.appendChild(icon);btn.appendChild(caption);btn.appendChild(status);
+   btn.addEventListener('click',function(){seat(n);}); host.appendChild(btn);
+  })(i);
+ }
+ el('toggle-mic').textContent=state.seats[currentRoom]?'Koltuktan kalk':'🎙️ Koltuğa otur';
+ el('mic-state').textContent='Ses kapalı · Bu sadece koltuk simülasyonudur.';
+ renderStar();
+}
+function seat(number){
+ if(!currentRoom)return;
+ state.seats[currentRoom]=(state.seats[currentRoom]===number)?null:number;
+ persist();renderSeats();
+ notify(state.seats[currentRoom]?'Demo koltuğa oturdun. Ses bağlantısı yok.':'Demo koltuktan kalktın.');
+}
+function openRoom(id){
+ var found=rooms().find(function(room){return room.id===id;});
+ if(!found)return notify('Oda bulunamadı.');
+ currentRoom=id;el('room-title').textContent=found.emoji+' '+found.name;
+ renderSeats();renderGifts();renderExtra();feed(el('room-feed'),state.roomChats[id]||[],'Bu odada henüz demo mesaj yok.');
+ show('room');
+}
+document.querySelectorAll('.nav button').forEach(function(button){
+ button.addEventListener('click',function(){show(button.getAttribute('data-target'));});
+});
+
+el('promo-open').addEventListener('click',function(){show('rooms');});
+document.querySelectorAll('.category-tile').forEach(function(button){
+ button.addEventListener('click',function(){
+  lobbyCategory=button.getAttribute('data-category');
+  document.querySelectorAll('.category-tile').forEach(function(x){
+   var selected=x.getAttribute('data-category')===lobbyCategory;
+   x.classList.toggle('active',selected);x.setAttribute('aria-pressed',selected);
+  });
+  renderRooms();if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.render();
+ });
+});
+document.querySelectorAll('#regions button').forEach(function(button){
+ button.addEventListener('click',function(){
+  var selected=button.getAttribute('data-region');
+  if(!Object.prototype.hasOwnProperty.call(regionLabels,selected))return;
+  lobbyRegion=selected;state.previewRegion=selected;persist();
+  refreshRegionControls();renderRooms();
+  if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.render();
+  notify('Bölge: '+regionLabels[lobbyRegion]+' · Oda listesi güncellendi.');
+ });
+});
+el('leave-room').addEventListener('click',function(){show('rooms');});
+el('open-social').addEventListener('click',function(){show('social');});
+el('open-admin-demo').addEventListener('click',function(){drawBanner();show('admin');});
+el('admin-back').addEventListener('click',function(){show('profile');});
+['banner-title-input','banner-subtitle-input','banner-action-input','banner-theme','banner-region'].forEach(function(id){
+ el(id).addEventListener('input',drawBanner);
+ el(id).addEventListener('change',drawBanner);
+});
+el('banner-event-preset').addEventListener('click',function(){
+ bannerApplyForm({title:'Haftanın Ses Yıldızı',subtitle:'Şiir, şarkı ve sohbet etkinliği',action:'Etkinliği keşfet',theme:'istanbul',region:'tr'});
+ drawBanner();notify('Ses Yıldızı banner şablonu hazır.');
+});
+el('banner-local-save').addEventListener('click',function(){
+ state.localBanner=bannerValues();persist();updateHomeBanner();
+ el('banner-live-info').textContent='Banner ana sayfada bu cihaz için gösteriliyor. Gerçek yayına alınmadı.';
+ notify('Demo banner ana sayfaya eklendi.');
+});
+el('banner-clear').addEventListener('click',function(){
+ state.localBanner=null;persist();
+ bannerApplyForm({title:'VOXLİVE',subtitle:'Sesli Sohbet · Müzik · Eğlence',action:'Hemen katıl',theme:'istanbul',region:'global'});
+ drawBanner();updateHomeBanner();
+ el('banner-live-info').textContent='Demo banner sıfırlandı, gerçek yayın etkilenmedi.';
+});
+el('banner-export').addEventListener('click',function(){
+ var url=el('banner-preview').toDataURL('image/png');
+ if(window.VOXLIVEAndroid && typeof window.VOXLIVEAndroid.saveBanner==='function'){
+  window.VOXLIVEAndroid.saveBanner(url);
+  el('banner-live-info').textContent='PNG dosyasını kaydetmek için Android konum seçicisi açılacak.';
+ }else{
+  var a=document.createElement('a');a.href=url;a.download='VOXLIVE-banner.png';
+  document.body.appendChild(a);a.click();a.remove();
+  el('banner-live-info').textContent='Tarayıcıya PNG kaydetme isteği gönderildi.';
+ }
+});
+el('star-join').addEventListener('click',function(){
+ var category=el('star-category').value;
+ if(!Object.prototype.hasOwnProperty.call(starCategories,category))return notify('Geçersiz etkinlik türü.');
+ state.starSignup={category:category,createdAt:new Date().toISOString()};
+ persist();renderStar();activity('🏅 Ses Yıldızı için demo katılım: '+starCategories[category]);
+});
+el('star-cancel').addEventListener('click',function(){
+ if(!state.starSignup)return;
+ state.starSignup=null;persist();renderStar();activity('Ses Yıldızı demo katılımı geri çekildi');
+});
+el('star-request').addEventListener('click',function(){
+ if(!currentRoom)return;
+ state.starRequests[currentRoom]=!state.starRequests[currentRoom];
+ var requested=state.starRequests[currentRoom];
+ persist();renderStar();notify(requested?'Demo konuşma isteği gösterildi. Gerçek moderatöre ulaşmadı.':'Demo konuşma isteği geri çekildi.');
+});
+el('room-search').addEventListener('input',renderRooms);
+el('daily-claim').addEventListener('click',function(){
+ if(state.lastClaim===localDate())return notify('Bugünkü ödül zaten alındı.');
+ state.lastClaim=localDate();state.demoCoins+=25;state.xp+=5;
+ persist();renderExtra();activity('🎁 Günlük demo ödülü: +25 coin, +5 XP');
+});
+el('quiet-mode').addEventListener('change',function(){
+ state.quiet=el('quiet-mode').checked;persist();renderExtra();
+ if(!state.quiet)notify('Rahatsız etmeyin kapatıldı.');
+});
+var resetConfirmed=false;
+el('clear-preview').addEventListener('click',function(){
+ if(!resetConfirmed){
+  resetConfirmed=true;
+  el('clear-preview').textContent='Evet, demo verilerini sil';
+  el('clear-warning').textContent='Bu işlem geri alınamaz. Silmek için aynı düğmeye tekrar bas.';
+  return;
+ }
+ localStorage.removeItem(KEY);location.reload();
+});
+
+function closePhoneLogin(){
+ el('phone-login').hidden=true;
+ el('phone-signin').setAttribute('aria-expanded','false');
+ el('phone-verify').hidden=true;
+ el('phone-code').value='';
+ el('phone-number').value='';
+ el('request-phone-code').disabled=false;
+ el('verify-phone-code').disabled=false;
+ el('google-signin').disabled=false;
+}
+el('phone-signin').addEventListener('click',function(){
+ if(!el('phone-login').hidden){
+  if(window.VOXLIVEAuth && window.VOXLIVEAuth.cancelPhoneCode)window.VOXLIVEAuth.cancelPhoneCode();
+  closePhoneLogin();
+ }else{
+  el('phone-login').hidden=false;
+  this.setAttribute('aria-expanded','true');
+  el('phone-number').focus();
+ }
+});
+window.voxlivePhoneUpdate=function(state,message){
+ if(el('phone-login').hidden)return;
+ el('login-status').textContent=message;
+ el('request-phone-code').disabled=state==='sending'||state==='verifying';
+ el('verify-phone-code').disabled=state==='verifying';
+ el('google-signin').disabled=state==='verifying';
+ el('phone-signin').disabled=state==='verifying';
+ if(state==='code'){
+  el('phone-verify').hidden=false;
+  el('phone-code').focus();
+ }
+};
+el('phone-request').addEventListener('submit',function(event){
+ event.preventDefault();
+ if(!window.VOXLIVEAuth || !window.VOXLIVEAuth.sendPhoneCode){
+  el('login-status').textContent='SMS doğrulaması yapılandırılmış Android uygulamasında kullanılabilir.';
+  return;
+ }
+ var number=el('phone-number').value.replace(/[\s().-]/g,'');
+ var country=el('phone-country').value;
+ var international=country ? country+number.replace(/^0/,'') : number;
+ window.VOXLIVEAuth.sendPhoneCode(international);
+});
+el('phone-verify').addEventListener('submit',function(event){
+ event.preventDefault();
+ if(window.VOXLIVEAuth && window.VOXLIVEAuth.verifyPhoneCode)
+  window.VOXLIVEAuth.verifyPhoneCode(el('phone-code').value);
+});
+el('google-signin').addEventListener('click',function(){
+  closePhoneLogin();
+  if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.startGoogleSignIn==='function'){
+   el('login-status').textContent='Google hesap seçimi açılıyor…';
+   window.VOXLIVEAuth.startGoogleSignIn();
+  }else{
+   el('login-status').textContent='Bu ortamda Google ile giriş henüz çalışmıyor. Gerçek Android sürümünde Firebase yapılandırması gerekir.';
+  }
+});
+el('copy-profile-id').addEventListener('click',function(){
+ if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyAccountId==='function'){
+  window.VOXLIVEAuth.copyAccountId();
+ }else{
+  notify('ID kopyalama Android uygulamasında kullanılabilir.');
+ }
+});
+el('profile-signout').addEventListener('click',function(){
+ if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.signOut==='function'){
+  window.VOXLIVEAuth.signOut();
+ }else{
+  notify('Aktif Google oturumu yok.');
+ }
+});
+el('toggle-mic').addEventListener('click',function(){seat(state.seats[currentRoom]?state.seats[currentRoom]:1);});
+el('create-room').addEventListener('submit',function(e){
+ e.preventDefault();var input=el('room-name');var value=input.value.trim();
+ if(value.length<2)return notify('En az 2 karakter yaz.');
+ var room={id:'local-'+Date.now(),name:value,emoji:'🎙️',subtitle:'Kendi demo odan',category:'chat',region:lobbyRegion==='global'?'tr':lobbyRegion};
+ state.rooms.push(room);persist();input.value='';renderRooms();openRoom(room.id);
+ activity('🎙️ Yeni demo oda: '+room.name);
+});
+el('room-chat-form').addEventListener('submit',function(e){
+ e.preventDefault();if(!currentRoom)return;
+ var input=el('room-chat-input');var value=input.value.trim();if(!value)return;
+ if(!state.roomChats[currentRoom])state.roomChats[currentRoom]=[];
+ state.roomChats[currentRoom].push({text:value,at:timestamp()});
+ state.roomChats[currentRoom]=state.roomChats[currentRoom].slice(-50);
+ state.xp+=2;
+ persist();input.value='';feed(el('room-feed'),state.roomChats[currentRoom],'');renderExtra();
+});
+if(window.VOXLIVEDebugVoice && typeof window.VOXLIVEDebugVoice.open==='function'){
+ var devVoiceButton=el('dev-voice-open');
+ devVoiceButton.hidden=false;
+ devVoiceButton.addEventListener('click',function(){window.VOXLIVEDebugVoice.open();});
+}
+el('notes-form').addEventListener('submit',function(e){
+ e.preventDefault();var input=el('notes-input');var value=input.value.trim();if(!value)return;
+ state.notes.push({text:value,at:timestamp()});state.notes=state.notes.slice(-60);
+ persist();input.value='';feed(el('note-feed'),state.notes,'Henüz not yok.');
+});
+// Google/Firebase session state is in memory only. Never store ID tokens or
+// privileges in localStorage. Cloud profiles are keyed by native Firebase UID.
+var cloudAccount=null,cloudProfile=null,authReady=false;
+window.VOXLIVEUI={
+ feedback:notify,
+ isAuthenticated:function(){return authReady&&!!cloudAccount;},
+ getUid:function(){return authReady&&cloudAccount?cloudAccount.uid:'';},
+ getRegion:function(){return lobbyRegion;},
+ getCategory:function(){return lobbyCategory;},
+ navigate:function(page){show(page);}
+};
+function profileToForm(profile){
+ el('nickname').value=profile.nickname||'';
+ el('profile-avatar').value=profile.profileAvatar||'👤';
+ el('profile-country').value=profile.profileCountry||'global';
+ el('profile-bio').value=profile.profileBio||'';
+}
+function renderProfile(){
+ var profile=cloudAccount&&cloudProfile?cloudProfile:state;
+ el('profile-heading').textContent=profile.nickname||'Google hesabı';
+ el('profile-avatar-preview').textContent=profile.profileAvatar||'👤';
+ el('profile-region-preview').textContent=regionLabels[profile.profileCountry]||regionLabels.global;
+ el('profile-bio-preview').textContent=profile.profileBio||'Henüz kendini tanıtan bir yazı eklemedin.';
+ el('profile-account-badge').textContent=cloudAccount?(cloudAccount.email?'Google hesabı':'Telefonla doğrulandı'):'Giriş gerekli';
+ el('profile-id-preview').textContent=cloudAccount&&cloudAccount.uid?cloudAccount.uid:'Giriş gerekli';
+ el('profile-charisma').textContent='Henüz aktif değil';
+}
+el('profile-edit-open').addEventListener('click',function(){
+ var panel=el('profile-editor');panel.open=true;
+ if(typeof panel.scrollIntoView==='function')panel.scrollIntoView({behavior:'smooth',block:'start'});
+});
+el('profile-settings-open').addEventListener('click',function(){
+ var target=el('profile-settings');
+ if(typeof target.scrollIntoView==='function')target.scrollIntoView({behavior:'smooth',block:'start'});
+});
+window.voxliveAuthUpdate=function(payload){
+ if(!payload||typeof payload.status!=='string')return;
+ var status=payload.status;
+ if(status==='registration_required'){
+  closePhoneLogin();
+  authReady=false;
+  document.body.classList.remove('auth-verified');
+  cloudAccount=null;cloudProfile=null;
+  el('registration-name').value=String(payload.name||'').slice(0,30);
+  el('registration-status').textContent=payload.message||'';
+  show('registration');
+  return;
+ }
+ if(status==='signed_in'&&typeof payload.uid==='string'){
+  var firstVerifiedSession=!authReady;
+  closePhoneLogin();
+  el('phone-signin').disabled=false;
+  authReady=true;
+  document.body.classList.add('auth-verified');
+  cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||'')};
+  if(payload.profile&&typeof payload.profile.displayName==='string'){
+   cloudProfile={
+    nickname:payload.profile.displayName.slice(0,30),
+    profileAvatar:['👤','👑','🎙️','⭐','🌙','🦁'].includes(payload.profile.avatar)?payload.profile.avatar:'👤',
+    profileBio:String(payload.profile.bio||'').slice(0,120),
+    profileCountry:Object.prototype.hasOwnProperty.call(regionLabels,payload.profile.country)?payload.profile.country:'global'
+   };
+  }else if(!cloudProfile){
+   cloudProfile={
+    nickname:cloudAccount.name.slice(0,30)||'VOXLİVE Üyesi',
+    profileAvatar:'👤',profileBio:'',profileCountry:'global'
+   };
+  }
+  profileToForm(cloudProfile);
+  el('profile-auth-state').textContent=(cloudAccount.email?'Bağlı Google hesabı: '+cloudAccount.email:'Telefonla doğrulandı.');
+  el('profile-signout').style.display='block';
+  if(firstVerifiedSession){
+   show('home');
+   if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.start();
+  }
+ }else if(status==='signed_out'||status==='unconfigured'){
+  authReady=false;
+  document.body.classList.remove('auth-verified');
+  cloudAccount=null;cloudProfile=null;
+  if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.reset();
+  el('profile-auth-state').textContent=status==='unconfigured'
+   ?'Google girişi için Firebase kurulumu bekleniyor.'
+   :'Google hesabına giriş yapılmadı.';
+  el('profile-signout').style.display='none';
+  show('login');
+ }
+ if(typeof payload.message==='string')el('login-status').textContent=payload.message;
+ if(!authReady)show('login');
+ renderProfile();
+};
+el('profile-form').addEventListener('submit',function(e){
+ e.preventDefault();
+ var name=el('nickname').value.trim();
+ if(name.length<2)return notify('En az 2 karakterlik ad yaz.');
+ var avatar=el('profile-avatar').value;
+ var country=el('profile-country').value;
+ var bio=el('profile-bio').value.trim().slice(0,120);
+ if(authReady&&cloudAccount){
+  if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.saveProfile==='function'){
+   el('login-status').textContent='Profilin buluta kaydediliyor…';
+   window.VOXLIVEAuth.saveProfile(name,avatar,bio,country);
+   notify('Bulut profil kaydı gönderildi. Sonucu hesap ekranından kontrol et.');
+  }else{
+   notify('Bulut profili için Android bağlantısı gerekli.');
+  }
+  return;
+ }
+ notify('Profil kaydetmek için Google hesabınla giriş yap.');
+ show('login');
+});
+if(state.localBanner)bannerApplyForm(state.localBanner);
+drawBanner();updateHomeBanner();refreshRegionControls();
+renderRooms();renderSocial();renderGifts();renderExtra();feed(el('note-feed'),state.notes,'Henüz not yok.');
+el('nickname').value=state.nickname;
+el('profile-avatar').value=state.profileAvatar;
+el('profile-country').value=state.profileCountry;
+el('profile-bio').value=state.profileBio;
+renderProfile();
+show('login');
+})();
+</script>
+<script src="live-rooms.js"></script>
+<script src="community.js"></script>
+<script src="mic-mode.js"></script>
+</body>
+</html>

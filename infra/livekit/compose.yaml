@@ -1,0 +1,32 @@
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    restart: unless-stopped
+    command: ["--config", "/etc/voxlive/livekit.yaml"]
+    volumes:
+      - "./runtime/livekit.yaml:/etc/voxlive/livekit.yaml:ro"
+      - "./runtime/tls:/etc/voxlive/tls:ro"
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+      - "3478:3478/udp"
+      - "5349:5349/tcp"
+      - "35000-35127:35000-35127/udp"
+  proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on: [livekit]
+    environment:
+      NO_PROXY: livekit,localhost,127.0.0.1
+      no_proxy: livekit,localhost,127.0.0.1
+      VOXLIVE_SIGNAL_HOST: ${VOXLIVE_SIGNAL_HOST:?Set the signaling hostname}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddy_data:/data"
+      - "caddy_config:/config"
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,222 @@
+(function(window, document) {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const bridge = () => window.VOXLIVECommunity;
+  const pending = new Map();
+  let sequence = 0, page = '', revision = 0, selected = null;
+
+  function request(action, fields = {}) {
+    const native = bridge();
+    if (!native) return Promise.reject(new Error('Bu işlem Android uygulamasında kullanılabilir.'));
+    return new Promise((resolve,reject) => {
+      const id = ++sequence;
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error('Sunucu yanıt vermedi. Tekrar dene.'));
+      },25000);
+      pending.set(id,{resolve,reject,timeout});
+      native.request(id,JSON.stringify({action,...fields}));
+    });
+  }
+
+  function label(host, text, tag = 'p') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    host.appendChild(node);
+    return node;
+  }
+  function button(host, text, onClick) {
+    const node = label(host,text,'button');
+    node.type = 'button';
+    node.className = 'outline';
+    node.addEventListener('click',onClick);
+    return node;
+  }
+
+  function selectThread(id, peer, name) {
+    if (page !== 'messages' || !bridge()) return;
+    selected = {id,peer};
+    el('direct-peer').textContent = name;
+    el('direct-feed').replaceChildren();
+    label(el('direct-feed'),'Mesajlar yükleniyor…');
+    el('direct-conversation').hidden = false;
+    bridge().openThread(id);
+  }
+
+  async function discover(uid = '') {
+    const host = el('directory-results');
+    const current = ++revision;
+    host.replaceChildren();
+    label(host,'Üyeler yükleniyor…');
+    try {
+      const result = await request('discover',{uid});
+      if (current !== revision || page !== 'home') return;
+      host.replaceChildren();
+      if (!result.profiles.length) label(host,'Gösterilecek üye yok.');
+      result.profiles.forEach(profile => {
+        const card = document.createElement('article');
+        card.className = 'directory-card';
+        label(card,profile.avatar + ' ' + profile.displayName,'h3');
+        label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        if (profile.bio) label(card,profile.bio);
+        button(card,'Mesaj yaz',async event => {
+          const control = event.currentTarget;
+          if (control.disabled) return;
+          control.disabled = true;
+          try {
+            const result = await request('directThread',{uid:profile.uid});
+            if (page !== 'home' || current !== revision) return;
+            window.VOXLIVEUI.navigate('messages');
+            selectThread(result.threadId,profile.uid,profile.displayName);
+          } catch (error) { window.VOXLIVEUI.feedback(error.message); }
+          finally { control.disabled = false; }
+        });
+        host.appendChild(card);
+      });
+    } catch (error) {
+      if (current !== revision || page !== 'home') return;
+      host.replaceChildren();
+      label(host,error.message);
+    }
+  }
+
+  async function moments() {
+    const host = el('moment-results');
+    try {
+      const result = await request('moments');
+      if (page !== 'home') return;
+      host.replaceChildren();
+      if (!result.moments.length) label(host,'Henüz paylaşım yok.');
+      result.moments.forEach(moment => {
+        const card = document.createElement('article');
+        card.className = 'directory-card';
+        label(card,moment.displayName,'h3');
+        label(card,moment.text);
+        if (moment.mine) button(card,'Paylaşımı sil',async event => {
+          const control = event.currentTarget;
+          control.disabled = true;
+          try {
+            await request('deleteMoment',{id:moment.id});
+            await moments();
+          } catch (error) { window.VOXLIVEUI.feedback(error.message); }
+          finally { control.disabled = false; }
+        });
+        host.appendChild(card);
+      });
+    } catch (error) {
+      if (page !== 'home') return;
+      host.replaceChildren();
+      label(host,error.message);
+    }
+  }
+  el('moment-form').addEventListener('submit',async event => {
+    event.preventDefault();
+    const input = el('moment-text'), control = el('moment-submit');
+    if (control.disabled) return;
+    control.disabled = true;
+    try {
+      await request('postMoment',{text:input.value});
+      input.value = '';
+      await moments();
+    } catch (error) { window.VOXLIVEUI.feedback(error.message); }
+    finally { control.disabled = false; }
+  });
+
+  window.voxliveCommunityUpdate = (event,id,data) => {
+    if (event === 'reply') {
+      const job = pending.get(id);
+      if (!job) return;
+      clearTimeout(job.timeout);
+      pending.delete(id);
+      if (typeof data.message === 'string') job.reject(new Error(data.message));
+      else job.resolve(data);
+      return;
+    }
+    if (page !== 'messages' || !window.VOXLIVEUI.isAuthenticated()) return;
+    if (event === 'threads') {
+      const host = el('direct-threads');
+      host.replaceChildren();
+      if (!data.items.length) label(host,'Henüz özel sohbet yok.');
+      data.items.forEach(item => button(host,item.name,() => selectThread(item.id,item.peer,item.name)));
+    } else if (event === 'direct-messages' && selected?.id === data.id) {
+      const host = el('direct-feed');
+      host.replaceChildren();
+      if (!data.items.length) label(host,'Henüz mesaj yok.');
+      data.items.forEach(item => {
+        label(host,item.text).className = item.mine ? 'direct-own' : 'direct-peer-message';
+      });
+      host.scrollTop = host.scrollHeight;
+    } else if (event === 'threads-error') window.VOXLIVEUI.feedback(data.message);
+  };
+
+  window.VOXLIVECommunityUI = {
+    request,
+    setView(view) {
+      if (page === view) return;
+      if (page === 'messages') bridge()?.closeThreads();
+      page = view;
+      revision++;
+      selected = null;
+      if (view !== 'home') el('moment-results').replaceChildren();
+      el('direct-conversation').hidden = true;
+      el('direct-feed').replaceChildren();
+      el('direct-threads').replaceChildren();
+      el('direct-text').value = '';
+      if (view === 'home' && bridge()) { discover(); moments(); }
+      if (view === 'messages' && bridge()) bridge().listThreads();
+    }
+  };
+
+  el('registration-form').addEventListener('submit',async event => {
+    event.preventDefault();
+    const control = el('registration-submit');
+    if (control.disabled) return;
+    control.disabled = true;
+    const status = el('registration-status');
+    status.textContent = 'Kaydediliyor…';
+    try {
+      await request('register',{
+        name:el('registration-name').value,
+        birth:el('registration-birth').value,
+        country:el('registration-country').value,
+        discoverable:el('registration-discovery').checked
+      });
+      el('registration-birth').value = '';
+      status.textContent = 'Kayıt tamamlandı.';
+    } catch (error) { status.textContent = error.message; }
+    finally { control.disabled = false; }
+  });
+  el('registration-signout').addEventListener('click',() => {
+    el('registration-birth').value = '';
+    window.VOXLIVEAuth?.signOut();
+  });
+  el('directory-search').addEventListener('submit',event => {
+    event.preventDefault();
+    discover(el('directory-id').value.trim());
+  });
+  for (const [id,visible] of [['discovery-on',true],['discovery-off',false]]) {
+    el(id).addEventListener('click',async () => {
+      try {
+        await request('visibility',{visible});
+        window.VOXLIVEUI.feedback(visible ? 'Profilin keşfe açıldı.' : 'Profilin keşiften gizlendi.');
+      } catch (error) { window.VOXLIVEUI.feedback(error.message); }
+    });
+  }
+  el('direct-form').addEventListener('submit',event => {
+    event.preventDefault();
+    const input = el('direct-text');
+    if (selected && bridge() && input.value.trim()) {
+      bridge().sendDirect(input.value);
+      input.value = '';
+    }
+  });
+  for (const [id,blocked] of [['direct-block',true],['direct-unblock',false]]) {
+    el(id).addEventListener('click',async () => {
+      if (!selected) return;
+      try {
+        await request('blockDirect',{uid:selected.peer,blocked});
+        window.VOXLIVEUI.feedback(blocked ? 'Yeni mesajlar engellendi.' : 'Mesaj engeli kaldırıldı.');
+      } catch (error) { window.VOXLIVEUI.feedback(error.message); }
+    });
+  }
+})(window, document);

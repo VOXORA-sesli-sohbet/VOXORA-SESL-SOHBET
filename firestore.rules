@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function loggedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider in ['google.com','phone'];
+    }
+    function adult() {
+      return loggedIn() && get(/databases/$(database)/documents/adultAccounts/$(request.auth.uid)).data.eligible == true;
+    }
+    match /adultAccounts/{uid} {
+      allow get: if isAccountOwner(uid);
+    }
+    function isAccountOwner(uid) {
+      return loggedIn() && request.auth.uid == uid;
+    }
+    function allowedRegion(value) {
+      return value in ['global', 'tr', 'az', 'kz', 'kg', 'uz', 'tm', 'cy'];
+    }
+    function validProfile() {
+      return request.resource.data.keys().hasOnly([
+        'displayName', 'bio', 'avatar', 'country', 'updatedAt'
+      ])
+      && request.resource.data.keys().hasAll([
+        'displayName', 'bio', 'avatar', 'country', 'updatedAt'
+      ])
+      && request.resource.data.displayName is string
+      && request.resource.data.displayName.size() >= 2
+      && request.resource.data.displayName.size() <= 30
+      && request.resource.data.bio is string
+      && request.resource.data.bio.size() <= 120
+      && request.resource.data.avatar in ['👤','👑','🎙️','⭐','🌙','🦁']
+      && request.resource.data.country in ['global','tr','az','kz','kg','uz','tm','cy']
+      && request.resource.data.updatedAt == request.time;
+    }
+    match /users/{uid} {
+      allow get: if isAccountOwner(uid);
+      allow list, delete: if false;
+      allow create, update: if adult() && isAccountOwner(uid) && validProfile();
+    }
+    function validPublicRoom() {
+      let room = request.resource.data;
+      return room.keys().hasOnly([
+        'name', 'region', 'category', 'createdBy', 'status', 'createdAt', 'micMode', 'capacity'
+      ])
+      && room.keys().hasAll([
+        'name', 'region', 'category', 'createdBy', 'status', 'createdAt', 'micMode'
+      ])
+      && room.name is string
+      && room.name.size() >= 2
+      && room.name.size() <= 35
+      && allowedRegion(room.region)
+      && room.category in ['chat', 'music', 'game']
+      && room.createdBy == request.auth.uid
+      && room.status == 'open'
+      && room.get('capacity',8) is int
+      && room.get('capacity',8) in [4,8,12,16]
+      && room.micMode in ['approval','free']
+      && room.createdAt == request.time;
+    }
+    function roomData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+    function roomAccess(roomId) {
+      let room = roomData(roomId);
+      return adult() && room.status == 'open' &&
+        (room.get('access','public') != 'locked' || room.createdBy == request.auth.uid ||
+        exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)));
+    }
+    function ownerOf(roomId) {
+      return adult() && roomData(roomId).createdBy == request.auth.uid;
+    }
+    function canModerate(roomId) {
+      return ownerOf(roomId) || (roomAccess(roomId) &&
+        exists(/databases/$(database)/documents/rooms/$(roomId)/moderators/$(request.auth.uid)));
+    }
+    match /rooms/{roomId} {
+      allow get: if adult();
+      allow list: if adult() && request.query.limit <= 50;
+      allow create: if adult() && validPublicRoom();
+      // Owners and delegated room moderators only change the microphone policy.
+      allow update: if canModerate(roomId)
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micMode'])
+        && resource.data.get('mediaMode','voice') == 'voice'
+        && request.resource.data.micMode in ['approval','free'];
+      allow delete: if false;
+
+      match /moderators/{uid} {
+        allow get: if roomAccess(roomId) && (request.auth.uid == uid || ownerOf(roomId));
+      }
+      match /micRequests/{uid} {
+        allow get: if roomAccess(roomId) && (request.auth.uid == uid || canModerate(roomId));
+        allow list: if roomAccess(roomId) && canModerate(roomId) && request.query.limit <= 50;
+        allow create: if roomAccess(roomId) && isAccountOwner(uid)
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'open'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('micMode','approval') == 'approval'
+          && request.resource.data.keys().hasOnly(['uid','status','createdAt'])
+          && request.resource.data.keys().hasAll(['uid','status','createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time;
+        // Requester may try again after a rejection but cannot self-approve.
+        allow update: if roomAccess(roomId) && ((
+          isAccountOwner(uid)
+          && resource.data.status == 'denied'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','createdAt'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+        ) || (
+          canModerate(roomId)
+          && resource.data.status in ['pending','approved']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decidedAt'])
+          && request.resource.data.status in ['approved','denied']
+          && request.resource.data.decidedAt == request.time
+        ));
+        allow delete: if false;
+      }
+
+      match /memberReports/{reporterUid}/targets/{memberUid} {
+        allow create: if roomAccess(roomId) && isAccountOwner(reporterUid)
+          && memberUid != reporterUid
+          && memberUid.matches('^[A-Za-z0-9_-]{1,128}$')
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'open'
+          && request.resource.data.keys().hasOnly(['reporterUid', 'reason', 'createdAt'])
+          && request.resource.data.reporterUid == reporterUid
+          && request.resource.data.reason == 'inappropriate_conduct'
+          && request.resource.data.createdAt == request.time;
+        allow read, update, delete: if false;
+      }
+
+      match /messages/{messageId} {
+        allow get: if roomAccess(roomId);
+        allow list: if roomAccess(roomId) && request.query.limit <= 100;
+        allow create: if roomAccess(roomId)
+          && request.resource.data.keys().hasOnly(['senderId','text','createdAt'])
+          && request.resource.data.keys().hasAll(['senderId','text','createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 240
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /reports/{reportId} {
+      allow create: if adult()
+        && request.resource.data.keys().hasOnly([
+          'roomId', 'messageId', 'reporterUid', 'reason', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'roomId', 'messageId', 'reporterUid', 'reason', 'createdAt'
+        ])
+        && request.resource.data.roomId is string
+        && request.resource.data.messageId is string
+        && request.resource.data.roomId.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.messageId.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reason == 'inappropriate_content'
+        && request.resource.data.createdAt == request.time
+        && reportId == request.resource.data.roomId + '_' +
+          request.resource.data.messageId + '_' + request.auth.uid
+        && roomAccess(request.resource.data.roomId)
+        && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId));
+      allow read, update, delete: if false;
+    }
+    match /directEntries/{uid}/threads/{id} {
+      allow list: if adult() && isAccountOwner(uid) && request.query.limit <= 50;
+    }
+    function inThread(id) {
+      return adult() &&
+        request.auth.uid in get(/databases/$(database)/documents/directThreads/$(id)).data.members;
+    }
+    function directAllowed(id) {
+      let members = get(/databases/$(database)/documents/directThreads/$(id)).data.members;
+      return !exists(/databases/$(database)/documents/directBlocks/$(id)/by/$(members[0])) &&
+        !exists(/databases/$(database)/documents/directBlocks/$(id)/by/$(members[1]));
+    }
+    match /directThreads/{id}/messages/{messageId} {
+      allow get: if inThread(id);
+      allow list: if inThread(id) && request.query.limit <= 100;
+      allow create: if inThread(id) && directAllowed(id) &&
+        request.resource.data.keys().hasOnly(['senderId','text','createdAt']) &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.text is string && request.resource.data.text.size() >= 1 &&
+        request.resource.data.text.size() <= 500 && request.resource.data.createdAt == request.time;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

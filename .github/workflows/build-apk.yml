@@ -1,0 +1,116 @@
+name: VOXLIVE preview APK
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-preview-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check preinstalled Android SDK
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/platforms" || true
+          ls -la "$ANDROID_HOME/build-tools" || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Check mobile navigation JavaScript
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
+          for(const id of ['view-home','view-admin','view-rooms','view-room','view-messages','view-profile','view-login','view-social','top-all','top-game','regions','featured','promo-open','google-signin','seat-grid','profile-form','notes-form','banner-preview','banner-local-save','banner-export','star-join','star-cancel','star-request','daily-claim','gift-grid','social-friends','quiet-mode','room-search']){
+            if(!html.includes('id="'+id+'"')) throw new Error('Missing screen: '+id);
+          }
+          const match=html.match(/<script>([\s\S]*?)<\/script>/);
+          if(!match) throw new Error('JavaScript is missing');
+          new Function(match[1]);
+          console.log('Navigation screen and JavaScript checks passed.');
+          NODE
+      - name: Test VOXLIVE Banner Studio and weekly event
+        run: node tests/preview-ui.test.js
+      - name: Check Firebase authentication wiring and Firestore rules
+        run: node tests/auth-setup.test.js
+      - name: Test real-time Firebase rooms and moderation intake
+        run: node tests/live-rooms.test.js
+      - name: Test free and owner-approved microphone modes
+        run: node tests/mic-mode.test.js
+      - name: Test native LiveKit audio and Firebase token server
+        run: |
+          node --test functions/tests/*.test.js
+          node tests/voice-setup.test.js
+      - name: Verify OWNER agency and publisher revenue calculations
+        run: node tests/finance.test.js
+      - name: Preserve preview signing key between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: voxlive-preview-debug-key-v1
+      - name: Create stable preview debug signing key if missing
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=VOXLIVE Preview Debug, OU=Development, O=VOXLIVE, C=TR"
+            echo "Created preview-only debug signing keystore. Actions cache preserves it for subsequent builds."
+          else
+            echo "Using existing cached preview-only debug signing keystore."
+          fi
+      - name: Configure Google/Firebase only when project secret is supplied
+        shell: bash
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+            python3 - <<'PY'
+          import json
+          with open('app/google-services.json', encoding='utf-8') as stream:
+              data = json.load(stream)
+          assert data.get('project_info', {}).get('project_id') == 'voxlive-e224f', 'Wrong Firebase project'
+          clients = [c for c in data.get('client', []) if c.get('client_info', {}).get('android_client_info', {}).get('package_name') == 'com.voxlive.app.preview']
+          assert clients, 'VOXLIVE preview Android app missing'
+          assert any(o.get('client_type') == 3 for c in clients for o in c.get('oauth_client', [])), 'Google web OAuth client missing'
+          assert any(o.get('client_type') == 1 and o.get('android_info', {}).get('certificate_hash', '').lower() == '5d03f7f4eaa764c964becd3d5e3289dc25263352' for c in clients for o in c.get('oauth_client', [])), 'Expected SHA-1 Android OAuth client missing'
+          print('VOXLIVE Firebase JSON project, package and Google OAuth clients verified.')
+          PY
+            echo "Firebase config applied from GitHub secret."
+          else
+            echo "No Firebase config secret. APK will show setup-required Google sign in."
+          fi
+      - name: Build installable APK
+        env:
+          VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Show Android debug signing fingerprints for Firebase
+        shell: bash
+        run: |
+          if [ -f "$HOME/.android/debug.keystore" ]; then
+            keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android | grep -E 'SHA1:|SHA256:'
+          else
+            echo "No debug keystore found; generate one before configuring Google OAuth."
+          fi
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VOXLIVE-preview-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
