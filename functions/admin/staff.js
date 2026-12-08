@@ -1,7 +1,7 @@
 'use strict';
 
 const {AdminError} = require('./policy');
-const {collection:banCollection} = require('../account-access');
+const {collection:banCollection,banActive} = require('../account-access');
 
 const permissions = {
   owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms'],
@@ -93,7 +93,7 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     const ref=staff.doc(uid);
     await db.runTransaction(async tx=>{
       const [current,ban]=await tx.getAll(ref,db.collection(banCollection).doc(uid));
-      if(next!=='disabled' && ban.exists)throw new AdminError(400,'Önce hesabın banını kaldır.');
+      if(next!=='disabled' && banActive(ban))throw new AdminError(400,'Önce hesabın banını kaldır.');
       tx.set(ref,{role:next,updatedAt:at,updatedBy:user.uid});
       tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,reason}));
     });

@@ -2,8 +2,14 @@
 
 const collection = 'adminAccountBans';
 
+function banActive(record, now=Date.now()) {
+  if(!record?.exists)return false;
+  const until=record.get('expiresAt');
+  return !until || until.toMillis()>now;
+}
+
 async function accountBanned(db, uid) {
-  return (await db.collection(collection).doc(uid).get()).exists;
+  return banActive(await db.collection(collection).doc(uid).get());
 }
 
 async function evictFromRooms(media, uid) {
@@ -13,4 +19,4 @@ async function evictFromRooms(media, uid) {
     result.reason?.code === 'not_found' || result.reason?.status === 404);
 }
 
-module.exports={collection,accountBanned,evictFromRooms};
+module.exports={collection,banActive,accountBanned,evictFromRooms};

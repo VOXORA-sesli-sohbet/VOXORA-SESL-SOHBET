@@ -338,6 +338,7 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
         connection.instanceFollowRedirects=false
         connection.doOutput=true
         connection.setRequestProperty("Authorization","Bearer "+idToken)
+        connection.setRequestProperty("X-VOXLIVE-Version",BuildConfig.VERSION_CODE.toString())
         connection.setRequestProperty("Content-Type","application/json")
         connection.setRequestProperty("Accept","application/json")
         try {

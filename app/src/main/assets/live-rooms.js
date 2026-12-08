@@ -227,13 +227,14 @@
         var card=document.createElement('div');
         card.className='stage-gift-item';
         var picture=document.createElement('img');
-        picture.src='gifts/'+gift[0]+'.png';
+        if(gift[0])picture.src=gift[0].startsWith('https://')?gift[0]:'gifts/'+gift[0]+'.png';
+        else picture.hidden=true;
         picture.alt='';
         picture.width=52;picture.height=52;
         var name=document.createElement('strong');
         name.textContent=gift[1];
         var cost=document.createElement('small');
-        cost.textContent=gift[2].toLocaleString('tr-TR')+' demo coin';
+        cost.textContent=gift[2].toLocaleString('tr-TR')+(group.name==='Katalog'?' coin':' demo coin');
         card.appendChild(picture);
         card.appendChild(name);
         card.appendChild(cost);
@@ -241,14 +242,34 @@
       });
     }
 
-    groups.forEach(function(group){
-      var button=document.createElement('button');
-      button.type='button';
-      button.textContent=group.name;
-      button.addEventListener('click',function(){showGroup(group);});
-      controls.appendChild(button);
-    });
-    showGroup(groups[0]);
+    function showFilters() {
+      controls.replaceChildren();
+      groups.forEach(function(group){
+        var button=document.createElement('button');
+        button.type='button';
+        button.textContent=group.name;
+        button.addEventListener('click',function(){showGroup(group);});
+        controls.appendChild(button);
+      });
+      showGroup(groups[0]);
+    }
+    showFilters();
+    if(window.VOXLIVECommunityUI){
+      window.VOXLIVECommunityUI.request('giftCatalog').then(function(result){
+        if(!host.contains(grid)||el('stage-overlay').hidden||!Array.isArray(result.items))return;
+        if(!result.items.length){
+          controls.replaceChildren();
+          grid.replaceChildren();
+          notice.textContent='Yayımlanmış hediye yok.';
+          return;
+        }
+        groups=[{name:'Katalog',items:result.items.map(function(item){
+          return [typeof item.imageUrl==='string' && item.imageUrl.startsWith('https://')?item.imageUrl:'',
+            String(item.name),Number(item.amount)||0];
+        })}];
+        showFilters();
+      }).catch(function(){});
+    }
   }
 
   function openStageDialog(mode) {

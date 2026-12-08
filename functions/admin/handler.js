@@ -6,6 +6,8 @@ const {AdminError, reportReference, decision, digest, roomId} = require('./polic
 const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
 const {accountAction} = require('./accounts');
 const {roomAction,ownerOverview} = require('./rooms');
+const {catalogAction}=require('./catalog');
+const {operatingMetrics} = require('./operations');
 const {accountBanned} = require('../account-access');
 
 const assets = new Map([
@@ -14,7 +16,7 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, mediaMetrics = async () => null, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
@@ -52,9 +54,9 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       const required = {
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
-        accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
+        accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomClose:['moderateRooms'],
-        ownerOverview:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
+        settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
       };
@@ -65,10 +67,13 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       if (!granted) throw new AdminError(403,'Bu işlem için yetkin yok.');
       if (action==='resolve') requireRecent(user);
       await rateLimit(db,user.uid);
-      if (['accountDetail','accountBan','accountUnban'].includes(action))
+      if (['accountSearch','accountDetail','accountBan','accountUnban'].includes(action))
         return res.json(await accountAction({action,input:req.body,user,db,auth,at:timestamp(),ownerUid,evict}));
       if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
         return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
+      if(['settingsGet','settingsSave','catalogList','catalogSave'].includes(action))
+        return res.json(await catalogAction({action,input:req.body,user,db,at:timestamp()}));
+      if(action==='operatingMetrics')return res.json(await operatingMetrics(db,mediaMetrics));
       if(action==='ownerOverview')return res.json(await ownerOverview(db));
       if(['roomsList','roomDetail','roomClose'].includes(action))
         return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia}));

@@ -1,5 +1,6 @@
 'use strict';
 
+const {Timestamp}=require('firebase-admin/firestore');
 const {AdminError,roomId} = require('./policy');
 const {requireRecent} = require('./staff');
 
@@ -54,11 +55,13 @@ async function ownerOverview(db){
     db.collection('adminAccountBans'),
     db.collection('adminStaff').where('role','in',['superAdmin','manager','bd']),
     db.collection('adminPartners').where('stage','in',['new','contacted','review']),
-    db.collection('rooms').where('status','==','open').where('mediaMode','==','broadcast')
+    db.collection('rooms').where('status','==','open').where('mediaMode','==','broadcast'),
+    db.collection('adminAccountBans').where('expiresAt','>',Timestamp.fromMillis(0)).where('expiresAt','<=',Timestamp.now())
   ];
-  const [bannedAccounts,assignedStaff,applications,openBroadcasts]=await Promise.all(
+  const [bannedAccounts,assignedStaff,applications,openBroadcasts,expired]=
+    await Promise.all(
     queries.map(async query=>(await query.count().get()).data().count));
-  return {bannedAccounts,assignedStaff,applications,openBroadcasts};
+  return {bannedAccounts:bannedAccounts-expired,assignedStaff,applications,openBroadcasts};
 }
 
 module.exports={roomAction,ownerOverview};

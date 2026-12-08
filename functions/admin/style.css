@@ -37,3 +37,9 @@ form button { justify-self:start; }
 #account-result { overflow-wrap:anywhere; }
 #room-lookup { margin-bottom:16px; }
 #room-result { overflow-wrap:anywhere; }
+
+form input, form textarea, form select { min-width:0; max-width:100%; }
+#settings-form label:has(input[type=checkbox]) { display:flex; gap:10px; align-items:center; min-height:44px; }
+#settings-form input[type=checkbox] { min-height:0; width:20px; height:20px; margin:0; }
+#ban-duration:not([hidden]), #ban-calendar:not([hidden]) { display:grid; gap:8px; }
+#catalog-items, #search-results { margin-bottom:0; }

@@ -10,6 +10,8 @@ const status = text => { el('status').textContent = text; };
 const labels = {pending:'Bekliyor', resolved:'Sonuçlandı', dismissed:'Reddedildi'};
 let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner, selectedAccount, selectedRoom;
 let revision = 0;
+let catalogId;
+let auditItems=[];
 
 async function api(action, payload = {}) {
   const user = auth.currentUser;
@@ -48,12 +50,12 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','rooms','accounts','staff','audit']) el(name).hidden = tab !== name;
+  for (const name of ['partners','rooms','accounts','staff','audit','catalog','settings']) el(name).hidden = tab !== name;
   selectedPartner=selectedAccount=selectedRoom=null;
   el('partner-edit').hidden=true;
   el('account-result').hidden=true;
   el('room-result').hidden=true;
-  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit']) {
+  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','settings']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -67,6 +69,26 @@ async function dashboard() {
   el('cloud-quotas').hidden = true;
   el('owner-overview').hidden=!can('manageStaff');
   if(can('manageStaff')){
+    el('operations-metrics').replaceChildren();
+    el('operations-status').textContent='Kullanım sayıları alınıyor…';
+    void api('operatingMetrics').then(data=>{
+      if(current!==revision)return;
+      el('operations-status').textContent=data.network?'Anlık LiveKit ölçümü':'Anlık LiveKit ölçümü alınamadı.';
+      const metrics=[
+        ['Bugünkü kayıt',data.registrations[0]],['Son 7 gün kayıt',data.registrations[1]],
+        ['Son 30 gün kayıt',data.registrations[2]],['Aktif medya odası',data.network?.rooms],
+        ['Medya bağlantısı',data.network?.connections],['Medyadaki farklı üye',data.network?.unique],
+        ['Dinleyici',data.network?.listeners],['Aktif yayın',data.network?.broadcasts],
+        ['Yayın izleyicisi',data.network?.viewers]
+      ];
+      for(const [name,value] of metrics){
+        const group=document.createElement('div'),term=document.createElement('dt'),count=document.createElement('dd');
+        term.textContent=name;count.textContent=value==null?'—':value.toLocaleString('tr');
+        group.append(term,count);el('operations-metrics').append(group);
+      }
+    }).catch(()=>{
+      if(current===revision)el('operations-status').textContent='Kullanım sayıları alınamadı.';
+    });
     el('owner-overview-status').textContent='Sahip özeti yükleniyor…';
     for(const key of ['bannedAccounts','assignedStaff','applications','openBroadcasts'])
       el('owner-'+key).textContent='—';
@@ -272,8 +294,64 @@ async function lookupAccount(uid){
   if(account.protected)el('account-state').textContent+=' Etkin ekip veya sahip hesabı korunuyor.';
   el('account-decision').hidden=account.protected&&!account.banned;
   el('account-submit').textContent=account.banned?'Banı kaldır':'Ban ver';
+  if(account.banned && account.expiresAt)el('account-state').textContent+=' Bitiş: '+new Date(account.expiresAt).toLocaleString('tr');
+  el('ban-duration').hidden=account.banned;
+  el('ban-period').value='day';
+  syncBanCalendar();
   el('account-reason').value='';
   el('account-result').hidden=false;
+}
+
+function syncBanCalendar(){
+  const custom=!el('ban-duration').hidden && el('ban-period').value==='custom';
+  el('ban-calendar').hidden=!custom;
+  el('ban-end').required=custom;
+}
+
+function editCatalog(item){
+  catalogId=item?.id;
+  el('catalog-editor').reset();
+  el('catalog-mode').textContent=item?'Kaydı düzenle':'Yeni kayıt';
+  if(!item)return;
+  for(const [field,key] of Object.entries({name:'name',description:'description',image:'imageUrl',
+    amount:'amount',price:'priceMinor',days:'durationDays',state:'state'}))
+    el('catalog-'+field).value=item[key];
+}
+
+async function catalog(){
+  const current=selectTab('catalog');
+  const kind=el('catalog-kind').value;
+  const host=el('catalog-items');host.replaceChildren();
+  el('catalog-editor').hidden=true;
+  el('catalog-publish').disabled=kind!=='gift';
+  editCatalog();
+  const data=await api('catalogList',{kind});
+  if(current!==revision)return;
+  el('catalog-editor').hidden=false;
+  const states={draft:'Taslak',published:'Önizlemede',archived:'Arşiv'};
+  if(data.limited)record(host,'İlk 50 kayıt gösteriliyor.');
+  if(!data.items.length)record(host,'Bu türde kayıt yok.');
+  for(const item of data.items){
+    const row=record(host,item.name+' · '+states[item.state]);
+    const button=document.createElement('button');
+    button.type='button';button.textContent='Düzenle';
+    button.addEventListener('click',()=>{editCatalog(item);el('catalog-name').focus();});
+    row.append(button);
+  }
+}
+
+async function settings(){
+  const current=selectTab('settings');
+  el('settings-form').hidden=true;
+  const data=await api('settingsGet');
+  if(current!==revision)return;
+  el('setting-maintenance').checked=data.maintenance;
+  el('setting-voice').checked=data.voiceEnabled;
+  el('setting-broadcast').checked=data.broadcastEnabled;
+  el('setting-version').value=data.minVersion;
+  el('setting-notice').value=data.notice;
+  el('setting-reason').value='';
+  el('settings-form').hidden=false;
 }
 
 async function audit(){
@@ -281,18 +359,30 @@ async function audit(){
   const host=el('audit-items');host.replaceChildren();
   const result=await api('auditList');
   if(current!==revision)return;
-  if(!result.items.length)record(host,'Henüz kayıt yok.');
-  for(const item of result.items){
+  auditItems=result.items;
+  el('audit-filter').value='';
+  filterAudit();
+}
+
+function filterAudit(){
+  const host=el('audit-items');
+  host.replaceChildren();
+  const query=el('audit-filter').value.trim().toLocaleLowerCase('tr');
+  const matches=auditItems.map(item=>{
     const at=item.at?new Date(item.at).toLocaleString('tr'):'';
-    record(host,[at,auditLabels[item.action]||item.action,item.actorUid,item.target,item.reason].filter(Boolean).join(' · '));
-  }
+    return [at,auditLabels[item.action]||item.action,item.actorUid,item.target,item.reason].filter(Boolean).join(' · ');
+  }).filter(line=>line.toLocaleLowerCase('tr').includes(query));
+  if(!matches.length)record(host,'Kayıt bulunamadı.');
+  for(const line of matches)record(host,line);
 }
 
 function resetSession() {
   revision++;
   access = selected = selectedPartner = selectedAccount = selectedRoom = resolver = verificationId = null;
-  for (const list of ['partner-items','staff-items','audit-items','room-items']) el(list).replaceChildren();
-  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision']) el(form).reset();
+  for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items']) el(list).replaceChildren();
+  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
+  auditItems=[];
+  el('audit-filter').value='';
   verifier?.clear();
   verifier = null;
   el('workspace').hidden = true;
@@ -327,6 +417,7 @@ try {
       el('accounts-tab').hidden=!can('moderateAccounts');
       el('staff-tab').hidden=!can('manageStaff');
       el('audit-tab').hidden=!can('reviewAudit');
+      el('catalog-tab').hidden=el('settings-tab').hidden=!can('manageStaff');
       el('workspace').hidden=false;
       if (can('viewDashboard')) await dashboard();
       else if (can('reviewReports')) await list();
@@ -387,7 +478,7 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit})){
+  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,settings})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
   el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
@@ -423,11 +514,50 @@ try {
   el('account-lookup').addEventListener('submit',run(el('account-lookup').querySelector('button'),async ()=>{
     await lookupAccount(el('account-uid').value.trim());
   }));
+  el('audit-filter').addEventListener('input',filterAudit);
+  el('ban-period').addEventListener('change',syncBanCalendar);
+  el('account-search').addEventListener('submit',run(el('account-search').querySelector('button'),async ()=>{
+    const current=revision,host=el('search-results');
+    host.replaceChildren();
+    const result=await api('accountSearch',{name:el('search-name').value});
+    if(current!==revision)return;
+    if(!result.items.length)record(host,'Kullanıcı bulunamadı.');
+    for(const item of result.items){
+      const row=record(host,item.name+' · '+item.uid);
+      const button=document.createElement('button');
+      button.type='button';button.textContent='Hesabı aç';
+      button.addEventListener('click',run(button,()=>lookupAccount(item.uid)));
+      row.append(button);
+    }
+  }));
+  el('catalog-kind').addEventListener('change',run(el('catalog-tab'),catalog));
+  el('catalog-new').addEventListener('click',()=>editCatalog());
+  el('catalog-editor').addEventListener('submit',run(el('catalog-save'),async ()=>{
+    const current=revision;
+    await api('catalogSave',{
+      id:catalogId,kind:el('catalog-kind').value,name:el('catalog-name').value,
+      description:el('catalog-description').value,imageUrl:el('catalog-image').value,
+      amount:el('catalog-amount').valueAsNumber,priceMinor:el('catalog-price').valueAsNumber,
+      durationDays:el('catalog-days').valueAsNumber,state:el('catalog-state').value
+    });
+    if(current===revision){await catalog();status('Katalog kaydı kaydedildi.');}
+  }));
+  el('settings-form').addEventListener('submit',run(el('settings-save'),async ()=>{
+    const current=revision;
+    await api('settingsSave',{maintenance:el('setting-maintenance').checked,
+      voiceEnabled:el('setting-voice').checked,broadcastEnabled:el('setting-broadcast').checked,
+      minVersion:el('setting-version').valueAsNumber,notice:el('setting-notice').value,reason:el('setting-reason').value});
+    if(current===revision){await settings();status('Sistem ayarları kaydedildi.');}
+  }));
   el('account-decision').addEventListener('submit',run(el('account-submit'),async ()=>{
     const account=selectedAccount;
     if(!account)return;
     const result=await api(account.banned?'accountUnban':'accountBan',{
-      uid:account.uid,reason:el('account-reason').value
+      uid:account.uid,reason:el('account-reason').value,
+      ...(!account.banned?{
+        duration:el('ban-period').value,
+        ...(el('ban-period').value==='custom'?{expiresAt:new Date(el('ban-end').value).toISOString()}:{})
+      }:{})
     });
     if(selectedAccount?.uid!==account.uid)return;
     await lookupAccount(account.uid);

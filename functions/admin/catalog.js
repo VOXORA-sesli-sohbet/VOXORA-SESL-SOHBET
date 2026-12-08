@@ -1,0 +1,78 @@
+'use strict';
+
+const {AdminError}=require('./policy');
+const {requireRecent}=require('./staff');
+const {path,appSettings}=require('../platform-settings');
+const kinds=['coinPackage','gift','vip','svip','nobility','store','task','event','announcement'];
+
+function text(value,max,required=false){
+  if(value===undefined&&!required)return '';
+  if(typeof value!=='string'||value.trim().length>max||(required&&!value.trim()))
+    throw new AdminError(400,'Metin alanı geçersiz.');
+  return value.trim();
+}
+function whole(value,maximum){
+  if(!Number.isSafeInteger(value)||value<0||value>maximum)throw new AdminError(400,'Sayısal değer geçersiz.');
+  return value;
+}
+function cover(value){
+  const input=text(value,700);
+  if(!input)return '';
+  let parsed;
+  try{parsed=new URL(input);}catch{throw new AdminError(400,'Geçerli bir HTTPS görsel adresi gir.');}
+  if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw new AdminError(400,'Geçerli bir HTTPS görsel adresi gir.');
+  return parsed.href;
+}
+async function catalogAction({action,input,user,db,at}){
+  const catalog=db.collection('adminCatalog');
+  const audit=db.collection('adminAudit');
+  if(action==='settingsGet')return appSettings(db);
+  if(action==='catalogList'){
+    if(!kinds.includes(input.kind))throw new AdminError(400,'Katalog türü geçersiz.');
+    const rows=await catalog.where('kind','==',input.kind).limit(51).get();
+    return {items:rows.docs.slice(0,50).map(doc=>({id:doc.id,...doc.data()})),limited:rows.size>50};
+  }
+  requireRecent(user);
+  if(action==='settingsSave'){
+    const {maintenance,voiceEnabled,broadcastEnabled}=input;
+    if([maintenance,voiceEnabled,broadcastEnabled].some(value=>typeof value!=='boolean'))
+      throw new AdminError(400,'Ayarlar geçersiz.');
+    const settings={maintenance,voiceEnabled,broadcastEnabled,minVersion:whole(input.minVersion,1000000),
+      notice:text(input.notice,240)};
+    const reason=text(input.reason,500,true);
+    if(reason.length<8)throw new AdminError(400,'Ayar değişikliği için en az 8 karakter gerekçe gir.');
+    await db.runTransaction(async tx=>{
+      tx.set(db.doc(path),settings);
+      tx.create(audit.doc(),{actorUid:user.uid,action:'settings.update',target:'app',reason,at});
+    });
+    return settings;
+  }
+  if(!kinds.includes(input.kind))throw new AdminError(400,'Katalog türü geçersiz.');
+  if(input.id!==undefined && (typeof input.id!=='string'||!/^[a-zA-Z0-9]{20}$/.test(input.id)))
+    throw new AdminError(400,'Katalog kaydı geçersiz.');
+  const ref=input.id?catalog.doc(input.id):catalog.doc();
+  if(!['draft','published','archived'].includes(input.state))throw new AdminError(400,'Katalog durumu geçersiz.');
+  if(input.state==='published'&&input.kind!=='gift')throw new AdminError(409,'Bu türün mobil bağlantısı henüz hazır değil. Taslak olarak kaydet.');
+  const values={
+    kind:input.kind,name:text(input.name,80,true),description:text(input.description,320),
+    imageUrl:cover(input.imageUrl),amount:whole(input.amount,100000000),
+    priceMinor:whole(input.priceMinor,100000000),durationDays:whole(input.durationDays,3650),
+    state:input.state,updatedAt:at
+  };
+  const published=db.collection('publishedGiftCatalog').doc(ref.id);
+  await db.runTransaction(async tx=>{
+    const previous=await tx.get(ref);
+    if(input.id && (!previous.exists||previous.get('kind')!==input.kind))
+      throw new AdminError(404,'Katalog kaydı bulunamadı.');
+    tx.set(ref,values);
+    if(input.kind==='gift'){
+      if(values.state==='published'){
+        const {name,description,imageUrl,amount}=values;
+        tx.set(published,{name,description,imageUrl,amount,updatedAt:at});
+      }else tx.delete(published);
+    }
+    tx.create(audit.doc(),{actorUid:user.uid,action:'catalog.save',target:ref.id,kind:values.kind,at});
+  });
+  return {id:ref.id};
+}
+module.exports={catalogAction};

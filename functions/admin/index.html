@@ -38,6 +38,8 @@
         <button id="rooms-tab" type="button">Odalar ve yayınlar</button>
         <button id="accounts-tab" type="button">Hesaplar ve banlar</button>
         <button id="staff-tab" type="button">Ekip yetkileri</button>
+        <button id="catalog-tab" type="button">Katalog</button>
+        <button id="settings-tab" type="button">Sistem ayarları</button>
         <button id="audit-tab" type="button">İşlem geçmişi</button>
       </nav>
       <section id="dashboard" hidden>
@@ -50,6 +52,8 @@
         <section id="owner-overview" hidden aria-labelledby="owner-overview-title">
           <h2 id="owner-overview-title">Sahip özeti</h2>
           <p id="owner-overview-status" role="status"></p>
+          <p id="operations-status" role="status"></p>
+          <dl id="operations-metrics" class="metrics"></dl>
           <dl class="metrics">
             <div><dt>Banlı hesaplar</dt><dd id="owner-bannedAccounts">—</dd></div>
             <div><dt>Panelden yetkilendirilen ekip</dt><dd id="owner-assignedStaff">—</dd></div>
@@ -158,10 +162,21 @@
           <input id="account-uid" maxlength="128" required>
           <button class="primary">Hesabı bul</button>
         </form>
+        <form id="account-search" class="detail">
+          <label for="search-name">Tam kullanıcı adı</label>
+          <input id="search-name" minlength="2" maxlength="30" required>
+          <button class="primary">Kullanıcı ara</button>
+          <ul id="search-results" class="records"></ul>
+        </form>
         <section id="account-result" class="detail" hidden>
           <h2 id="account-name"></h2>
           <p id="account-state"></p>
           <form id="account-decision">
+            <div id="ban-duration">
+              <label for="ban-period">Ban süresi</label>
+              <select id="ban-period"><option value="day">24 saat</option><option value="week">7 gün</option><option value="custom">Özel tarih</option><option value="permanent">Kalıcı</option></select>
+              <div id="ban-calendar" hidden><label for="ban-end">Bitiş zamanı (telefonun yerel saati)</label><input type="datetime-local" id="ban-end"></div>
+            </div>
             <label for="account-reason">Gerekçe</label>
             <textarea id="account-reason" minlength="8" maxlength="500" required></textarea>
             <button id="account-submit" type="submit" class="primary"></button>
@@ -186,8 +201,49 @@
         </form>
         <ul id="staff-items" class="records"></ul>
       </section>
+      <section id="catalog" hidden>
+        <h1>Katalog</h1>
+        <p>Yayımlanan hediyeler mobilde önizlenir. Diğer türleri taslak olarak hazırlayabilirsin.</p>
+        <label for="catalog-kind">Katalog türü</label>
+        <select id="catalog-kind">
+          <option value="gift">Hediye</option><option value="coinPackage">Coin paketi</option>
+          <option value="vip">VIP</option><option value="svip">SVIP</option><option value="nobility">Soyluluk</option>
+          <option value="store">Mağaza</option><option value="task">Görev</option><option value="event">Etkinlik</option>
+          <option value="announcement">Duyuru</option>
+        </select>
+        <form id="catalog-editor" class="detail">
+          <h2 id="catalog-mode">Yeni kayıt</h2>
+          <label for="catalog-name">Ad</label><input id="catalog-name" maxlength="80" required>
+          <label for="catalog-description">Açıklama</label><textarea id="catalog-description" maxlength="320"></textarea>
+          <label for="catalog-image">Görsel adresi (HTTPS)</label><input id="catalog-image" type="url" maxlength="700">
+          <label for="catalog-amount">Coin miktarı</label><input id="catalog-amount" type="number" min="0" max="100000000" value="0" required>
+          <label for="catalog-price">Fiyat (kuruş)</label><input id="catalog-price" type="number" min="0" max="100000000" value="0" required>
+          <label for="catalog-days">Süre (gün)</label><input id="catalog-days" type="number" min="0" max="3650" value="0" required>
+          <label for="catalog-state">Durum</label><select id="catalog-state">
+            <option value="draft">Taslak</option><option id="catalog-publish" value="published">Önizlemede yayımla</option><option value="archived">Arşivle</option>
+          </select>
+          <button id="catalog-save" class="primary">Kaydet</button>
+          <button id="catalog-new" type="button">Yeni kayıt</button>
+        </form>
+        <ul id="catalog-items" class="records"></ul>
+      </section>
+      <section id="settings" hidden>
+        <h1>Sistem ayarları</h1>
+        <form id="settings-form" class="detail" hidden>
+          <label><input id="setting-maintenance" type="checkbox"> Bakım modu</label>
+          <label><input id="setting-voice" type="checkbox"> Sesli odalara izin ver</label>
+          <label><input id="setting-broadcast" type="checkbox"> Canlı yayınlara izin ver</label>
+          <label for="setting-version">Gerekli en düşük Android sürüm kodu (0 = kapalı)</label>
+          <input id="setting-version" type="number" min="0" max="1000000" required>
+          <label for="setting-notice">Bakım mesajı</label><textarea id="setting-notice" maxlength="240"></textarea>
+          <label for="setting-reason">Değişiklik gerekçesi</label><textarea id="setting-reason" minlength="8" maxlength="500" required></textarea>
+          <button id="settings-save" class="primary">Ayarları kaydet</button>
+        </form>
+      </section>
       <section id="audit" hidden>
         <h1>İşlem geçmişi</h1>
+        <label for="audit-filter">Son 30 kayıtta kullanıcı, hedef, işlem veya gerekçe ara</label>
+        <input id="audit-filter" type="search" maxlength="128">
         <ul id="audit-items" class="records"></ul>
       </section>
     </div>

@@ -24,13 +24,14 @@ function configuredMedia() {
 const {validRoomIds, summarizeParticipants} = require('./room-presence');
 
 const {CommunityError,runCommunity,requireAdult,roomAccess} = require('./community');
+const {appSettings}=require('./platform-settings');
 const {accountBanned,evictFromRooms} = require('./account-access');
 async function verifyActiveAccount(token) {
  const account=await getAuth().verifyIdToken(token,true);
  if(await accountBanned(getFirestore(),account.uid))throw new CommunityError(403,'Hesabın askıya alındı.');
  return account;
 }
-const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment']);
+const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog']);
 
 exports.voiceToken=onRequest({
  region:'europe-west1',secrets:[API_KEY,API_SECRET],
@@ -46,9 +47,24 @@ exports.voiceToken=onRequest({
  if(!/^Bearer [A-Za-z0-9_\-\.]+$/.test(authHeader)) {
    return res.status(401).json({error:'UNAUTHORIZED'});
  }
+ async function readPolicy() {
+   const policy=await appSettings(getFirestore());
+   if(policy.maintenance)throw new CommunityError(503,policy.notice || 'Uygulama bakımda.');
+   const version=Number(req.get('X-VOXLIVE-Version'));
+   if(policy.minVersion>0 && (!Number.isSafeInteger(version)||version<policy.minVersion))
+     throw new CommunityError(426,'Devam etmek için VOXLİVE’ı güncelle.');
+   return policy;
+ }
+ let policy;
  if (communityActions.has(req.body.action)) {
    try {
      const account = await verifyActiveAccount(authHeader.slice(7));
+     policy=await readPolicy();
+     if(req.body.action==='createMediaRoom' &&
+       (req.body.mediaMode==='broadcast' ? !policy.broadcastEnabled : !policy.voiceEnabled))
+       return res.status(403).json({message:'Bu oda türü şu anda kapalı.'});
+     if(req.body.action==='createLockedRoom'&&!policy.voiceEnabled)
+       return res.status(403).json({message:'Sesli odalar şu anda kapalı.'});
      return res.json(await runCommunity(getFirestore(),account,req.body,() => FieldValue.serverTimestamp()));
    } catch (error) {
      if (error instanceof CommunityError) return res.status(error.status).json({message:error.message});
@@ -68,11 +84,15 @@ exports.voiceToken=onRequest({
   serverUrl,
   verifyFirebaseToken:async token=>{
     const account = await verifyActiveAccount(token);
-    if (supportedSignIn(account)) await requireAdult(getFirestore(),account.uid);
+    if (supportedSignIn(account)) {
+      await requireAdult(getFirestore(),account.uid);
+      policy=await readPolicy();
+    }
     return account;
   },
   getPublicRoom:async (id,uid)=>{
     const document=await getFirestore().collection('rooms').doc(id).get();
+    if(document.get('mediaMode')==='broadcast' ? !policy.broadcastEnabled : !policy.voiceEnabled)return null;
     return await roomAccess(getFirestore(), document, uid) ? document.data() : null;
   },
   isMicApproved:async (roomId,uid)=>{
@@ -110,7 +130,8 @@ exports.voiceToken=onRequest({
       return res.status(403).json({error:'UNSUPPORTED_SIGN_IN'});
     const db = getFirestore();
     const rooms = await db.getAll(...ids.map(id => db.collection('rooms').doc(id)));
-    const accessible = await Promise.all(rooms.map(room => roomAccess(db,room,account.uid)));
+    const accessible = await Promise.all(rooms.map(room =>
+      (room.get('mediaMode')==='broadcast' ? policy.broadcastEnabled : policy.voiceEnabled) && roomAccess(db,room,account.uid)));
     const open = rooms.filter((_,index) => accessible[index]);
     const active = open.length ? await service.listRooms(open.map(room => 'voxlive-'+room.id)) : [];
     const activeNames = new Set(active.map(room => room.name));
@@ -209,6 +230,7 @@ exports.syncMicRequest=onDocumentUpdated({
 const {FieldValue} = require('firebase-admin/firestore');
 const {createAdminHandler} = require('./admin/handler');
 const {serverHealth} = require('./admin/health');
+const {mediaMetrics} = require('./admin/operations');
 const ADMIN_HEALTH_HOST = defineString('ADMIN_HEALTH_HOST', {default:''});
 const ADMIN_HEALTH_TOKEN = defineSecret('ADMIN_HEALTH_TOKEN');
 const ADMIN_WEB_API_KEY = defineString('ADMIN_WEB_API_KEY', {default:''});
@@ -223,6 +245,7 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
     db:getFirestore(),
     ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
     evict:uid => evictFromRooms(voiceRoomService(),uid),
+    mediaMetrics:() => mediaMetrics(voiceRoomService(),getFirestore()),
     closeMedia:async id=>{
       try { await voiceRoomService().deleteRoom('voxlive-'+id); }
       catch(error) { if(!isMissingParticipant(error))throw error; }

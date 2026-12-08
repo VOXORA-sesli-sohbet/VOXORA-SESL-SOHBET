@@ -18,7 +18,7 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   skip:! /^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')
 },async ()=>{
   const {initializeApp}=require('firebase-admin/app');
-  const {getFirestore,FieldValue}=require('firebase-admin/firestore');
+  const {getFirestore,FieldValue,Timestamp}=require('firebase-admin/firestore');
   const db=getFirestore(initializeApp({projectId:'demo-voxlive-staff'},'staff-test'));
   const {createAdminHandler}=require('../admin/handler');
   const claims={super:{superAdmin:true}};
@@ -60,6 +60,24 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('owner','staffSet',{uid:'member',role:'manager',reason})).code,400);
     assert.equal((await call('super','accountUnban',{uid:'member',reason})).banned,false);
     assert.equal((await call('super','accountDetail',{uid:'member'})).banned,false);
+    await db.doc('users/member').set({displayName:'Deneme Üye'});
+    assert.deepEqual((await call('super','accountSearch',{name:'Deneme Üye'})).items,[{uid:'member',name:'Deneme Üye'}]);
+    assert.equal((await call('super','accountBan',{uid:'member',reason,duration:'day'})).code,200);
+    assert((await call('super','accountDetail',{uid:'member'})).expiresAt>Date.now());
+    await db.doc('adminAccountBans/member').update({expiresAt:Timestamp.fromMillis(Date.now()-1000)});
+    assert.equal((await call('super','accountDetail',{uid:'member'})).banned,false);
+    await call('super','accountUnban',{uid:'member',reason});
+    const configuration={maintenance:true,voiceEnabled:false,broadcastEnabled:false,minVersion:12,notice:'Bakım',reason};
+    assert.equal((await call('super','settingsSave',configuration)).code,403);
+    assert.equal((await call('owner','settingsSave',configuration)).code,200);
+    assert.equal((await call('owner','settingsGet')).maintenance,true);
+    const gift={kind:'gift',name:'Gül',state:'published',amount:10,priceMinor:0,durationDays:0};
+    const giftResult=await call('owner','catalogSave',gift);
+    assert.equal(giftResult.code,200);
+    assert.equal((await db.doc('publishedGiftCatalog/'+giftResult.id).get()).get('amount'),10);
+    assert.equal((await call('owner','catalogSave',{...gift,kind:'coinPackage'})).code,409);
+    assert.equal((await call('owner','catalogSave',{...gift,id:giftResult.id,state:'archived'})).code,200);
+    assert.equal((await db.doc('publishedGiftCatalog/'+giftResult.id).get()).exists,false);
     const applicant=await call('bd','partnerCreate',{kind:'agency',name:'Ajans A',note:'İlk görüşme'});
     const other=await call('bd','partnerCreate',{kind:'publisher',name:'Yayıncı B'});
     assert.equal(applicant.code,200);

@@ -1,0 +1,45 @@
+# VOXLİVE Uygulama Sahibi paneli
+
+Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas değişikliklerde yakın zamanda yeniden doğrulanmış bir oturum ve uygun rol gerekir.
+
+| No | İstenen işlev | Durum |
+|---:|---|---|
+| 1 | Üye ve çevrim içi sayısı | Firestore'daki kayıtlı profil sayısı ve anlık LiveKit üye sayısı. Uygulama genelinde çevrim içi durum henüz ölçülmüyor. |
+| 2 | Gerçek oda ve yayın verisi | Aktif medya odaları, bağlantılar, yayınlar ve izleyiciler LiveKit üzerinden ölçülür. Ölçüm alınamazsa panel boş değer gösterir. |
+| 3 | Büyüme | İstanbul saatine göre bugün, son 7 gün ve son 30 gündeki tamamlanan kayıt sayıları. |
+| 4 | Bekleyen işler | Ajans ve yayıncı başvurusu sayısı ile şikâyet listesi var. Birleşik iş kuyruğu eksik. |
+| 5 | Kullanıcı arama ve geçmiş | Kimlik veya tam kullanıcı adı araması ve ban durumu var. Hesap bazında tam geçmiş eksik. |
+| 6 | Süreli ve kalıcı ban | 24 saat, 7 gün, özel tarih veya kalıcı ban ve kaldırma. Süreyi backend ve Firestore doğrular. |
+| 7 | Hesaba özel işlev kısıtları | Mesaj, yayın ve oda yetkilerinin ayrı kısıtlanması eksik. |
+| 8 | İtiraz | Kullanıcının itiraz göndermesi ve takip etmesi eksik. |
+| 9 | Oda moderasyonu | Panelden oda inceleme ve kapatma var. Katılımcıyı panelden susturma veya çıkarma eksik. |
+| 10 | Yayın moderasyonu | Yayın oturumunu panelden kapatma var. Uyarı, ihlal ve yayın yasağı eksik. |
+| 11 | Şikâyet ve hesap doğrulama | Şikâyet inceleme ve karar kaydı var. Doğrulama başvurusu ve belge inceleme eksik. |
+| 12 | Rol ve yetki | Uygulama Sahibi, Süper Admin, Menajer ve BD Ekibi hazır rolleri var. Kişiye özel yetki düzenleyici eksik. |
+| 13 | Denetim geçmişi | Son 30 işlemde metin filtresi var. Tüm geçmişte tarih aralığı ve dışa aktarma eksik. |
+| 14 | Ajans yönetimi | Başvuru ve menajer atama var. Ajans üyeliği ve kapsamlı ajans yönetimi eksik. |
+| 15 | Ajans devri | Ajans sahipliğinin devri eksik. |
+| 16 | BD iş akışı | Başvuru ekleme, kendi adaylarını takip etme ve incelemeye iletme var. |
+| 17 | Menajer yönetimi | Atanan kayıtlar, takip durumu ve sonraki görüşme var. Performans raporları eksik. |
+| 18 | Coin paketleri | Panelde taslak kaydı var. Ürün eşlemesi ve mağaza ödeme doğrulaması eksik. |
+| 19 | Hediye kataloğu | Düzenleme, arşivleme ve Android sesli odada önizleme var. Hediye gönderme ve bakiye hareketi eksik. |
+| 20 | Cüzdan ve hareketler | Gerçek işlem defteri ve bakiye hareketleri eksik. |
+| 21 | İki yönetici onayı | Manuel bakiye işlemi ve çift onay eksik. |
+| 22 | Gelir paylaşımı | Uygulamada bağımsız hesaplayıcı var. Doğrulanmış satışlarla beslenen finansal rapor eksik. |
+| 23 | Ödeme talepleri | Yayıncı ödemeleri ve mutabakat eksik. |
+| 24 | İade | Ödeme sağlayıcısına bağlı iade ve ters bakiye işlemleri eksik. |
+| 25 | VIP, SVIP ve soyluluk | Taslak yönetimi var. Üyelik ve ayrıcalık uygulaması eksik. |
+| 26 | Mağaza | Ürün ve görsel taslağı var. Satın alma ve profil kullanım hakkı eksik. |
+| 27 | Görev ve etkinlik | Taslak yönetimi var. Takip, katılım ve ödül dağıtımı eksik. |
+| 28 | Duyuru ve öne çıkarma | Duyuru taslağı var. Mobil iletim ve öne çıkarma eksik. |
+| 29 | Sistem ayarları | Bakım modu, bakım mesajı, minimum Android sürüm kodu ve ses/yayın açma kapama kaydedilir. Etkin medya oturumlarını anında durdurmak için panelde oda kapatmayı kullan. |
+| 30 | Gizlilik ve güvenlik | MFA, rol denetimi ve denetim kaydı var. Mesaj incelemesi bildirilen içerikle sınırlı. Uygulamadan hesap silme ve saklama süreci eksik. |
+
+## Dağıtım sırası
+
+1. Firebase `voxlive-9be45` için güncel `firestore.rules` dosyasını yayımla. Yeni Android sürümünün giriş kontrolü `publicSettings/app` belgesini okuyabilmelidir.
+2. Render backend ile admin panelini aynı commit'ten dağıt. Firebase proje kimliğini ve admin web yapılandırmasını koru. Uygulama Sahibi UID'si için `VOXLIVE_OWNER_UID` kullan. LiveKit ortam değişkenleri sunucuda kalır.
+3. `/readyz` üzerinde Firestore ve LiveKit'in hazır olduğunu doğrula. MFA ile paneli açıp sunucu ve erişim testi yap.
+4. Yeni Android sürümünü dağıtıp giriş ve iki telefonla ses testi yap. Minimum sürüm kodunu ancak yeni APK kullanıcılarca indirilebilir olduktan sonra artır.
+
+Varsayılan sistem ayarları bakım kapalı, minimum sürüm kontrolü kapalı, sesli odalar ve yayınlar açık şeklindedir. Android derleme, emülatör ve tarayıcı kontrolleri üretimde gerçek ödeme veya iki telefon arasında medya aktarımını doğrulamaz.

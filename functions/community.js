@@ -86,6 +86,13 @@ async function runCommunity(db, user, input, time) {
   }
   await requireAdult(db,uid);
   await rateLimit(db,'account:'+uid,90,60000);
+  if (action === 'giftCatalog') {
+    const rows=await db.collection('publishedGiftCatalog').limit(50).get();
+    return {items:rows.docs.map(doc=>{
+      const {name,description,imageUrl,amount}=doc.data();
+      return {id:doc.id,name,description,imageUrl,amount};
+    })};
+  }
   if (action === 'discover') {
     const docs = typeof input.uid === 'string' && input.uid
       ? [await db.doc('directory/'+checkedUid(input.uid)).get()]

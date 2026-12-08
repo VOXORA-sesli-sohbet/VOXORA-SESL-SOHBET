@@ -444,10 +444,30 @@ public class MainActivity extends Activity {
             return;
         }
         String uid = user.getUid();
+        database.document("publicSettings/app").get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(settings -> {
+                    if (!isStillSignedIn(uid)) return;
+                    Long minimum = settings.getLong("minVersion");
+                    if (Boolean.TRUE.equals(settings.getBoolean("maintenance"))) {
+                        String notice = settings.getString("notice");
+                        emit("signed_out", notice == null || notice.isEmpty() ? "VOXLİVE bakımda." : notice, null, null);
+                    } else if (minimum != null && minimum > BuildConfig.VERSION_CODE) {
+                        emit("signed_out", "Devam etmek için VOXLİVE’ı güncelle.", null, null);
+                    } else {
+                        checkAccountBan(user, uid);
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (isStillSignedIn(uid)) emit("signed_out","Uygulama ayarları doğrulanamadı. Tekrar dene.",null,null);
+                });
+    }
+
+    private void checkAccountBan(FirebaseUser user, String uid) {
         database.collection("adminAccountBans").document(uid).get(com.google.firebase.firestore.Source.SERVER)
                 .addOnSuccessListener(ban -> {
                     if (!isStillSignedIn(uid)) return;
-                    if (ban.exists()) {
+                    com.google.firebase.Timestamp expires = ban.getTimestamp("expiresAt");
+                    if (ban.exists() && (expires == null || expires.toDate().getTime() > System.currentTimeMillis())) {
                         signOutUser();
                         emit("signed_out", "VOXLİVE hesabın askıya alındı.", null, null);
                     } else {

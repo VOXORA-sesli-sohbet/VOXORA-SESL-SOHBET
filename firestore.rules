@@ -5,8 +5,29 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider in ['google.com','phone'];
     }
     function loggedIn() {
-      return supportedAccount() &&
-        !exists(/databases/$(database)/documents/adminAccountBans/$(request.auth.uid));
+      return supportedAccount() && !banInEffect(request.auth.uid) && !maintenanceEnabled();
+    }
+    function appSettingsRef() {
+      return /databases/$(database)/documents/publicSettings/app;
+    }
+    function maintenanceEnabled() {
+      let ref = appSettingsRef();
+      return exists(ref) && get(ref).data.get('maintenance',false);
+    }
+    function voiceEnabled() {
+      let ref = appSettingsRef();
+      return !exists(ref) || get(ref).data.get('voiceEnabled',true);
+    }
+    match /publicSettings/app {
+      allow get: if true;
+    }
+    match /publishedGiftCatalog/{giftId} {
+      allow list: if adult() && request.query.limit <= 50;
+    }
+    function banInEffect(uid) {
+      let ref = /databases/$(database)/documents/adminAccountBans/$(uid);
+      return exists(ref) &&
+        (get(ref).data.get('expiresAt',null) == null || get(ref).data.expiresAt > request.time);
     }
     match /adminAccountBans/{uid} {
       allow get: if supportedAccount() && request.auth.uid == uid;
@@ -83,7 +104,7 @@ service cloud.firestore {
     match /rooms/{roomId} {
       allow get: if adult();
       allow list: if adult() && request.query.limit <= 50;
-      allow create: if adult() && validPublicRoom();
+      allow create: if adult() && voiceEnabled() && validPublicRoom();
       // Owners and delegated room moderators only change the microphone policy.
       allow update: if canModerate(roomId)
         && resource.data.status == 'open'
