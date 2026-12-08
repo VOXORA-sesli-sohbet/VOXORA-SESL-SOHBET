@@ -264,7 +264,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div id="directory-results" aria-live="polite"></div>
   <details id="directory-search-panel" class="directory-search-panel"><summary>Üye ara</summary>
   <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
-   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
+   <input id="directory-id" inputmode="numeric" pattern="[1-9][0-9]{7}" minlength="8" maxlength="8" autocomplete="off" placeholder="Örn. 10000000" aria-describedby="directory-id-note"><small id="directory-id-note">8 haneli sayısal VOXLİVE ID</small>
    <button type="submit" class="outline"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"> Ara</button>
   </form>
   </details>
@@ -522,7 +522,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
     <div class="profile-identity">
       <h2 id="profile-heading">Google hesabı</h2>
-      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="Google / Firebase kimliği">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
+      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="VOXLİVE kullanıcı numarası">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
       <p id="profile-region-preview" class="profile-region">🌐 Global</p>
       <span id="profile-gender"></span>
       <span id="profile-account-badge" class="profile-verification">Giriş gerekli</span>
@@ -1313,11 +1313,11 @@ el('google-signin').addEventListener('click',function(){
   }
 });
 el('copy-profile-id').addEventListener('click',function(){
- if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyAccountId==='function'){
-  window.VOXLIVEAuth.copyAccountId();
- }else{
-  notify('ID kopyalama Android uygulamasında kullanılabilir.');
- }
+ var id=cloudAccount&&cloudAccount.publicId;
+ if(!/^[1-9][0-9]{7}$/.test(id||''))return notify('Sayısal ID henüz yüklenmedi.');
+ if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyPublicId==='function')
+  window.VOXLIVEAuth.copyPublicId(id);
+ else notify('ID kopyalama Android uygulamasında kullanılabilir.');
 });
 document.querySelectorAll('[data-update-check]').forEach(function(button){
  button.addEventListener('click',function(){
@@ -1362,6 +1362,7 @@ el('notes-form').addEventListener('submit',function(e){
 // Google/Firebase session state is in memory only. Never store ID tokens or
 // privileges in localStorage. Cloud profiles are keyed by native Firebase UID.
 var cloudAccount=null,cloudProfile=null,authReady=false;
+var publicIdRevision=0;
 window.VOXLIVEUI={
  feedback:notify,
  isAuthenticated:function(){return authReady&&!!cloudAccount;},
@@ -1426,7 +1427,7 @@ function renderProfile(){
  el('profile-region-preview').textContent=regionLabels[profile.profileCountry]||regionLabels.global;
  el('profile-bio-preview').textContent=profile.profileBio||'Henüz kendini tanıtan bir yazı eklemedin.';
  el('profile-account-badge').textContent=cloudAccount?(cloudAccount.email?'Google hesabı':'Telefonla doğrulandı'):'Giriş gerekli';
- el('profile-id-preview').textContent=cloudAccount&&cloudAccount.uid?cloudAccount.uid:'Giriş gerekli';
+ el('profile-id-preview').textContent=cloudAccount?(cloudAccount.publicId||'ID yükleniyor…'):'Giriş gerekli';
  el('profile-charisma').textContent='Henüz aktif değil';
 }
 el('profile-edit-open').addEventListener('click',function(){
@@ -1462,7 +1463,21 @@ window.voxliveAuthUpdate=function(payload){
   el('phone-signin').disabled=false;
   authReady=true;
   document.body.classList.add('auth-verified');
-  cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||'')};
+  var nextPublicIdRevision=++publicIdRevision;
+  cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||''),publicId:''};
+  if(window.VOXLIVECommunityUI&&typeof window.VOXLIVECommunityUI.request==='function'){
+   window.VOXLIVECommunityUI.request('publicId').then(function(data){
+    if(nextPublicIdRevision!==publicIdRevision||!cloudAccount||cloudAccount.uid!==payload.uid)return;
+    if(typeof data.publicId==='string'&&/^[1-9][0-9]{7}$/.test(data.publicId)){
+     cloudAccount.publicId=data.publicId;renderProfile();
+    }else{
+     el('profile-id-preview').textContent='ID alınamadı';
+    }
+   }).catch(function(){
+    if(nextPublicIdRevision===publicIdRevision&&cloudAccount&&cloudAccount.uid===payload.uid)
+     el('profile-id-preview').textContent='ID alınamadı · Tekrar giriş yap';
+   });
+  }
   if(payload.profile&&typeof payload.profile.displayName==='string'){
    cloudProfile={
     nickname:payload.profile.displayName.slice(0,30),
@@ -1485,6 +1500,7 @@ window.voxliveAuthUpdate=function(payload){
   }
  }else if(status==='signed_out'||status==='unconfigured'){
   registrationUid='';
+  publicIdRevision++;
   authReady=false;
   document.body.classList.remove('auth-verified');
   cloudAccount=null;cloudProfile=null;
