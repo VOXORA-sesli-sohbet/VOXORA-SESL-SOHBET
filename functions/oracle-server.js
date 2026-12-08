@@ -6,6 +6,20 @@ const {RoomServiceClient,TrackSource} = require('livekit-server-sdk');
 const {mediaProvider} = require('./media-provider');
 const {deploymentReadiness} = require('./deployment-readiness');
 const {collection:banCollection,banActive} = require('./account-access');
+const {findRenderFirebaseCredentials}=require('./render-firebase');
+let firebaseSource=process.env.GOOGLE_APPLICATION_CREDENTIALS?'explicit':'default';
+if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+  const locations=['/etc/secrets'];
+  if(process.env.RENDER==='true')locations.push(process.cwd(),__dirname,require('node:path').dirname(__dirname));
+  const credentials=findRenderFirebaseCredentials('voxlive-9be45',new Set(locations));
+  if (credentials) {
+    process.env.GOOGLE_APPLICATION_CREDENTIALS=credentials;
+    firebaseSource='file';
+    console.info('Firebase credential source: matching Render secret file');
+  } else if(process.env.RENDER==='true') {
+    console.warn('Firebase credential source: no unique secret file for the configured project');
+  }
+}
 const functions = require('./index');
 const provider = mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL,process.env.LIVEKIT_INTERNAL_URL);
 
@@ -15,9 +29,21 @@ if (!provider || !process.env.LIVEKIT_API_KEY?.trim() || !process.env.LIVEKIT_AP
 const db = getFirestore();
 const media = new RoomServiceClient(provider.serviceUrl,
   process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET);
+let firestoreIssue;
 const readiness = deploymentReadiness({
   livekit: () => media.listRooms(),
-  firestore: () => db.collection('rooms').limit(1).select().get()
+  firestore: async () => {
+    firestoreIssue='timeout';
+    try {
+      await db.collection('rooms').limit(1).select().get();
+      firestoreIssue=undefined;
+    } catch(error) {
+      const code=error?.code;
+      firestoreIssue=code===7?'permission-denied':code===5?'database-not-found':
+        code===16||code==='app/invalid-credential'?'authentication-failed':'connection-failed';
+      throw error;
+    }
+  }
 });
 
 const app = express();
@@ -31,7 +57,12 @@ app.get('/healthz',(_, res) => res.json({ok:true}));
 app.get('/readyz',async (_, res) => {
   const result = await readiness();
   res.set('Cache-Control','no-store');
-  return res.status(result.ready ? 200 : 503).json(result);
+  if (/^[0-9a-f]{40}$/.test(process.env.RENDER_GIT_COMMIT || ''))
+    res.set('X-VOXLIVE-Revision',process.env.RENDER_GIT_COMMIT);
+  return res.status(result.ready ? 200 : 503).json(result.firestore ? result : {
+    ...result,
+    firestoreIssue:firebaseSource==='default' && process.env.RENDER==='true'?'credentials-not-selected':firestoreIssue || 'connection-failed'
+  });
 });
 app.use((error, _req, res, _next) => {
   res.status(error.status === 413 ? 413 : 400).json({error:'INVALID_REQUEST'});
