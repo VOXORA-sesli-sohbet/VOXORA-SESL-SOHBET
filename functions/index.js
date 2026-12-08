@@ -8,7 +8,8 @@ const {getFirestore} = require('firebase-admin/firestore');
 const {AccessToken,RoomServiceClient,TrackSource,ParticipantInfo_State} = require('livekit-server-sdk');
 const {issueVoiceAccess,VoiceRequestError,supportedSignIn} = require('./voice-logic');
 
-initializeApp({projectId:'voxlive-e224f'});
+const FIREBASE_PROJECT_ID='voxlive-9be45';
+initializeApp({projectId:FIREBASE_PROJECT_ID});
 const API_KEY=defineSecret('LIVEKIT_API_KEY');
 const API_SECRET=defineSecret('LIVEKIT_API_SECRET');
 // LiveKit WebSocket URL is public; keep only signing credentials in Secret Manager.
@@ -218,7 +219,7 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
     config:() => ({
       apiKey:ADMIN_WEB_API_KEY.value(),
       authDomain:ADMIN_WEB_AUTH_DOMAIN.value(),
-      projectId:'voxlive-e224f'
+      projectId:FIREBASE_PROJECT_ID
     })
   }));
 

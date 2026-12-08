@@ -46,7 +46,7 @@ Konteyner başlatılamazsa alan adına uygun TURN sertifikasını, dosya izinler
 
 ## 3. Firebase token servisi
 
-- Firebase Functions parametresi `LIVEKIT_URL` değerini `wss://rtc.example.com` olarak ayarla. Örneğin `functions/.env.voxlive-e224f` içine yalnızca bu genel adresi ekle. Manuel GitHub Actions akışı aynı değeri `VOXLIVE_LIVEKIT_URL` depo değişkeninden alır.
+- Firebase Functions parametresi `LIVEKIT_URL` değerini `wss://rtc.example.com` olarak ayarla. Örneğin `functions/.env.voxlive-9be45` içine yalnızca bu genel adresi ekle. Manuel GitHub Actions akışı aynı değeri `VOXLIVE_LIVEKIT_URL` depo değişkeninden alır.
 - `runtime/signing-keys.json` dosyasındaki `apiKey` ve `secret` değerlerini yalnızca Firebase Secret Manager’daki `LIVEKIT_API_KEY` ve `LIVEKIT_API_SECRET` değerlerine aktar. Manuel GitHub Actions dağıtımı bu değerleri korumalı depo sırlarından alır. APK’ya, sohbete veya Git’e ekleme.
 - Mevcut `voiceToken`, `syncRoomMicMode`, `syncMicRequest`, `syncDirectory` ve Firestore kurallarını birlikte sürümle. Mevcut Firebase Functions dağıtımı Blaze gerektirebilir. Sırf yerel medya testi için plan yükseltmesi gerekmez. Plan veya dağıtım değişikliği yalnızca proje sahibi tarafından yapılır.
 - Varsayılan Android token servisi mevcut Firebase HTTPS işlevidir. Farklı bir yetkili HTTPS token adresi için derlemede `VOXLIVE_VOICE_TOKEN_URL` değişkenini kullan. Uygulama TLS doğrulamasını açık tutar.

@@ -28,9 +28,9 @@ Test APK'si `com.voxlive.app.preview` kimligini kullanir; bu sayede daha once ku
 
 ### Gerçek oda yazışmalarını etkinleştirme
 
-1. Firebase Console'da `voxlive-e224f` projesi → Firestore Database bölümünde varsayılan Firestore veritabanının oluşturulduğunu doğrulayın.
+1. Firebase Console'da `voxlive-9be45` projesi → Firestore Database bölümünde varsayılan Firestore veritabanının oluşturulduğunu doğrulayın.
 2. Firebase Console → Firestore Database → Rules sekmesinde bu depodaki `firestore.rules` içeriğini gözden geçirin ve **Publish** ile yayımlayın. Böylece mevcut kurallar değişir; önce projenizdeki diğer uygulamalara etkisini kontrol edin.
-3. Alternatif olarak Firebase CLI ile yetkili hesabınızdan `firebase deploy --only firestore:rules --project voxlive-e224f` çalıştırın. `firebase.json` bu kuralları işaret eder.
+3. Alternatif olarak Firebase CLI ile yetkili hesabınızdan `firebase deploy --only firestore:rules --project voxlive-9be45` çalıştırın. `firebase.json` bu kuralları işaret eder.
 4. Google girişli iki farklı Android hesap / cihazla bir oda oluşturup yazışmaları test edin. Aynı kullanıcının başka kişilerin `users/{uid}` profillerini okuyamadığını ve `reports` verilerini istemciden okuyamadığını ayrıca doğrulayın.
 5. Firestore `PERMISSION_DENIED` hatası alırsanız önce dağıtılan kuralları ve varsayılan veritabanının varlığını kontrol edin. GitHub Actions yalnızca SDK dosyasını APK'ya ekler; Firebase kurallarını yayımlamaz.
 
@@ -158,7 +158,7 @@ Panel `functions/admin/` altında ve mevcut Firebase projesine bağlı bir HTTPS
 2. Firebase Authentication’da Google sağlayıcısını ve desteklenen ikinci faktörü yapılandır. Yönetim hesabını Firebase’de önceden ikinci faktöre kaydet. Panel girişte Google ve kayıtlı SMS veya TOTP faktörünü kullanır. MFA sağlayıcı koşullarını ve proje planını operatör doğrular.
 3. Firebase Web uygulamasının herkese açık yapılandırmasından `ADMIN_WEB_API_KEY` ve `ADMIN_WEB_AUTH_DOMAIN` değerlerini Functions parametrelerine gir. `authDomain` için Firebase’in `*.firebaseapp.com` alanını kullan. Panelin sunulacağı alanı Firebase Auth yetkili alanlarına ekle. Servis hesabı anahtarları ve gizli kimlik bilgileri istemciye verilmez.
 4. Yetkili bir operatör mevcut Admin SDK erişimiyle yönetici hesabına Firebase custom claim ekler. Örneğin, yalnızca inceleme izni için `{"voxliveAdmin":{"reviewReports":true}}` kullanılır. `voxliveAdmin` altında `viewDashboard`, `reviewReports` ve `resolveReports` ayrı boolean yetkilerdir. Karar için hem inceleme hem sonuçlandırma yetkisi ve son 15 dakikada yapılmış giriş gerekir. `superAdmin: true` tüm panel izinlerini verir. Diğer custom claim’leri koru ve erişimi kaldırırken hesabın yenileme jetonlarını iptal et. Personel yetkileri mobil Firestore istemcisine yazılamaz.
-5. Proje sahibi test ortamında dağıtım kararı verdiğinde, [VPS sağlık kimlik bilgilerini](PHONE_DEPLOY_TR.md#firebase-ve-web-paneli) ayarladıktan sonra kök dizinden `firebase deploy --only functions:admin,firestore:indexes --project voxlive-e224f` komutuyla paneli ve üye şikâyeti dizinini yükleyebilir. Firebase’in döndürdüğü admin işlev adresini sonuna `/` ekleyerek aç. Bu çalışma kapsamında dağıtım veya plan değişikliği yapılmadı.
+5. Proje sahibi test ortamında dağıtım kararı verdiğinde, [VPS sağlık kimlik bilgilerini](PHONE_DEPLOY_TR.md#firebase-ve-web-paneli) ayarladıktan sonra kök dizinden `firebase deploy --only functions:admin,firestore:indexes --project voxlive-9be45` komutuyla paneli ve üye şikâyeti dizinini yükleyebilir. Firebase’in döndürdüğü admin işlev adresini sonuna `/` ekleyerek aç. Bu çalışma kapsamında dağıtım veya plan değişikliği yapılmadı.
 
 Yönetim API’si her istekte iptal kontrolüyle Firebase jetonunu doğrular ve ikinci faktör iddiasını denetler. Yönetim kayıtları istemci Firestore kurallarının varsayılan erişim reddi kapsamındadır. İnceleme sonucu ve denetim kaydı tek işlemde oluşturulur. Yerel entegrasyon testi için boş bir deneme projesiyle şu komutu çalıştır:
 
@@ -203,3 +203,5 @@ Telefon üzerinden VPS kurulumu ve imzalı APK üretimi için [telefondan dağı
 Oracle Cloud Always Free ARM64 kurulumu için [telefon rehberi](ORACLE_FREE_TR.md).
 
 VPS olmadan LiveKit Cloud Build için [Android telefon kurulum rehberi](LIVEKIT_CLOUD_TR.md).
+
+VOXLIVE Firebase proje geçişi ve telefondan kurulum için [Firebase kurulum rehberi](FIREBASE_VOXLIVE_TR.md).

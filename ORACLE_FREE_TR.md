@@ -48,7 +48,7 @@ Dosyayı kaydettikten sonra servisleri başlat.
     sudo /opt/voxlive/ops/run backend
     sudo /opt/voxlive/ops/run probe
 
-Firebase projesinin mevcut kurallarını önce yerel sürümle karşılaştır. Yetkili Firebase CLI oturumundan, gerekliyse doğrulanan değişiklikleri **firebase deploy --only firestore:rules,firestore:indexes --project voxlive-e224f** ile uygula. CLI telefonu kullanarak açtığın mevcut yetkili terminal oturumundan çalışabilir. Oracle üzerinde zaten çalışan token ve admin yolu için Cloud Functions dağıtımı gerekmiyor. Mevcut Firestore/Auth kotaları geçerlidir. Firebase telefon SMS’i ve bazı MFA yapılandırmaları proje planına bağlıdır. Ücret gerektiren ayarları açma. Mevcut MFA kontrolünü kaldırma.
+Firebase projesinin mevcut kurallarını önce yerel sürümle karşılaştır. Yetkili Firebase CLI oturumundan, gerekliyse doğrulanan değişiklikleri **firebase deploy --only firestore:rules,firestore:indexes --project voxlive-9be45** ile uygula. CLI telefonu kullanarak açtığın mevcut yetkili terminal oturumundan çalışabilir. Oracle üzerinde zaten çalışan token ve admin yolu için Cloud Functions dağıtımı gerekmiyor. Mevcut Firestore/Auth kotaları geçerlidir. Firebase telefon SMS’i ve bazı MFA yapılandırmaları proje planına bağlıdır. Ücret gerektiren ayarları açma. Mevcut MFA kontrolünü kaldırma.
 
 Panel **https://rtc.ornek.net/admin/** adresindedir. Bu alanı Firebase Authentication yetkili alanlarına ekle. [Mevcut yönetici yetkileri ve MFA](README.md) bölümünü uygula. Sertifika veya servis için SSH üzerinden **sudo journalctl -u voxlive -n 50** ve **sudo systemctl list-timers 'voxlive-*'** komutlarını kullan.
 

@@ -6,7 +6,7 @@ on:
         description: File to build
         type: choice
         required: true
-        options: [cloud-init, signed-apk]
+        options: [cloud-init, signed-apk, signing-fingerprints, firestore]
       provider:
         description: VPS provider (cloud-init only)
         type: choice
@@ -72,7 +72,10 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/*.test.js functions/tests/*.test.js
-          test -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64"
+          if [[ -z "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]]; then
+            echo "::error::Set FIREBASE_GOOGLE_SERVICES_JSON_B64 for voxlive-9be45."
+            exit 1
+          fi
           if [[ -n "$VOXLIVE_VOICE_TOKEN_URL" ]]; then
             [[ "$VOXLIVE_VOICE_TOKEN_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{2,5})?(/[A-Za-z0-9._/-]*)?$ ]]
           fi
@@ -81,7 +84,8 @@ jobs:
           import json
           with open('app/google-services.json') as stream:
               cfg = json.load(stream)
-          assert cfg['project_info']['project_id'] == 'voxlive-e224f', 'Unexpected Firebase project'
+          assert cfg['project_info']['project_id'] == 'voxlive-9be45', 'Unexpected Firebase project'
+          assert str(cfg['project_info']['project_number']) == '594257974469', 'Unexpected Firebase project number'
           assert any(c['client_info']['android_client_info']['package_name'] == 'com.voxlive.app.preview'
                      for c in cfg.get('client', [])), 'Missing Android application in Firebase'
           PY
@@ -111,3 +115,49 @@ jobs:
           name: VOXLIVE-Signed-APK
           path: VOXLIVE.apk
           if-no-files-found: error
+
+  signing-fingerprints:
+    if: inputs.artifact == 'signing-fingerprints'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Show SHA-1 and SHA-256 from the release signing certificate
+        env:
+          VOXLIVE_KEYSTORE_B64: ${{ secrets.VOXLIVE_KEYSTORE_B64 }}
+          VOXLIVE_KS_PASS: ${{ secrets.VOXLIVE_KS_PASS }}
+          VOXLIVE_KEY_ALIAS: ${{ secrets.VOXLIVE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VOXLIVE_KEYSTORE_B64" || -z "$VOXLIVE_KS_PASS" || -z "$VOXLIVE_KEY_ALIAS" ]]; then
+            echo "::error::Set VOXLIVE_KEYSTORE_B64, VOXLIVE_KS_PASS and VOXLIVE_KEY_ALIAS."
+            exit 1
+          fi
+          umask 077
+          signing_dir=$(mktemp -d)
+          trap 'rm -f "$signing_dir/key.jks"; rmdir "$signing_dir"' EXIT
+          printf '%s' "$VOXLIVE_KEYSTORE_B64" | base64 --decode > "$signing_dir/key.jks"
+          keytool -J-Duser.language=en -list -v -keystore "$signing_dir/key.jks" \
+            -alias "$VOXLIVE_KEY_ALIAS" -storepass:env VOXLIVE_KS_PASS | grep -E 'SHA1:|SHA256:'
+
+  deploy-firestore:
+    if: inputs.artifact == 'firestore'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check deployment credentials target VOXLİVE
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          node -e 'try { if (JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON).project_id !== "voxlive-9be45") throw new Error() } catch { console.error("Set FIREBASE_SERVICE_ACCOUNT_JSON for voxlive-9be45."); process.exit(1) }'
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          project_id: voxlive-9be45
+      - name: Deploy Firestore rules and indexes
+        run: npx --yes firebase-tools@latest deploy --non-interactive --project voxlive-9be45 --only firestore:rules,firestore:indexes

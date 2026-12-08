@@ -36,11 +36,11 @@ jobs:
             exit 1
           fi
           PROJECT_ID=$(node -e 'try {process.stdout.write(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON).project_id)} catch(e) {process.exit(1)}')
-          if [ "$PROJECT_ID" != "voxlive-e224f" ]; then
+          if [ "$PROJECT_ID" != "voxlive-9be45" ]; then
             echo "::error::Firebase service account does not belong to VOXLIVE project"
             exit 1
           fi
-          echo "Protected deployment credentials are configured for voxlive-e224f."
+          echo "Protected deployment credentials are configured for voxlive-9be45."
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -49,7 +49,7 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          project_id: voxlive-e224f
+          project_id: voxlive-9be45
       - name: Install and test Firebase functions
         run: |
           npm install --prefix functions --no-audit --no-fund
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           node -e 'const {mediaProvider} = require("./functions/media-provider"); if (!mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL)) process.exit(1)'
-          printf 'LIVEKIT_URL=%s\nLIVEKIT_PROVIDER=%s\n' "$LIVEKIT_URL" "$LIVEKIT_PROVIDER" > functions/.env.voxlive-e224f
+          printf 'LIVEKIT_URL=%s\nLIVEKIT_PROVIDER=%s\n' "$LIVEKIT_URL" "$LIVEKIT_PROVIDER" > functions/.env.voxlive-9be45
       - name: Store LiveKit signing credentials in Firebase Secret Manager
         shell: bash
         env:
@@ -76,8 +76,8 @@ jobs:
           trap 'rm -rf "$TEMP_SECRETS"' EXIT
           printf '%s' "$LIVEKIT_API_KEY" > "$TEMP_SECRETS/key"
           printf '%s' "$LIVEKIT_API_SECRET" > "$TEMP_SECRETS/secret"
-          firebase functions:secrets:set LIVEKIT_API_KEY --data-file "$TEMP_SECRETS/key" --project voxlive-e224f
-          firebase functions:secrets:set LIVEKIT_API_SECRET --data-file "$TEMP_SECRETS/secret" --project voxlive-e224f
+          firebase functions:secrets:set LIVEKIT_API_KEY --data-file "$TEMP_SECRETS/key" --project voxlive-9be45
+          firebase functions:secrets:set LIVEKIT_API_SECRET --data-file "$TEMP_SECRETS/secret" --project voxlive-9be45
           echo "Signing credentials stored in Firebase Secret Manager (values not logged)."
       - name: Configure admin and store health credential
         if: inputs.include_admin
@@ -98,16 +98,16 @@ jobs:
             health_host="${health_host%/}"
             [[ "$health_host" =~ ^[A-Za-z0-9.-]+$ ]]
           fi
-          printf 'ADMIN_WEB_API_KEY=%s\nADMIN_WEB_AUTH_DOMAIN=%s\nADMIN_HEALTH_HOST=%s\n'             "$ADMIN_WEB_API_KEY" "$ADMIN_WEB_AUTH_DOMAIN" "$health_host" >> functions/.env.voxlive-e224f
+          printf 'ADMIN_WEB_API_KEY=%s\nADMIN_WEB_AUTH_DOMAIN=%s\nADMIN_HEALTH_HOST=%s\n'             "$ADMIN_WEB_API_KEY" "$ADMIN_WEB_AUTH_DOMAIN" "$health_host" >> functions/.env.voxlive-9be45
           umask 077
           temp_secret=$(mktemp)
           trap 'rm -f "$temp_secret"' EXIT
           if [[ "$LIVEKIT_PROVIDER" == self-hosted ]]; then
             printf '%s' "$ADMIN_HEALTH_TOKEN" > "$temp_secret"
-            firebase functions:secrets:set ADMIN_HEALTH_TOKEN --data-file "$temp_secret" --project voxlive-e224f
-          elif ! firebase functions:secrets:get ADMIN_HEALTH_TOKEN --project voxlive-e224f >/dev/null 2>&1; then
+            firebase functions:secrets:set ADMIN_HEALTH_TOKEN --data-file "$temp_secret" --project voxlive-9be45
+          elif ! firebase functions:secrets:get ADMIN_HEALTH_TOKEN --project voxlive-9be45 >/dev/null 2>&1; then
             openssl rand -hex 32 > "$temp_secret"
-            firebase functions:secrets:set ADMIN_HEALTH_TOKEN --data-file "$temp_secret" --project voxlive-e224f
+            firebase functions:secrets:set ADMIN_HEALTH_TOKEN --data-file "$temp_secret" --project voxlive-9be45
           fi
       - name: Deploy Firestore rules and selected functions
         env:
@@ -116,8 +116,8 @@ jobs:
           set -euo pipefail
           targets="firestore:rules,firestore:indexes,functions:voiceToken,functions:syncRoomMicMode,functions:syncMicRequest,functions:syncDirectory"
           if [[ "$INCLUDE_ADMIN" == true ]]; then targets="$targets,functions:admin"; fi
-          firebase deploy --non-interactive --project voxlive-e224f --only "$targets"
+          firebase deploy --non-interactive --project voxlive-9be45 --only "$targets"
       - name: Confirm public endpoint
         run: |
-          echo "Expected Android token endpoint: https://europe-west1-voxlive-e224f.cloudfunctions.net/voiceToken"
+          echo "Expected Android token endpoint: https://europe-west1-voxlive-9be45.cloudfunctions.net/voiceToken"
           echo "The private signing keys are NEVER part of the Android APK or GitHub source."

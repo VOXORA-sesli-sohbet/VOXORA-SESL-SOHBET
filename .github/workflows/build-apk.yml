@@ -74,6 +74,14 @@ jobs:
           else
             echo "Using existing cached preview-only debug signing keystore."
           fi
+      - name: Show Android debug signing fingerprints for Firebase
+        shell: bash
+        run: |
+          if [ -f "$HOME/.android/debug.keystore" ]; then
+            keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android | grep -E 'SHA1:|SHA256:'
+          else
+            echo "No debug keystore found; generate one before configuring Google OAuth."
+          fi
       - name: Configure Google/Firebase only when project secret is supplied
         shell: bash
         env:
@@ -82,14 +90,21 @@ jobs:
           if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]; then
             printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
             python3 - <<'PY'
-          import json
+          import json, subprocess, re
+          from pathlib import Path
           with open('app/google-services.json', encoding='utf-8') as stream:
               data = json.load(stream)
-          assert data.get('project_info', {}).get('project_id') == 'voxlive-e224f', 'Wrong Firebase project'
+          assert data.get('project_info', {}).get('project_id') == 'voxlive-9be45', 'Wrong Firebase project'
+          assert str(data['project_info']['project_number']) == '594257974469', 'Wrong Firebase project number'
           clients = [c for c in data.get('client', []) if c.get('client_info', {}).get('android_client_info', {}).get('package_name') == 'com.voxlive.app.preview']
           assert clients, 'VOXLIVE preview Android app missing'
           assert any(o.get('client_type') == 3 for c in clients for o in c.get('oauth_client', [])), 'Google web OAuth client missing'
-          assert any(o.get('client_type') == 1 and o.get('android_info', {}).get('certificate_hash', '').lower() == '5d03f7f4eaa764c964becd3d5e3289dc25263352' for c in clients for o in c.get('oauth_client', [])), 'Expected SHA-1 Android OAuth client missing'
+          cert = subprocess.check_output(['keytool', '-J-Duser.language=en', '-list', '-v', '-alias', 'androiddebugkey',
+                                          '-keystore', str(Path.home() / '.android/debug.keystore'),
+                                          '-storepass', 'android'], text=True)
+          sha1 = re.search(r'SHA1:\s+([0-9A-F:]+)', cert).group(1).replace(':', '').lower()
+          assert any(o.get('client_type') == 1 and o.get('android_info', {}).get('certificate_hash', '').lower() == sha1
+                     for c in clients for o in c.get('oauth_client', [])), 'Preview signing SHA-1 is missing from Firebase'
           print('VOXLIVE Firebase JSON project, package and Google OAuth clients verified.')
           PY
             echo "Firebase config applied from GitHub secret."
@@ -100,14 +115,6 @@ jobs:
         env:
           VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
         run: gradle --no-daemon --stacktrace :app:assembleDebug
-      - name: Show Android debug signing fingerprints for Firebase
-        shell: bash
-        run: |
-          if [ -f "$HOME/.android/debug.keystore" ]; then
-            keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android | grep -E 'SHA1:|SHA256:'
-          else
-            echo "No debug keystore found; generate one before configuring Google OAuth."
-          fi
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
