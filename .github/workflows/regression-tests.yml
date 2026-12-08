@@ -1,0 +1,23 @@
+name: VOXLIVE regression tests (no secrets)
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing backend test dependencies
+        run: npm ci --prefix functions
+      - name: Check Android update, Google login, rooms and voice contracts
+        run: node --test tests/*.test.js functions/tests/*.test.js
