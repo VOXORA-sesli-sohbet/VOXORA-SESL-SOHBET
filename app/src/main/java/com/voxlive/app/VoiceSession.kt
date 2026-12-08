@@ -36,6 +36,7 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
     private var microphoneJob: Job? = null
     private var cameraJob: Job? = null
     private var mediaMode = "voice"
+    private var visibleVideo = false
     private var foreground = true
     private var backgroundAudio = false
     var videoStrip: RoomVideoStrip? = null
@@ -87,26 +88,35 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
         val broadcast = mediaMode == "broadcast"
         val ordered = if (broadcast) tracks.sortedBy { it.second } else tracks
         videoStrip?.render(current, ordered, broadcast)
+        val next = ordered.isNotEmpty()
+        if (next != visibleVideo) {
+            visibleVideo = next
+            emit("video", if (next) "on" else "off")
+        }
     }
 
     fun setCameraEnabled(enabled: Boolean) {
         val session = room ?: return
         if (!connected || mediaMode == "voice" || (enabled && !foreground)) return
         if (enabled && session.localParticipant.permissions?.canPublish == false) {
-            emit("mic-error", "Kamerayı açmak için konuşma izni gerekli.")
+            emit("camera-error", "Kamerayı açmak için yayın izni gerekli.")
             return
         }
         cameraJob?.cancel()
         cameraJob = scope.launch {
             try {
-                if (session.localParticipant.setCameraEnabled(enabled) && session === room) {
+                val changed = session.localParticipant.setCameraEnabled(enabled)
+                if (session !== room) return@launch
+                if (changed) {
                     emit("camera", if (enabled) "on" else "off")
                     publishVideo(session)
+                } else if (enabled) {
+                    emit("camera-error", "Kamera açılamadı. Kamera iznini ve başka uygulamada açık olup olmadığını kontrol et.")
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                if (session === room) emit("mic-error","Kamera değiştirilemedi.")
+                if (session === room) emit("camera-error","Kamera değiştirilemedi.")
             }
         }
     }
@@ -199,6 +209,7 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
                                 event is RoomEvent.TrackPublished ||
                                 event is RoomEvent.TrackUnpublished ||
                                 event is RoomEvent.TrackSubscribed ||
+                                event is RoomEvent.TrackUnsubscribed ||
                                 event is RoomEvent.ParticipantPermissionsChanged ||
                                 event is RoomEvent.TrackMuted ||
                                 event is RoomEvent.TrackUnmuted ||
@@ -412,6 +423,7 @@ class VoiceSession(private val activity: Activity, private val listener: Listene
         stopBackgroundAudio()
         videoStrip?.render(null,emptyList())
         mediaMode = "voice"
+        visibleVideo = false
         eventsJob?.cancel();eventsJob=null
         job?.cancel();job=null
         connected=false

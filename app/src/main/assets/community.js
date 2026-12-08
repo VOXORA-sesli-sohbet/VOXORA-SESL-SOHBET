@@ -3,7 +3,7 @@
   const el = id => document.getElementById(id);
   const bridge = () => window.VOXLIVECommunity;
   const pending = new Map();
-  let sequence = 0, page = '', revision = 0, selected = null;
+  let sequence = 0, page = '', revision = 0, selected = null, benefitRevision=0;
 
   function request(action, fields = {}) {
     const native = bridge();
@@ -191,22 +191,58 @@
       el('direct-threads').replaceChildren();
       el('direct-text').value = '';
       if (view === 'home' && bridge()) { discover(); moments(); }
-      if(view==='profile'&&bridge()){
-        const current=revision;
-        const balance=el('account-balance'),level=el('account-level');
-        balance.textContent='Bakiye yükleniyor…';
-        level.textContent='Üyelik seviyesi · —';
-        request('wallet').then(data=>{
-          if(revision!==current)return;
-          balance.textContent=data.balance.toLocaleString('tr')+' coin';
-          if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
-        }).catch(()=>{
-          if(revision===current)balance.textContent='Bakiye alınamadı.';
-        });
+      if(view==='profile') {
+        el('profile-benefit-detail').hidden=true;
+        if(bridge())loadAccountBalance();
       }
       if (view === 'messages' && bridge()) bridge().listThreads();
     }
   };
+
+  async function loadAccountBalance(){
+    const current=revision,control=el('refresh-account-balance');
+    const balance=el('account-balance'),level=el('account-level');
+    if(control.disabled)return;
+    control.disabled=true;
+    balance.textContent='Bakiye yükleniyor…';
+    level.textContent='Üyelik seviyesi · —';
+    try{
+      const data=await request('wallet');
+      if(revision!==current||page!=='profile')return;
+      balance.textContent=data.balance.toLocaleString('tr')+' coin';
+      if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
+    }catch{
+      if(revision===current)balance.textContent='Bakiye alınamadı. Tekrar dene.';
+    }finally{control.disabled=false;}
+  }
+
+  el('refresh-account-balance').addEventListener('click',loadAccountBalance);
+  document.querySelectorAll('[data-benefit]').forEach(function(control){
+    control.addEventListener('click',async ()=>{
+      const current=revision,requested=++benefitRevision;
+      const host=el('profile-benefit-detail');
+      const kind=control.getAttribute('data-benefit');
+      host.hidden=false;
+      host.replaceChildren();
+      label(host,control.textContent.trim(),'h2');
+      const status=label(host,'Paketler yükleniyor…');
+      try{
+        const data=await request('membershipCatalog',{kind});
+        if(page!=='profile'||revision!==current||requested!==benefitRevision)return;
+        status.textContent=data.items.length?'Satın alma henüz açık değil.':'Yayımlanmış paket yok.';
+        for(const item of data.items){
+          const article=document.createElement('article');
+          label(article,item.name,'h3');
+          if(item.description)label(article,item.description);
+          const terms=[item.durationDays>0?item.durationDays+' gün':'',item.amount>0?item.amount.toLocaleString('tr')+' coin':''].filter(Boolean);
+          if(terms.length)label(article,terms.join(' · '));
+          host.appendChild(article);
+        }
+      }catch{
+        if(revision===current&&requested===benefitRevision)status.textContent='Paketler alınamadı. Tekrar dene.';
+      }
+    });
+  });
 
   el('registration-form').addEventListener('submit',async event => {
     event.preventDefault();

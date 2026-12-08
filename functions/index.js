@@ -31,7 +31,7 @@ async function verifyActiveAccount(token) {
  if(await accountBanned(getFirestore(),account.uid))throw new CommunityError(403,'Hesabın askıya alındı.');
  return account;
 }
-const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','wallet']);
+const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','wallet','membershipCatalog']);
 
 exports.voiceToken=onRequest({
  region:'europe-west1',secrets:[API_KEY,API_SECRET],
@@ -147,7 +147,8 @@ exports.voiceToken=onRequest({
       }
       return [room.id, summarizeParticipants(people, {
         activeState: ParticipantInfo_State.ACTIVE,
-        microphoneSource: TrackSource.MICROPHONE
+        microphoneSource: TrackSource.MICROPHONE,
+        ...(room.get('mediaMode')==='broadcast'?{cameraSource:TrackSource.CAMERA,broadcaster:room.get('createdBy')}:{})
       })];
     }));
     return res.status(200).json({rooms:Object.fromEntries(entries)});

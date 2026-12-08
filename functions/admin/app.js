@@ -333,7 +333,7 @@ async function catalog(){
   const kind=el('catalog-kind').value;
   const host=el('catalog-items');host.replaceChildren();
   el('catalog-editor').hidden=true;
-  el('catalog-publish').disabled=!['gift','entryEffect','profileFrame'].includes(kind);
+  el('catalog-publish').disabled=!['gift','entryEffect','profileFrame','vip','svip','nobility'].includes(kind);
   el('catalog-category-field').hidden=kind!=='gift';
   el('catalog-image').required=['entryEffect','profileFrame'].includes(kind);
   editCatalog();

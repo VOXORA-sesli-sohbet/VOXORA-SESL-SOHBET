@@ -57,7 +57,8 @@ async function catalogAction({action,input,user,db,at}){
   const ref=input.id?catalog.doc(input.id):catalog.doc();
   if(!['draft','published','archived'].includes(input.state))throw new AdminError(400,'Katalog durumu geçersiz.');
   const cosmetic=['entryEffect','profileFrame'].includes(input.kind);
-  if(input.state==='published'&&input.kind!=='gift'&&!cosmetic)throw new AdminError(409,'Bu türün mobil bağlantısı henüz hazır değil. Taslak olarak kaydet.');
+  const membership=['vip','svip','nobility'].includes(input.kind);
+  if(input.state==='published'&&input.kind!=='gift'&&!cosmetic&&!membership)throw new AdminError(409,'Bu türün mobil bağlantısı henüz hazır değil. Taslak olarak kaydet.');
   const category=input.kind==='gift'?(input.category??'custom'):'';
   if(input.kind==='gift'&&!['custom','popular','luxury','vip','event'].includes(category))
     throw new AdminError(400,'Hediye kategorisi geçersiz.');
@@ -68,13 +69,13 @@ async function catalogAction({action,input,user,db,at}){
     state:input.state,updatedAt:at
   };
   if(cosmetic && !values.imageUrl)throw new AdminError(400,'Çerçeve veya giriş efekti için HTTPS görsel adresi gerekli.');
-  const published=db.collection(cosmetic?'publishedCosmeticCatalog':'publishedGiftCatalog').doc(ref.id);
+  const published=db.collection(cosmetic?'publishedCosmeticCatalog':membership?'publishedMembershipCatalog':'publishedGiftCatalog').doc(ref.id);
   await db.runTransaction(async tx=>{
     const previous=await tx.get(ref);
     if(input.id && (!previous.exists||previous.get('kind')!==input.kind))
       throw new AdminError(404,'Katalog kaydı bulunamadı.');
     tx.set(ref,values);
-    if(input.kind==='gift'||cosmetic){
+    if(input.kind==='gift'||cosmetic||membership){
       if(values.state==='published'){
         const {name,description,imageUrl,amount}=values;
         tx.set(published,{kind:values.kind,name,description,imageUrl,amount,category,durationDays:values.durationDays,updatedAt:at});

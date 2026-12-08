@@ -92,6 +92,14 @@ async function runCommunity(db, user, input, time) {
     const days=Number.isFinite(since)?Math.max(0,Math.floor((Date.now()-since)/86400000)):null;
     return {balance:wallet.get('balance')??0,level:days===null?null:Math.floor(days/30)+1};
   }
+  if (action === 'membershipCatalog') {
+    requireValue(['vip','svip','nobility'].includes(input.kind),'Geçersiz üyelik türü.');
+    const rows=await db.collection('publishedMembershipCatalog').where('kind','==',input.kind).limit(30).get();
+    return {items:rows.docs.map(doc=>{
+      const {name,description,amount,durationDays}=doc.data();
+      return {name,description,amount,durationDays};
+    })};
+  }
   if (action === 'giftCatalog') {
     const rows=await db.collection('publishedGiftCatalog').limit(50).get();
     return {items:rows.docs.map(doc=>{

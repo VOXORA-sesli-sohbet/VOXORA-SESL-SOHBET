@@ -58,7 +58,7 @@ const ids=['live-featured','live-rooms','live-status','live-room-status','live-r
 'voice-status','voice-join','voice-toggle-mic','voice-leave',
 'voice-seats','voice-listeners','voice-seat-summary','live-room-code','stage-owner-name',
 'stage-overlay','stage-dialog-title','stage-overlay-content',
-'unlock-room-form','unlock-room-cancel','unlock-room-dialog','unlock-room-password','locked-room','voice-camera','voice-background','create-broadcast','room-code-form','room-media-mode','broadcast-rooms','stage-share','stage-members','stage-overlay-close','stage-gift','stage-role','stage-host-spotlight','stage-host-avatar','stage-host-title',
+'unlock-room-form','unlock-room-cancel','unlock-room-dialog','unlock-room-password','locked-room','room-secret-hint','video-status','voice-camera','voice-background','create-broadcast','room-code-form','room-media-mode','broadcast-rooms','stage-share','stage-members','stage-overlay-close','stage-gift','stage-role','stage-host-spotlight','stage-host-avatar','stage-host-title',
 'room-create-status','profile-blocked-members','stage-back','discover-on-air'];
 const elements = new Map(ids.map(id => [id,new Element()]));
 const document = {

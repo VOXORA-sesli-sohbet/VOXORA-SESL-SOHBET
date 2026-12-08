@@ -77,6 +77,10 @@ public class MainActivity extends Activity {
     private boolean authInProgress;
     private PhoneSignIn phoneSignIn;
     private boolean pageReady;
+
+    private boolean isMainPage(String url) {
+        return url != null && INDEX_URL.equals(Uri.parse(url).buildUpon().fragment(null).build().toString());
+    }
     private final Executor uiExecutor = command -> runOnUiThread(command);
 
     // Only bundled local pages are loaded in this WebView. Never expose an
@@ -234,6 +238,17 @@ public class MainActivity extends Activity {
     }
 
     private final class VoiceBridge {
+        @JavascriptInterface public void copyRoomCode(String code) {
+            runOnUiThread(() -> {
+                if (auth == null || auth.getCurrentUser() == null || code == null || !code.matches("[A-Za-z0-9]{20}")) return;
+                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE oda kodu", code));
+                    emitVoiceStatus("room-code-copied", "Oda kodu kopyalandı.");
+                }
+            });
+        }
+
         @JavascriptInterface public void loadPresence(String rooms) {
             runOnUiThread(() -> {
                 if (auth != null && auth.getCurrentUser() != null && voiceSession != null)
@@ -651,15 +666,12 @@ public class MainActivity extends Activity {
     }
 
     private void signOutUser() {
-        if (auth == null || auth.getCurrentUser() == null) {
-            emit("signed_out", "Zaten çıkış yapılmış.", null, null);
-            return;
-        }
+        if (phoneSignIn != null) phoneSignIn.cancel();
         if (liveRooms != null) liveRooms.stop();
         if (directMessages != null) directMessages.close();
         if (voiceSession != null) voiceSession.leave();
-        auth.signOut();
-        emit("signed_out", "Google hesabından çıkış yapıldı.", null, null);
+        if (auth != null) auth.signOut();
+        emit("signed_out", "Oturum kapatıldı.", null, null);
         if (credentials != null) {
             credentials.clearCredentialStateAsync(
                     new ClearCredentialStateRequest(), new CancellationSignal(), uiExecutor,
@@ -695,7 +707,7 @@ public class MainActivity extends Activity {
             web.setWebChromeClient(new android.webkit.WebChromeClient() {
                 @Override public boolean onShowFileChooser(WebView view,
                         android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
-                    if (!INDEX_URL.equals(view.getUrl()) || auth == null || auth.getCurrentUser() == null) {
+                    if (!isMainPage(view.getUrl()) || auth == null || auth.getCurrentUser() == null) {
                         callback.onReceiveValue(null);
                         return true;
                     }
@@ -721,8 +733,8 @@ public class MainActivity extends Activity {
                 }
 
                 @Override public void onPageFinished(WebView view, String url) {
-                    pageReady = INDEX_URL.equals(url);
-                    if (pageReady) syncAuthState();
+                    pageReady = isMainPage(url);
+                    if (INDEX_URL.equals(url)) syncAuthState();
                 }
             });
             if (BuildConfig.DEBUG) {

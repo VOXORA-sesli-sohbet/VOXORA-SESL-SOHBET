@@ -295,9 +295,16 @@
     voiceConnected=connected;microphoneOn=microphone;
     el('voice-toggle-mic').disabled=!connected;
     el('voice-background').hidden=!connected;
-    el('voice-camera').hidden=!connected || !currentRoom || !['call','broadcast'].includes(currentRoom.mediaMode);
+    var mode=currentRoom?.mediaMode;
+    var isVideo=['call','broadcast'].includes(mode);
+    var canUseCamera=isVideo&&(mode==='call'||currentRoom.createdBy===accountUid());
+    el('voice-camera').hidden=!connected||!canUseCamera;
+    el('video-status').hidden=!connected||!isVideo;
+    if(connected&&isVideo&&!el('video-status').textContent)
+      el('video-status').textContent=canUseCamera?'Kameran kapalı. İstersen kameranı aç.':'Yayıncı kamerası bekleniyor…';
     if (!connected) {
       cameraOn=false; backgroundOn=false;
+      el('video-status').textContent='';
       el('voice-camera').textContent='Kamerayı aç';
       el('voice-background').textContent='Arka plan sesini aç';
     }
@@ -346,6 +353,11 @@
     else if(status==='unmuted')voiceControls(true,true,text);
     else if(status==='muted')voiceControls(true,false,text);
     else if(['mic-error','reconnecting','reconnected'].includes(status))stageFeedback(text);
+    else if(status==='camera-error')el('video-status').textContent=text;
+    else if(status==='room-code-copied')stageFeedback(text);
+    else if(status==='video'){
+      el('video-status').textContent=text==='on'?'Görüntü bağlantısı açık.':'Kamera görüntüsü bekleniyor…';
+    }
     else if(status==='camera'){
       cameraOn=text==='on';
       el('voice-camera').textContent=cameraOn?'Kamerayı kapat':'Kamerayı aç';
@@ -445,7 +457,7 @@
     var host=el('discover-on-air');
     host.replaceChildren();
     onlineRooms.filter(function(room){
-      return room.mediaMode==='broadcast' && roomAudience(room.id)>0;
+      return room.mediaMode==='broadcast' && presence[room.id]?.videoLive===true;
     }).slice(0,5).forEach(function(room){
       var control=document.createElement('button');
       control.type='button';
@@ -471,7 +483,7 @@
       return (region === 'global' || room.region === region)
         && (category === 'all' || room.category === category);
     });
-    var broadcasts=visible.filter(function(room){return room.mediaMode==='broadcast';});
+    var broadcasts=onlineRooms.filter(function(room){return room.mediaMode==='broadcast';});
     var ids = (view==='home'||view==='broadcast'
       ? [...new Set(broadcasts.concat(visible))] : visible).slice(0,5).map(function(room) { return room.id; });
     var selectionChanged = ids.join(',') !== visibleRoomIds.join(',');
@@ -485,9 +497,8 @@
         rooms=rooms.slice().sort(function(a,b){return roomAudience(b.id)-roomAudience(a.id);});
       }
       if (!rooms.length) {
-        noRooms(host, onlineRooms.length
-          ? 'Bu filtrede açık canlı yazışma odası yok.'
-          : 'Henüz canlı oda yok. İlk odayı açabilirsin.');
+        noRooms(host,id==='broadcast-rooms'?'Henüz görüntülü yayın yok.':
+          onlineRooms.length?'Bu filtrede açık oda yok.':'Henüz açık oda yok. İlk odayı açabilirsin.');
         return;
       }
       rooms.slice(0, id === 'live-featured' ? 5 : 50).forEach(function (room) {
@@ -742,9 +753,17 @@
     });
   });
   el('stage-back').addEventListener('click',function(){el('leave-live-room').click();});
+  function syncRoomPassword(){
+    var required=el('room-media-mode').value==='call';
+    el('locked-room').required=required;
+    el('room-secret-hint').hidden=!required;
+  }
+  el('room-media-mode').addEventListener('change',syncRoomPassword);
+  syncRoomPassword();
   el('create-broadcast').addEventListener('click',function(){
     window.VOXLIVEUI.navigate('rooms');
     el('room-media-mode').value='broadcast';
+    syncRoomPassword();
     el('live-room-name').focus();
   });
   el('room-code-form').addEventListener('submit',async function(event){

@@ -568,3 +568,10 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 .in-broadcast-stage #live-message-feed { margin-bottom: 3px; max-height: 23dvh; padding: 9px; background: #17131a91; }
 .in-broadcast-stage #live-message-feed .bubble { color: #fff; }
 .in-broadcast-stage #live-message-feed .bubble small { color: #fff; }
+
+.stage-primary-actions { flex-wrap:wrap; }
+.stage-shell button.stage-camera-btn { min-height:44px; background:var(--selection); color:var(--accent-ink); border:1px solid var(--line-strong); border-radius:12px; padding:7px 12px; }
+#video-status { margin:4px 0; font-size:12px; }
+#room-secret-hint { color:var(--muted); }
+.profile-benefits button { font:inherit; text-align:left; min-height:58px; }
+#profile-benefit-detail article + article { border-top:1px solid var(--line); }

@@ -338,6 +338,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <option value="12">12 kişi</option><option value="16">16 kişi</option>
     </select></div>
     <div class="field"><label for="locked-room">Oda şifresi (isteğe bağlı)</label>
+      <small id="room-secret-hint">Birebir görüntülü görüşme için şifre gerekli.</small>
       <input id="locked-room" type="password" minlength="8" maxlength="64" autocomplete="new-password">
     </div>
     <p class="mini">Ülke seçimi ana sayfadaki bölge filtresinden alınır. Bu odadaki mesajlar diğer Google kullanıcılarına görünür.</p>
@@ -421,16 +422,17 @@ body:not(.auth-verified) main{padding-bottom:24px}
       </form>
       <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediye önizlemesini aç" title="Hediye önizlemesi"><img class="ui-icon" src="icons/gift.svg" alt=""></button>
       </div>
+      <p id="video-status" role="status" hidden></p>
       <p id="voice-status" role="status">Sese bağlı değilsin</p>
       <div class="stage-action-row stage-primary-actions">
         <button id="voice-join" type="button" class="stage-join-btn">Odaya katıl</button>
         <button id="stage-mic-request" type="button" class="stage-bottom-request"><img class="ui-icon" src="icons/hand-stop.svg" alt="" aria-hidden="true"><span>El kaldır</span></button>
+        <button id="voice-camera" type="button" class="stage-camera-btn" hidden>Kamerayı aç</button>
         <button id="voice-toggle-mic" type="button" class="stage-mic-btn" disabled>Mikrofonu aç</button>
         <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
       </div>
       <details class="stage-more"><summary>Ses ve kamera seçenekleri</summary>
       <div class="stage-action-row">
-        <button id="voice-camera" type="button" hidden>Kamerayı aç</button>
         <button id="voice-background" type="button" hidden>Arka plan sesini aç</button>
       </div>
       <button id="voice-leave" type="button" class="stage-disconnect" disabled>Yalnızca sesten ayrıl</button>
@@ -535,10 +537,11 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </dl>
   <section class="profile-benefits" aria-label="Cüzdan ve üyelik">
     <a href="#profile-wallet-title"><span><strong>Coin</strong><small>Hesap bakiyesi</small></span><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"></a>
-    <div><span><strong>VIP Merkezi</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/crown.svg" alt="" aria-hidden="true"></div>
-    <div><span><strong>SVIP</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/crown.svg" alt="" aria-hidden="true"></div>
-    <div><span><strong>Soyluluk</strong><small>Henüz açık değil</small></span><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"></div>
+    <button type="button" data-benefit="vip"><span><strong>VIP Merkezi</strong></span><img class="ui-icon" src="icons/crown.svg" alt=""></button>
+    <button type="button" data-benefit="svip"><span><strong>SVIP</strong></span><img class="ui-icon" src="icons/crown.svg" alt=""></button>
+    <button type="button" data-benefit="nobility"><span><strong>Soyluluk</strong></span><img class="ui-icon" src="icons/trophy.svg" alt=""></button>
   </section>
+  <section class="panel" id="profile-benefit-detail" aria-live="polite" hidden></section>
   <nav class="profile-actions" aria-label="Profil kısayolları">
     <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
     <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
@@ -592,6 +595,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <section class="profile-wallet" aria-labelledby="profile-wallet-title">
     <h2 id="profile-wallet-title">Cüzdan</h2>
     <p id="account-balance" aria-live="polite">—</p>
+    <button type="button" class="outline" id="refresh-account-balance">Bakiyeyi yenile</button>
     <div class="panel offline-only">
       <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
       <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
@@ -1111,8 +1115,12 @@ el('discover-search-open').addEventListener('click',function(event){event.preven
 el('messages-new').addEventListener('click',openDiscoverSearch);
 el('discover-notifications').addEventListener('click',openNotifications);
 el('messages-notifications').addEventListener('click',openNotifications);
-el('profile-level-open').addEventListener('click',function(){
- el('profile-level').closest('details').open=true;
+document.querySelectorAll('#view-profile a[href^="#"]').forEach(function(link){
+ link.addEventListener('click',function(event){
+  event.preventDefault();
+  var target=el(link.getAttribute('href').slice(1));
+  if(target&&typeof target.scrollIntoView==='function') target.scrollIntoView({block:'start'});
+ });
 });
 el('profile-live-open').addEventListener('click',function(){show('broadcast');});
 el('profile-discovery-open').addEventListener('click',function(){show('home');});

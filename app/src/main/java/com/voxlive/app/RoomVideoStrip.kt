@@ -14,12 +14,16 @@ class RoomVideoStrip @JvmOverloads constructor(
     private val container: HorizontalScrollView,
     private val overlay: View? = null
 ) {
-    private val row = LinearLayout(container.context)
+    private val row = LinearLayout(container.context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT)
+    }
     private val renderers = mutableMapOf<VideoTrack, TextureViewRenderer>()
     private var current: Room? = null
     private var fullScreen = false
 
     init {
+        container.isFillViewport = true
         container.addView(row)
         container.visibility = View.GONE
     }
@@ -32,6 +36,7 @@ class RoomVideoStrip @JvmOverloads constructor(
         }
         if (room == null) return
         val visible = tracks.take(if (fullScreen) 1 else 8)
+        updateLayout(visible.isNotEmpty())
         val wanted = visible.map { it.first }.toSet()
         for ((track, renderer) in renderers.toMap()) {
             if (track !in wanted) {
@@ -55,7 +60,6 @@ class RoomVideoStrip @JvmOverloads constructor(
             track.addRenderer(renderer)
             renderers[track] = renderer
         }
-        updateLayout(renderers.isNotEmpty())
     }
 
     private fun clear() {
