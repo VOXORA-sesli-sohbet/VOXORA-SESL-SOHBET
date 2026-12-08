@@ -617,6 +617,19 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <p class="mini">Örnek 1.000 TL: yayıncı 300 TL · ajans 300 TL · OWNER 400 TL (kesintiler sonrası dağıtılabilir gelir).</p>
   </div>
   </div><h2 id="profile-settings">Ayarlar ve hesap</h2>
+  <section id="profile-update-card" class="panel voxlive-update-card" aria-label="Uygulama güncellemeleri">
+    <div class="voxlive-update-heading">
+      <span aria-hidden="true">↻</span>
+      <div><strong>Uygulama güncellemeleri</strong><small id="profile-update-current">Yüklü sürüm kontrol ediliyor…</small></div>
+    </div>
+    <p id="profile-update-message" role="status" aria-live="polite">VOXLİVE'in yeni sürümünü kontrol edebilirsin.</p>
+    <progress id="profile-update-progress" max="100" value="0" hidden></progress>
+    <div class="voxlive-update-actions">
+      <button id="profile-update-check" class="outline" type="button">Güncellemeleri kontrol et</button>
+      <button id="profile-update-install" class="primary" type="button" hidden>Güncelle</button>
+    </div>
+    <small class="voxlive-update-disclaimer">Kurulumdan önce Android onayın istenir. Eski uygulamayı silme.</small>
+  </section>
   <div class="panel">
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
     <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
@@ -1502,5 +1515,6 @@ show('login');
 <script src="live-rooms.js"></script>
 <script src="community.js"></script>
 <script src="mic-mode.js"></script>
+<script src="voxlive-updates.js"></script>
 </body>
 </html>
