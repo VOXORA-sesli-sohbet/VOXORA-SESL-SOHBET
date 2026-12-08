@@ -269,6 +269,19 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </form>
   </details>
  </section>
+ <section class="country-selector" aria-label="Ülkeler"><h2>Ülkeler</h2>
+ <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
+  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
+  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
+  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
+  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
+  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
+  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
+  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
+  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
+ </div>
+ <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
+ </section>
  <div class="category-row" aria-label="Oda konuları">
   <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
   <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
@@ -283,17 +296,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <span><strong>Gece Sohbeti</strong><small>Örnek oda · Çevrimdışı</small></span>
    <img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
  </summary>
- <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
-  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
-  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
-  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
-  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
-  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
-  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
-  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
-  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
- </div>
- <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
  <h2 class="lobby-title">👑 Öne çıkan demo odalar <span style="font-size:11px;color:#9a7b5a;font-weight:500">· Çevrimdışı demo</span></h2>
  <div id="featured"></div>
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
