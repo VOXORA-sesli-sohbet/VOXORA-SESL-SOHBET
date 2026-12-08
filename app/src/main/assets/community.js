@@ -137,7 +137,20 @@
       const host = el('direct-threads');
       host.replaceChildren();
       if (!data.items.length) label(host,'Henüz özel sohbet yok.');
-      data.items.forEach(item => button(host,item.name,() => selectThread(item.id,item.peer,item.name)));
+      data.items.forEach(item => {
+        const name = item.name || 'Üye';
+        const row = button(host,'',() => selectThread(item.id,item.peer,name));
+        row.classList.add('direct-thread');
+        const avatar = label(row,Array.from(name.trim())[0]?.toLocaleUpperCase('tr') || '?','span');
+        avatar.className = 'direct-thread-avatar';
+        avatar.setAttribute('aria-hidden','true');
+        label(row,name,'strong');
+        const arrow = document.createElement('img');
+        arrow.src = 'icons/chevron-right.svg';
+        arrow.alt = '';
+        arrow.className = 'ui-icon';
+        row.appendChild(arrow);
+      });
     } else if (event === 'direct-messages' && selected?.id === data.id) {
       const host = el('direct-feed');
       host.replaceChildren();

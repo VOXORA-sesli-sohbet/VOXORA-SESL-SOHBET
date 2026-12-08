@@ -220,3 +220,41 @@ body:not(.auth-verified) .top .brand { display: none; }
   #view-home .category-tile { padding-inline: 10px; }
   #google-signin.login-google, #phone-signin.login-phone { padding-inline: 10px; }
 }
+
+#view-rooms h1 { display: inline-block; margin-right: 8px; }
+.room-create-link {
+  float: right; display: inline-grid; place-items: center; min-height: 44px;
+  margin-top: 12px; padding: 0 13px; border-radius: 22px;
+  color: #fff; background: var(--accent-ink); text-decoration: none; font-weight: 700;
+}
+#live-rooms { clear: both; }
+#room-create-title, #profile-wallet-title, #blocked-members-title { scroll-margin-top: 66px; }
+#view-profile .profile-person { margin-top: 0; }
+#view-profile .profile-stats > div { padding-block: 9px; }
+.profile-actions {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px;
+  margin-block: 12px 16px;
+}
+.profile-actions > :is(a,button) {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
+  gap: 4px; min-height: 72px; padding: 9px 2px; border: 1px solid var(--line);
+  border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none;
+  font: 650 11px/1.25 system-ui,sans-serif; text-align: center;
+}
+.profile-actions .ui-icon { padding: 5px; width: 32px; height: 32px; border-radius: 10px; background: var(--selection); }
+.profile-actions small { font-size: 10px; color: var(--muted); }
+#direct-threads button.direct-thread {
+  display: grid; grid-template-columns: 42px minmax(0,1fr) 20px; align-items: center;
+  gap: 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 7px 0;
+}
+.direct-thread strong { overflow-wrap: anywhere; }
+.direct-thread-avatar {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  color: var(--accent-ink); background: var(--selection); font-size: 16px;
+}
+.stage-dock .stage-chat-form { margin: 0 0 6px; }
+.stage-dock .stage-action-row:first-of-type { grid-template-columns: repeat(auto-fit,minmax(84px,1fr)); }
+.stage-dock .stage-action-row button .ui-icon { width: 15px; height: 15px; margin-right: 3px; }
+#view-live-room .stage-inner { padding-bottom: max(234px,calc(244px + env(safe-area-inset-bottom))); }
+.stage-composer { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 6px; }
+.stage-shell button.stage-bottom-gift { margin: 0; font-size: 11px; }

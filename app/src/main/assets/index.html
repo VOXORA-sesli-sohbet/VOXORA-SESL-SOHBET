@@ -278,7 +278,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <h2 id="directory-title">Üyeler</h2>
   <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
    <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
-   <button type="submit" class="outline">Ara</button>
+   <button type="submit" class="outline"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"> Ara</button>
   </form>
   <div id="directory-results" aria-live="polite"></div>
  </section>
@@ -294,10 +294,9 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </section>
 <section class="view" id="view-rooms">
   <h1>Odalar</h1>
-  <p class="sub">Oda oluştur ve sohbet et.</p>
-  <h2>Canlı odalar</h2>
+  <a class="room-create-link" href="#room-create-title">Oda oluştur</a>
   <div id="live-rooms" aria-live="polite"></div>
-  <h2>Oda oluştur</h2>
+  <h2 id="room-create-title">Oda oluştur</h2>
   <p id="room-create-status" class="mini" role="status"></p>
   <form id="live-room-form" class="panel">
     <div class="field"><label for="room-media-mode">Oda türü</label><select id="room-media-mode">
@@ -380,20 +379,22 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <p class="stage-chat-status" id="live-room-status" role="status">Mesajlar yükleniyor…</p>
       <div class="messagefeed stage-feed" id="live-message-feed" aria-live="polite"></div>
 
+    </div>
+    <footer class="stage-dock" aria-label="Oda kontrolleri">
+      <div class="stage-composer">
       <form id="live-chat-form" class="stage-chat-form">
         <label for="live-chat-input" class="stage-sr">Oda mesajı</label>
         <input id="live-chat-input" maxlength="240" required placeholder="Bir şeyler yaz..." autocomplete="off">
         <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder"><img class="ui-icon" src="icons/send.svg" alt="" aria-hidden="true"></button>
       </form>
       <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediye önizlemesini aç">Hediye önizlemesi</button>
-    </div>
-    <footer class="stage-dock" aria-label="Oda kontrolleri">
+      </div>
       <p id="voice-status" role="status">Sese bağlı değilsin</p>
       <div class="stage-action-row">
         <button id="voice-join" type="button" class="stage-join-btn">Odaya katıl</button>
-        <button id="stage-mic-request" type="button" class="stage-bottom-request">El kaldır</button>
+        <button id="stage-mic-request" type="button" class="stage-bottom-request"><img class="ui-icon" src="icons/hand-stop.svg" alt="" aria-hidden="true"><span>El kaldır</span></button>
         <button id="voice-toggle-mic" type="button" class="stage-mic-btn" disabled>Mikrofonu aç</button>
-        <button id="leave-live-room" type="button" class="stage-leave-btn">Odadan çık</button>
+        <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
       </div>
       <div class="stage-action-row">
         <button id="voice-camera" type="button" hidden>Kamerayı aç</button>
@@ -473,7 +474,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <section class="view" id="view-profile">
   <div class="profile-toolbar"><h1>Profil</h1><button type="button" class="profile-toolbar-settings" id="profile-settings-open" aria-label="Ayarları aç" title="Ayarlar"><img class="ui-icon" src="icons/settings.svg" alt="" aria-hidden="true"></button></div>
   <section class="profile-hero" aria-label="Hesap kartım">
-    <div class="profile-cover"><span class="profile-cover-wordmark">✦ VOXLİVE</span><span class="profile-cover-subtitle">Kişisel profilim</span></div>
     <div class="profile-person">
       <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
       <div class="profile-person-text"><h2 id="profile-heading">Google hesabı</h2><span class="profile-verification" id="profile-account-badge">Google doğrulaması gerekli</span><p id="profile-region-preview" class="profile-region">🌐 Global</p></div>
@@ -486,8 +486,13 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <div><small>Rozet <em>Demo</em></small><b id="profile-badge">Yeni Üye</b></div>
     </div>
     <p class="profile-disclaimer">Seviye ve rozet deneme verileridir. Karizma puanı henüz hesaplanmıyor.</p>
-    <button class="profile-edit-cta" type="button" id="profile-edit-open">✎ Profili düzenle</button>
   </section>
+  <nav class="profile-actions" aria-label="Profil kısayolları">
+    <button type="button" id="profile-edit-open"><img class="ui-icon" src="icons/edit.svg" alt="" aria-hidden="true"><span>Profili düzenle</span></button>
+    <a href="#profile-wallet-title"><img class="ui-icon" src="icons/wallet.svg" alt="" aria-hidden="true"><span>Cüzdan</span><small>Deneme</small></a>
+    <button type="button" id="open-social"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
+    <a href="#blocked-members-title"><img class="ui-icon" src="icons/shield-check.svg" alt="" aria-hidden="true"><span>Engellenenler</span></a>
+  </nav>
   <details class="profile-editor" id="profile-editor">
     <summary>Profil bilgilerimi düzenle</summary>
     <div class="profile-editor-body">
@@ -528,8 +533,8 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p class="mini">Bu cihazda engellediğin üyelerin mesajları gizlenir ve sesi sana ulaşmaz.</p>
     <div id="profile-blocked-members" aria-live="polite"></div>
   </section>
-  <section class="profile-wallet">
-    <h2>Cüzdan <small>Deneme</small></h2>
+  <section class="profile-wallet" aria-labelledby="profile-wallet-title">
+    <h2 id="profile-wallet-title">Cüzdan <small>Deneme</small></h2>
     <div class="panel">
       <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
       <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
@@ -543,7 +548,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <a class="outline" href="owner-finance.html" style="display:inline-block;margin-top:10px;text-decoration:none">🏦 Ajans, Yayıncı ve OWNER Kazanç Paneli</a>
    <p class="mini">Örnek 1.000 TL: yayıncı 300 TL · ajans 300 TL · OWNER 400 TL (kesintiler sonrası dağıtılabilir gelir).</p>
   </div>
-  <button type="button" id="open-social" class="outline">Etkinlikler</button>
   <h2 id="profile-settings">Ayarlar ve hesap</h2>
   <div class="panel">
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
