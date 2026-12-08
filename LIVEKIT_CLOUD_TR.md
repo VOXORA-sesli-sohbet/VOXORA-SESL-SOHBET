@@ -1,5 +1,9 @@
 # VOXLİVE · LiveKit Cloud Build
 
+> VOXLİVE için mevcut Firebase, Render ve LiveKit projeleri korunur. Yeni proje/servis
+> oluşturmadan devam etmek için [güncel telefon rehberini](BUSINESS_DEVAM_TR.md) kullan.
+> Aşağıdaki yeni kurulum adımları yalnız gerçekten yeni bir ortam hazırlanacaksa geçerlidir.
+
 ## LiveKit projesi
 
 1. Android tarayıcısında [LiveKit Cloud](https://cloud.livekit.io/) hesabını aç ve proje oluştur. Plan **Build (Free)** ve fiyat sıfır görünmeli. Ücret isteyen bir adımı onaylama.
