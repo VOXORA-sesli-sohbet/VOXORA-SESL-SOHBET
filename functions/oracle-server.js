@@ -7,8 +7,15 @@ const {mediaProvider} = require('./media-provider');
 const {deploymentReadiness} = require('./deployment-readiness');
 const {findRenderFirebaseCredentials}=require('./render-firebase');
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-  const credentials=findRenderFirebaseCredentials('voxlive-9be45');
-  if (credentials) process.env.GOOGLE_APPLICATION_CREDENTIALS=credentials;
+  const locations=['/etc/secrets'];
+  if(process.env.RENDER==='true')locations.push(process.cwd(),__dirname,require('node:path').dirname(__dirname));
+  const credentials=findRenderFirebaseCredentials('voxlive-9be45',new Set(locations));
+  if (credentials) {
+    process.env.GOOGLE_APPLICATION_CREDENTIALS=credentials;
+    console.info('Firebase credential source: matching Render secret file');
+  } else if(process.env.RENDER==='true') {
+    console.warn('Firebase credential source: no unique secret file for the configured project');
+  }
 }
 const functions = require('./index');
 const provider = mediaProvider(process.env.LIVEKIT_PROVIDER,process.env.LIVEKIT_URL,process.env.LIVEKIT_INTERNAL_URL);
@@ -35,6 +42,8 @@ app.get('/healthz',(_, res) => res.json({ok:true}));
 app.get('/readyz',async (_, res) => {
   const result = await readiness();
   res.set('Cache-Control','no-store');
+  if (/^[0-9a-f]{40}$/.test(process.env.RENDER_GIT_COMMIT || ''))
+    res.set('X-VOXLIVE-Revision',process.env.RENDER_GIT_COMMIT);
   return res.status(result.ready ? 200 : 503).json(result);
 });
 app.use((error, _req, res, _next) => {
