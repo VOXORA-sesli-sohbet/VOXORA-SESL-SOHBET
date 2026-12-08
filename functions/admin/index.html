@@ -31,8 +31,12 @@
     </section>
     <div id="workspace" hidden>
       <nav aria-label="Yönetim bölümleri">
+        <p id="staff-role-label" class="role-label"></p>
         <button id="dashboard-tab" type="button">Kontrol paneli</button>
         <button id="reports-tab" type="button">Şikâyetler</button>
+        <button id="partners-tab" type="button">Ajans ve yayıncılar</button>
+        <button id="staff-tab" type="button">Ekip yetkileri</button>
+        <button id="audit-tab" type="button">İşlem geçmişi</button>
       </nav>
       <section id="dashboard" hidden>
         <h1>Kontrol paneli</h1>
@@ -80,6 +84,52 @@
             <button class="primary">Kararı kaydet</button>
           </form>
         </section>
+      </section>
+      <section id="partners" hidden>
+        <h1 id="partners-title">Ajans ve yayıncılar</h1>
+        <form id="partner-create" class="detail" hidden>
+          <h2>Başvuru kaydı</h2>
+          <label for="partner-name">Ajans veya yayıncı adı</label>
+          <input id="partner-name" maxlength="80" required>
+          <label for="partner-kind">Tür</label>
+          <select id="partner-kind"><option value="agency">Ajans</option><option value="publisher">Yayıncı</option></select>
+          <label for="partner-intake">Görüşme notu</label>
+          <textarea id="partner-intake" maxlength="500"></textarea>
+          <button class="primary">Kayıt ekle</button>
+        </form>
+        <ul id="partner-items" class="records"></ul>
+        <form id="partner-edit" class="detail" hidden>
+          <h2 id="partner-selected"></h2>
+          <label for="partner-stage" id="partner-stage-label">Başvuru aşaması</label>
+          <select id="partner-stage"></select>
+          <label for="partner-manager" id="partner-manager-label">Atanacak menajerin Firebase UID’si</label>
+          <input id="partner-manager" maxlength="128">
+          <label for="partner-note" id="partner-note-label">Not</label>
+          <textarea id="partner-note" maxlength="500"></textarea>
+          <button class="primary">Kaydet</button>
+        </form>
+      </section>
+      <section id="staff" hidden>
+        <h1>Ekip yetkileri</h1>
+        <form id="staff-form" class="detail">
+          <label for="staff-uid">Firebase kullanıcı UID’si</label>
+          <input id="staff-uid" maxlength="128" required>
+          <label for="staff-role">Yetki</label>
+          <select id="staff-role">
+            <option value="superAdmin">Süper Admin</option>
+            <option value="manager">Menajer</option>
+            <option value="bd">BD Ekibi</option>
+            <option value="disabled">Panel erişimini kaldır</option>
+          </select>
+          <label for="staff-reason">Gerekçe</label>
+          <textarea id="staff-reason" required minlength="8" maxlength="240"></textarea>
+          <button class="primary">Yetkiyi kaydet</button>
+        </form>
+        <ul id="staff-items" class="records"></ul>
+      </section>
+      <section id="audit" hidden>
+        <h1>İşlem geçmişi</h1>
+        <ul id="audit-items" class="records"></ul>
       </section>
     </div>
     <p id="status" role="status">Bağlantı kuruluyor…</p>

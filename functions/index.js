@@ -210,8 +210,12 @@ const ADMIN_WEB_AUTH_DOMAIN = defineString('ADMIN_WEB_AUTH_DOMAIN', {default:''}
 
 exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_HEALTH_TOKEN]},
   createAdminHandler({
-    auth:{verifyIdToken:(token, checkRevoked) => getAuth().verifyIdToken(token, checkRevoked)},
+    auth:{
+      verifyIdToken:(token,checkRevoked) => getAuth().verifyIdToken(token,checkRevoked),
+      getUser:uid => getAuth().getUser(uid)
+    },
     db:getFirestore(),
+    ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
     timestamp:() => FieldValue.serverTimestamp(),
     health:() => configuredMedia()?.mode === 'cloud-build'
       ? {state:'cloud-build',limits:cloudBuild}

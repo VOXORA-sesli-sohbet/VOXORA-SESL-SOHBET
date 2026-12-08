@@ -2,7 +2,8 @@
 
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
-const {AdminError, authorize, reportReference, decision, digest, roomId} = require('./policy');
+const {AdminError, reportReference, decision, digest, roomId} = require('./policy');
+const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
 
 const assets = new Map([
   ['', ['index.html','text/html']],
@@ -10,7 +11,7 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
@@ -38,15 +39,28 @@ function createAdminHandler({auth, db, timestamp, config, health = async () => (
       } catch {
         throw new AdminError(401,'Oturum geçersiz. Yeniden giriş yap.');
       }
-      const action = req.body.action;
-      const permission = new Map([
-        ['dashboard','viewDashboard'], ['health','viewDashboard'], ['list','reviewReports'],
-        ['detail','reviewReports'], ['resolve','resolveReports']
-      ]).get(action);
-      if (!permission) throw new AdminError(404,'İşlem bulunamadı.');
-      authorize(user, permission);
-      if (action === 'resolve') authorize(user, 'reviewReports');
+      requireMfa(user);
+      const staffRecord = (await db.collection('adminStaff').doc(user.uid).get()).data();
+      const access = staffAccess(user,staffRecord,ownerUid);
+      if (!access.permissions.length) throw new AdminError(403,'Bu hesap için yönetim yetkisi yok.');
+      const action=req.body.action;
+      if (action==='session') return res.json({...access,roleName:names[access.role]});
+      const required = {
+        dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
+        resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
+        auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
+        partnerCreate:['managePartners','recruitPartners'],
+        partnerUpdate:['managePartners','assignedPartners','recruitPartners']
+      };
+      if (!Object.hasOwn(required,action)) throw new AdminError(404,'İşlem bulunamadı.');
+      const granted=action==='resolve'
+        ? required[action].every(permission=>access.permissions.includes(permission))
+        : required[action].some(permission=>access.permissions.includes(permission));
+      if (!granted) throw new AdminError(403,'Bu işlem için yetkin yok.');
+      if (action==='resolve') requireRecent(user);
       await rateLimit(db,user.uid);
+      if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
+        return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
       if (action === 'health') return res.json(await health());
       const now = timestamp();
 

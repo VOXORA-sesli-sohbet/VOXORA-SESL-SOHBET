@@ -8,7 +8,7 @@ import {
 const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const labels = {pending:'Bekliyor', resolved:'Sonuçlandı', dismissed:'Reddedildi'};
-let auth, claims, resolver, verificationId, verifier, selected, after;
+let auth, access, resolver, verificationId, verifier, selected, after, selectedPartner;
 let revision = 0;
 
 async function api(action, payload = {}) {
@@ -48,7 +48,10 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['dashboard','reports']) {
+  for (const name of ['partners','staff','audit']) el(name).hidden = tab !== name;
+  selectedPartner=null;
+  el('partner-edit').hidden=true;
+  for (const name of ['dashboard','reports','partners','staff','audit']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -137,12 +140,82 @@ async function openReport(report) {
 }
 
 function can(permission) {
-  return claims?.superAdmin === true || claims?.[permission] === true;
+  return access?.permissions.includes(permission) === true;
+}
+
+const stageNames={new:'Yeni',contacted:'Görüşüldü',review:'Değerlendirmede',approved:'Onaylandı',declined:'Reddedildi'};
+const roleNames={owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',disabled:'Erişim kapalı'};
+function record(host,text){
+  const item=document.createElement('li');
+  const name=document.createElement('span');
+  name.textContent=text;
+  item.appendChild(name);
+  host.appendChild(item);
+  return item;
+}
+async function partners(){
+  const current=selectTab('partners');
+  el('partners-title').textContent=can('assignedPartners')?'Atanmış ajans ve yayıncılar'
+    :can('recruitPartners')?'Ajans ve yayıncı başvuruları':'Ajans ve yayıncılar';
+  el('partner-create').hidden=!(can('managePartners')||can('recruitPartners'));
+  const host=el('partner-items');host.replaceChildren();
+  const result=await api('partnersList');
+  if(current!==revision)return;
+  if(!result.items.length)record(host,'Henüz kayıt yok.');
+  for(const item of result.items){
+    const row=record(host,(item.kind==='agency'?'Ajans':'Yayıncı')+' · '+item.name+' · '+stageNames[item.stage]);
+    const editable=!can('recruitPartners')||!['approved','declined'].includes(item.stage);
+    if(!editable)continue;
+    const button=document.createElement('button');
+    button.type='button';button.textContent='Düzenle';
+    button.addEventListener('click',()=>editPartner(item));
+    row.appendChild(button);
+  }
+}
+function editPartner(item){
+  selectedPartner=item.id;
+  el('partner-selected').textContent=item.name;
+  const assigned=can('assignedPartners'), management=can('managePartners');
+  for(const id of ['partner-stage','partner-stage-label'])el(id).hidden=assigned;
+  for(const id of ['partner-manager','partner-manager-label'])el(id).hidden=!management;
+  const stages=Object.keys(stageNames).filter(key=>management||!['approved','declined'].includes(key));
+  const select=el('partner-stage');select.replaceChildren();
+  for(const value of stages){
+    const option=document.createElement('option');option.value=value;option.textContent=stageNames[value];
+    select.appendChild(option);
+  }
+  select.value=item.stage;
+  el('partner-manager').value=item.managerUid||'';
+  el('partner-note-label').textContent=assigned?'Menajer notu':'Başvuru ve görüşme notu';
+  el('partner-note').value=(assigned?item.managerNote:item.intakeNote)||'';
+  el('partner-edit').hidden=false;
+  el('partner-note').focus();
+}
+async function staff(){
+  const current=selectTab('staff');
+  const host=el('staff-items');host.replaceChildren();
+  const result=await api('staffList');
+  if(current!==revision)return;
+  if(!result.items.length)record(host,'Panelden atanmış ekip üyesi yok.');
+  for(const item of result.items)record(host,item.uid+' · '+(roleNames[item.role]||'Bilinmiyor'));
+}
+async function audit(){
+  const current=selectTab('audit');
+  const host=el('audit-items');host.replaceChildren();
+  const result=await api('auditList');
+  if(current!==revision)return;
+  if(!result.items.length)record(host,'Henüz kayıt yok.');
+  for(const item of result.items){
+    const at=item.at?new Date(item.at).toLocaleString('tr'):'';
+    record(host,[at,item.action,item.actorUid,item.target,item.reason].filter(Boolean).join(' · '));
+  }
 }
 
 function resetSession() {
   revision++;
-  claims = selected = resolver = verificationId = null;
+  access = selected = selectedPartner = resolver = verificationId = null;
+  for (const list of ['partner-items','staff-items','audit-items']) el(list).replaceChildren();
+  for (const form of ['partner-create','partner-edit','staff-form']) el(form).reset();
   verifier?.clear();
   verifier = null;
   el('workspace').hidden = true;
@@ -166,18 +239,19 @@ try {
     el('sign-out').hidden = !user;
     if (!user) return;
     try {
-      const token = await user.getIdTokenResult();
+      const session=await api('session');
       if (auth.currentUser !== user) return;
-      claims = token.claims.voxliveAdmin;
-      if (!token.claims.firebase?.sign_in_second_factor || !(can('viewDashboard') || can('reviewReports'))) {
-        status('Bu hesap için yönetim yetkisi ve iki aşamalı giriş gerekiyor.');
-        return;
-      }
-      el('dashboard-tab').hidden = !can('viewDashboard');
-      el('reports-tab').hidden = !can('reviewReports');
-      el('workspace').hidden = false;
+      access=session;
+      el('staff-role-label').textContent=access.roleName;
+      el('dashboard-tab').hidden=!can('viewDashboard');
+      el('reports-tab').hidden=!can('reviewReports');
+      el('partners-tab').hidden=!(can('managePartners')||can('assignedPartners')||can('recruitPartners'));
+      el('staff-tab').hidden=!can('manageStaff');
+      el('audit-tab').hidden=!can('reviewAudit');
+      el('workspace').hidden=false;
       if (can('viewDashboard')) await dashboard();
-      else await list();
+      else if (can('reviewReports')) await list();
+      else await partners();
     } catch (error) {
       status(error.message);
     }
@@ -234,6 +308,27 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
+  for(const [tab,task] of Object.entries({partners,staff,audit})){
+    const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
+  }
+  el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
+    await api('partnerCreate',{name:el('partner-name').value,kind:el('partner-kind').value,note:el('partner-intake').value});
+    el('partner-create').reset();
+    await partners();
+  }));
+  el('partner-edit').addEventListener('submit',run(el('partner-edit').querySelector('button'),async ()=>{
+    if(!selectedPartner)return;
+    const data={id:selectedPartner,note:el('partner-note').value};
+    if(!can('assignedPartners'))data.stage=el('partner-stage').value;
+    if(can('managePartners'))data.managerUid=el('partner-manager').value.trim();
+    await api('partnerUpdate',data);
+    await partners();
+  }));
+  el('staff-form').addEventListener('submit',run(el('staff-form').querySelector('button'),async ()=>{
+    await api('staffSet',{uid:el('staff-uid').value,role:el('staff-role').value,reason:el('staff-reason').value});
+    el('staff-form').reset();
+    await staff();
+  }));
   el('kind').addEventListener('change',run(el('reports-tab'),() => list()));
   el('more').addEventListener('click',run(el('more'),() => list(true)));
   el('decision').addEventListener('submit',run(el('decision').querySelector('button'),async () => {

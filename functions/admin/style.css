@@ -30,3 +30,6 @@ form button { justify-self:start; }
  #workspace { display:grid; grid-template-columns:190px minmax(0,1fr); gap:22px; }
  nav { align-content:start; flex-direction:column; }
 }
+.role-label { padding:8px 10px; margin:0; color:#183257; background:#e9eff8; border-radius:7px; font-weight:750; }
+#partners .detail, #staff .detail { margin-bottom:16px; }
+#partners input, #partners textarea, #staff input, #staff textarea { min-width:0; max-width:100%; }

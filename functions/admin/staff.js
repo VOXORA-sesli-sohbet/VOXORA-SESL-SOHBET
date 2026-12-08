@@ -1,0 +1,159 @@
+'use strict';
+
+const {AdminError} = require('./policy');
+
+const permissions = {
+  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners'],
+  superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners'],
+  manager: ['assignedPartners'],
+  bd: ['recruitPartners']
+};
+const names = {owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',legacy:'Yetkili personel'};
+const staffRoles = ['superAdmin','manager','bd','disabled'];
+const stages = ['new','contacted','review','approved','declined'];
+const terminal = new Set(['approved','declined']);
+
+function stringField(value, max, label, min = 1) {
+  if (typeof value !== 'string' || value.trim().length < min || value.trim().length > max)
+    throw new AdminError(400, label+' geçersiz.');
+  return value.trim();
+}
+function staffUid(value) {
+  const uid=stringField(value,128,'Kullanıcı ID');
+  if (!/^[A-Za-z0-9_-]+$/.test(uid)) throw new AdminError(400,'Kullanıcı ID geçersiz.');
+  return uid;
+}
+function requireMfa(user) {
+  if (!user?.uid || !user.firebase?.sign_in_second_factor)
+    throw new AdminError(403,'Yönetim paneli için iki aşamalı giriş gerekiyor.');
+}
+function requireRecent(user, now=Date.now()) {
+  const age=now/1000-user.auth_time;
+  if (!Number.isFinite(age) || age>900 || age< -60)
+    throw new AdminError(403,'Bu işlem için yeniden giriş yap.');
+}
+function staffAccess(user, record, ownerUid) {
+  requireMfa(user);
+  const legacy=user.voxliveAdmin || {};
+  if (legacy.owner === true || (ownerUid && user.uid===ownerUid)) return {role:'owner',permissions:permissions.owner};
+  if (record) {
+    const role=record.role;
+    return {role,permissions:staffRoles.includes(role) ? permissions[role] || [] : []};
+  }
+  if (legacy.superAdmin === true) return {role:'superAdmin',permissions:permissions.superAdmin};
+  return {role:'legacy',permissions:permissions.superAdmin.filter(key=>
+    key !== 'managePartners' && legacy[key] === true)};
+}
+
+function partnerView(doc, role) {
+  const data=doc.data();
+  const result={id:doc.id,name:data.name,kind:data.kind,stage:data.stage};
+  if (role !== 'manager') result.intakeNote=data.intakeNote || '';
+  if (role !== 'bd') {
+    result.managerNote=data.managerNote || '';
+    result.managerUid=data.managerUid || '';
+  }
+  return result;
+}
+
+async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
+  const role=access.role;
+  const staff=db.collection('adminStaff');
+  const partners=db.collection('adminPartners');
+  const audit=db.collection('adminAudit');
+  const log=(action,target,details={})=>({actorUid:user.uid,action,target,at,...details});
+
+  if (action==='auditList') {
+    const snapshot=await audit.orderBy('at','desc').limit(30).get();
+    return {items:snapshot.docs.map(doc=>{
+      const data=doc.data();
+      return {action:data.action,actorUid:data.actorUid,target:data.target || data.report || '',
+        at:data.at?.toMillis?.() || null,reason:data.reason || ''};
+    })};
+  }
+  if (action==='staffList') {
+    const snapshot=await staff.limit(50).get();
+    return {items:snapshot.docs.map(doc=>({uid:doc.id,role:doc.get('role')}))};
+  }
+  if (action==='staffSet') {
+    requireRecent(user);
+    const uid=staffUid(input.uid), next=input.role;
+    const reason=stringField(input.reason,240,'Gerekçe',8);
+    if (!staffRoles.includes(next) || uid===user.uid) throw new AdminError(400,'Bu rol değiştirilemez.');
+    let target;
+    try { target=await auth.getUser(uid); }
+    catch(error) {
+      if (error.code==='auth/user-not-found') throw new AdminError(404,'Firebase hesabı bulunamadı.');
+      throw error;
+    }
+    if (uid===ownerUid || target.customClaims?.voxliveAdmin?.owner===true) throw new AdminError(403,'Sahip yetkisi bu panelden değiştirilemez.');
+    const ref=staff.doc(uid);
+    await db.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      tx.set(ref,{role:next,updatedAt:at,updatedBy:user.uid});
+      tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,reason}));
+    });
+    return {uid,role:next};
+  }
+  if (action==='partnersList') {
+    // The equality filter enforces scope before any manager data is returned.
+    const query=role==='manager' ? partners.where('managerUid','==',user.uid) : partners;
+    const rows=await query.limit(50).get();
+    return {items:rows.docs.map(doc=>partnerView(doc,role))};
+  }
+
+  requireRecent(user);
+  if (action==='partnerCreate') {
+    if (!['agency','publisher'].includes(input.kind)) throw new AdminError(400,'Kayıt türü geçersiz.');
+    const name=stringField(input.name,80,'Ad');
+    const ref=partners.doc();
+    const intakeNote=typeof input.note==='string' && input.note.trim()
+      ? stringField(input.note,500,'Başvuru notu') : '';
+    await db.runTransaction(async tx=>{
+      tx.create(ref,{name,kind:input.kind,intakeNote,stage:'new',createdBy:user.uid,updatedAt:at});
+      tx.create(audit.doc(),log('partner.create',ref.id));
+    });
+    return {id:ref.id};
+  }
+  if (action!=='partnerUpdate' || !/^[A-Za-z0-9]{20}$/.test(input.id || ''))
+    throw new AdminError(400,'Başvuru kaydı geçersiz.');
+
+  const ref=partners.doc(input.id);
+  await db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if (!doc.exists || (role==='manager' && doc.get('managerUid')!==user.uid))
+      throw new AdminError(404,'Kayıt bulunamadı.');
+    if (role==='manager') {
+      const manager=await tx.get(staff.doc(user.uid));
+      if (manager.get('role')!=='manager') throw new AdminError(403,'Menajer yetkisi kaldırıldı.');
+      const managerNote=stringField(input.note,500,'Menajer notu');
+      tx.update(ref,{managerNote,updatedAt:at});
+    } else {
+      const stage=input.stage;
+      if (!stages.includes(stage)) throw new AdminError(400,'Aşama geçersiz.');
+      if (role==='bd' && (terminal.has(doc.get('stage')) || terminal.has(stage)))
+        throw new AdminError(403,'Son karar için yönetici yetkisi gerekiyor.');
+      if (role==='bd') {
+        const row=await tx.get(staff.doc(user.uid));
+        if (row.get('role')!=='bd') throw new AdminError(403,'BD yetkisi kaldırıldı.');
+      }
+      const patch={stage,updatedAt:at};
+      if (typeof input.note==='string' && input.note.trim()) patch.intakeNote=stringField(input.note,500,'Başvuru notu');
+      if (access.permissions.includes('managePartners') && input.managerUid!==undefined) {
+        const uid=input.managerUid===''?'':staffUid(input.managerUid);
+        if (uid) {
+          if (stage!=='approved') throw new AdminError(400,'Menajer yalnızca onaylı kayda atanabilir.');
+          const manager=await tx.get(staff.doc(uid));
+          if (manager.get('role')!=='manager') throw new AdminError(400,'Atanacak hesap etkin bir menajer olmalı.');
+        }
+        patch.managerUid=uid;
+      }
+      if (stage!=='approved') patch.managerUid='';
+      tx.update(ref,patch);
+    }
+    tx.create(audit.doc(),log('partner.update',ref.id,{stage:role==='manager'?doc.get('stage'):input.stage}));
+  });
+  return {id:ref.id};
+}
+
+module.exports={names,requireMfa,requireRecent,staffAccess,staffAction};
