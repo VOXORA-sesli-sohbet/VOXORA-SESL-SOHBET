@@ -28,7 +28,7 @@ for(const needle of ['verifyIdToken(token,true)','maxParticipants','canPublishSo
   assert(backend.includes(needle),'Missing trusted token server: '+needle);
 assert(backend.includes(': [TrackSource.MICROPHONE]'),
  'LiveKit SDK requires the enum value for microphone-only grants');
-assert(gradle.includes("https://europe-west1-voxlive-e224f.cloudfunctions.net/voiceToken"),
+assert(gradle.includes("https://voxlive-backend-bplr.onrender.com/voiceToken"),
  'APK should use a stable HTTPS function URL even without a GitHub URL secret');
 assert(voice.includes("Ses servisi henüz Firebase'e yayımlanmadı (404)"),
  'Unpublished backend must display a meaningful error to Android user');

@@ -15,7 +15,7 @@ android {
         targetSdk 35
         versionCode 18
         versionName '0.14.0-preview'
-        buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://europe-west1-voxlive-e224f.cloudfunctions.net/voiceToken')
+        buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
