@@ -6,7 +6,7 @@ on:
         description: File to build
         type: choice
         required: true
-        options: [cloud-init, signed-apk, signing-fingerprints, firestore]
+        options: [cloud-init, signed-apk, signing-fingerprints, firestore, render-firebase]
       provider:
         description: VPS provider (cloud-init only)
         type: choice
@@ -161,3 +161,91 @@ jobs:
           project_id: voxlive-9be45
       - name: Deploy Firestore rules and indexes
         run: npx --yes firebase-tools@latest deploy --non-interactive --project voxlive-9be45 --only firestore:rules,firestore:indexes
+
+  render-firebase:
+    if: inputs.artifact == 'render-firebase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Render Firebase configuration
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          token = os.environ.get('RENDER_API_KEY')
+          if not token:
+              raise SystemExit('RENDER_API_KEY is missing')
+          base = 'https://api.render.com/v1'
+          expected = 'https://voxlive-backend-bplr.onrender.com'
+
+          def request(method, path, payload=None):
+              req = urllib.request.Request(base + path, method=method, headers={
+                  'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
+                  'Content-Type': 'application/json'
+              }, data=json.dumps(payload).encode() if payload is not None else None)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as res:
+                      body = res.read()
+                      return json.loads(body) if body else None
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f'Render API {method} {path.split("?")[0]} returned HTTP {error.code}')
+
+          def valid_credential(value):
+              return (
+                  isinstance(value, dict) and value.get('project_id') == 'voxlive-9be45'
+                  and value.get('type') == 'service_account'
+                  and bool(value.get('client_email'))
+                  and str(value.get('private_key', '')).startswith('-----BEGIN PRIVATE KEY-----')
+              )
+
+          rows = request('GET', '/services?limit=20&name=voxlive-backend')
+          services = [
+              item['service'] for item in rows
+              if item.get('service', {}).get('serviceDetails', {}).get('url', '').rstrip('/') == expected
+          ]
+          if len(services) != 1:
+              raise SystemExit('Could not uniquely verify the existing VOXLIVE service')
+          service = '/services/' + urllib.parse.quote(services[0]['id'], safe='')
+          print('Existing VOXLIVE service verified.')
+          rows = request('GET', service + '/secret-files')
+          matches = []
+          for row in rows:
+              entry = row.get('secretFile', row)
+              try:
+                  if valid_credential(json.loads(entry.get('content') or 'null')):
+                      matches.append(entry['name'])
+              except (KeyError, ValueError, TypeError):
+                  pass
+          if len(matches) == 1:
+              name = matches[0]
+              if not name or '/' in name or name in ('.', '..'):
+                  raise SystemExit('Invalid Render secret filename')
+              request('PUT', service + '/env-vars/GOOGLE_APPLICATION_CREDENTIALS',
+                      {'value': '/etc/secrets/' + name})
+              print('Render configured to use the verified Firebase file.')
+          else:
+              supplied = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON')
+              if not supplied:
+                  raise SystemExit(f'Valid Firebase files returned by Render: {len(matches)}. '
+                                   'Set FIREBASE_SERVICE_ACCOUNT_JSON for voxlive-9be45.')
+              try:
+                  verified = valid_credential(json.loads(supplied))
+              except (ValueError, TypeError):
+                  verified = False
+              if not verified:
+                  raise SystemExit('Firebase service account is invalid or belongs to a different project.')
+              name = 'voxlive-firebase.json'
+              request('PUT', service + '/secret-files/' + name, {'content': supplied})
+              request('PUT', service + '/env-vars/GOOGLE_APPLICATION_CREDENTIALS',
+                      {'value': '/etc/secrets/' + name})
+              print('Verified Firebase file and credential path configured.')
+          request('POST', service + '/deploys', {'clearCache': 'do_not_clear'})
+          print('Deployment requested for existing service.')
+          PYTHON
