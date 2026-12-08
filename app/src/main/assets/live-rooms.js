@@ -19,6 +19,7 @@
   var expiryTimer;
   var roomSort='new';
   var currentModerator=false;
+  var minimized=false;
   var presenceViews=['home','rooms','broadcast'];
 
   function refreshPresence() {
@@ -35,7 +36,7 @@
     var cameraBridge=voiceBridge();
     if(cameraBridge?.setVideoStageVisible) cameraBridge.setVideoStageVisible(page==='live-room');
     document.body.classList.toggle('in-broadcast-stage',page==='live-room'&&currentRoom?.mediaMode==='broadcast');
-    el('minimized-room').hidden=!activeRoomId||page==='live-room'||!accountUid();
+    el('minimized-room').hidden=!minimized||!activeRoomId||page==='live-room'||!accountUid();
     clearInterval(refreshTimer);
     if (presenceViews.includes(view)) {
       render();
@@ -370,7 +371,8 @@
       if(mode==='menu'){
         if(currentRoom?.createdBy===accountUid()||currentModerator)
           memberAction(host,'Oda ayarları',function(){openStageDialog('room-settings');});
-        memberAction(host,'Küçült',function(){closeStageDialog();window.VOXLIVEUI.navigate('rooms');});
+        memberAction(host,'Duyuru',function(){openStageDialog('announcement');});
+        memberAction(host,'Küçült',function(){minimized=true;closeStageDialog();window.VOXLIVEUI.navigate('rooms');});
         memberAction(host,'Oda sıralaması',function(){openStageDialog('ranking');});
         memberAction(host,'Odadan çık',function(){el('leave-live-room').click();});
       }else if(mode==='announcement')noRooms(host,currentRoom?.announcement||'Bu odada henüz duyuru yok.');
@@ -693,6 +695,7 @@
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
       activeRoomId = event.room.id;
       currentRoom=event.room;
+      minimized=false;
       currentModerator=false;
       document.body.classList.toggle('in-broadcast-stage',event.room.mediaMode==='broadcast');
       renderVoiceSeats();
@@ -751,6 +754,7 @@
     renderBlockedMembers();
     activeRoomId = null;
     currentRoom=null;
+    minimized=false;
     el('minimized-room').hidden=true;
     pendingText = '';
     el('stage-overlay').hidden=true;
@@ -856,7 +860,6 @@
     });
   });
   el('stage-menu').addEventListener('click',function(){openStageDialog('menu');});
-  el('stage-announcement').addEventListener('click',function(){openStageDialog('announcement');});
   el('restore-room').addEventListener('click',function(){if(activeRoomId)window.VOXLIVEUI.navigate('live-room');});
   el('close-minimized-room').addEventListener('click',function(){el('leave-live-room').click();});
   el('stage-back').addEventListener('click',function(){el('leave-live-room').click();});
@@ -918,6 +921,7 @@
     voiceControls(false,false,'Ses kanalından ayrıldın.');
     activeRoomId = null;
     currentRoom=null;
+    minimized=false;
     el('minimized-room').hidden=true;
     pendingText = '';
     el('stage-overlay').hidden=true;
