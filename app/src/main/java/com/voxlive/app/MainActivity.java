@@ -717,8 +717,10 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(74, 30, 35));
-        getWindow().setNavigationBarColor(Color.rgb(129, 27, 28));
+        getWindow().setStatusBarColor(Color.rgb(251, 249, 255));
+        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setNavigationBarColor(Color.rgb(251, 249, 255));
         initFirebase();
         voiceSession=new VoiceSession(this,this::emitVoiceStatus);
         try {

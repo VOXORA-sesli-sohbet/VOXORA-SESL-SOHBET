@@ -1,0 +1,46 @@
+.owner-mobile {
+  --owner-primary: #5e35a6;
+  --owner-ink: #231933;
+  --owner-line: #e7def1;
+  color: var(--owner-ink);
+  background: #fbf9ff;
+  min-height: 100dvh;
+}
+.owner-mobile header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 14px;
+  background: #392265;
+}
+.owner-mobile header .brand { pointer-events: none; font-size: 19px; }
+.owner-mobile header button { background: #fff; color: #392265; border: 0; border-radius: 12px; }
+.owner-mobile main { padding: 18px 14px; }
+.owner-mobile .login,
+.owner-mobile .detail,
+.owner-mobile .metrics div,
+.owner-mobile .records li {
+  border-color: var(--owner-line);
+  border-radius: 18px;
+}
+.owner-mobile .login { display: grid; gap: 10px; margin: 8px auto; padding: 22px 18px; }
+.owner-mobile .login h1, .owner-mobile .login p { margin: 0; }
+.owner-mobile .login p { color: #584b69; line-height: 1.55; }
+.owner-mobile .login button { width: 100%; }
+.owner-mobile nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.owner-mobile nav .role-label { grid-column: 1/-1; }
+.owner-mobile .role-label { color: #472b7a; background: #efe8fa; }
+.owner-mobile button, .owner-mobile input, .owner-mobile select, .owner-mobile textarea {
+  border-color: #c7b6de;
+  border-radius: 11px;
+}
+.owner-mobile .primary, .owner-mobile nav button[aria-current] {
+  background: var(--owner-primary);
+  border-color: var(--owner-primary);
+}
+.owner-mobile :focus-visible { outline-color: var(--owner-primary); }
+.owner-mobile .metrics { grid-template-columns: repeat(auto-fit,minmax(124px,1fr)); }
+.owner-mobile #status { color: #584b69; line-height: 1.5; }
+@media (min-width:800px) {
+  .owner-mobile nav { grid-template-columns: minmax(0,1fr); }
+}

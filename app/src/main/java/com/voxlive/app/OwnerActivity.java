@@ -3,6 +3,20 @@ package com.voxlive.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
+import android.graphics.Color;
+import android.os.CancellationSignal;
+import android.view.View;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseAuthMultiFactorException;
+import com.google.firebase.auth.GoogleAuthProvider;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -43,7 +57,8 @@ public final class OwnerActivity extends Activity {
         if (path == null) return null;
         switch (path) {
             case "/owner/index.html": return "text/html";
-            case "/owner/style.css": return "text/css";
+            case "/owner/style.css":
+            case "/owner/mobile.css": return "text/css";
             case "/owner/app.js":
             case "/owner/workspace.js": return "text/javascript";
             default: return null;
@@ -52,11 +67,18 @@ public final class OwnerActivity extends Activity {
 
     private final ExecutorService network = Executors.newFixedThreadPool(3);
     private final FirebaseAuth.AuthStateListener accountListener = ignored -> {
-        if (currentAccount() == null) finish();
+        if (currentAccount() == null && web != null) {
+            ownerVerified = false;
+            verificationRequired = false;
+            verificationStatus("Oturum kapandı. Uygulamaya dönüp Google hesabınla yeniden giriş yap.", false);
+        }
     };
     private FirebaseAuth auth;
     private String uid;
     private boolean ownerVerified;
+    private boolean verificationRequired;
+    private boolean verifying;
+    private final CancellationSignal credentialCancellation = new CancellationSignal();
     private WebView web;
 
     @Override protected void onCreate(Bundle state) {
@@ -70,7 +92,12 @@ public final class OwnerActivity extends Activity {
         uid = user.getUid();
         auth.addAuthStateListener(accountListener);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().setStatusBarColor(Color.rgb(251, 249, 255));
+        getWindow().setNavigationBarColor(Color.rgb(251, 249, 255));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(251, 249, 255));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
@@ -118,6 +145,10 @@ public final class OwnerActivity extends Activity {
             runOnUiThread(OwnerActivity.this::finish);
         }
 
+        @JavascriptInterface public void verify() {
+            runOnUiThread(OwnerActivity.this::verifyOwner);
+        }
+
         @JavascriptInterface public void request(int id, String raw) {
             runOnUiThread(() -> send(id, raw));
         }
@@ -125,7 +156,11 @@ public final class OwnerActivity extends Activity {
 
     private void send(int id, String raw) {
         FirebaseUser user = currentAccount();
-        if (user == null || web == null || isFinishing() || !PAGE.equals(web.getUrl())) return;
+        if (web == null || isFinishing() || !PAGE.equals(web.getUrl())) return;
+        if (user == null) {
+            reply(id, false, message("Oturum kapandı. Uygulamaya dönüp yeniden giriş yap."));
+            return;
+        }
 
         final String action;
         try {
@@ -190,12 +225,20 @@ public final class OwnerActivity extends Activity {
         if ("session".equals(action)) {
             ownerVerified = ok && "owner".equals(data.optString("role"));
             if (!ownerVerified) {
-                if (!ok && data.optString("error").contains("iki aşamalı giriş gerekiyor")) {
-                    showVerificationOptions();
+                verificationRequired = !ok && data.optString("error").contains("iki aşamalı giriş gerekiyor");
+                if (verificationRequired) {
+                    try {
+                        data.put("needsVerification", true);
+                        data.put("hasFactor", !currentAccount().getMultiFactor().getEnrolledFactors().isEmpty());
+                    } catch (JSONException error) {
+                        reply(id, false, message("Doğrulama durumu okunamadı."));
+                        return;
+                    }
                 }
                 reply(id, false, ok ? message("Bu hesap uygulama sahibi olarak yetkilendirilmemiş.") : data);
                 return;
             }
+            verificationRequired = false;
             try {
                 data.put("uid", uid);
             } catch (JSONException error) {
@@ -206,26 +249,94 @@ public final class OwnerActivity extends Activity {
         reply(id, ok, data);
     }
 
-    private void showVerificationOptions() {
+    private void verifyOwner() {
         FirebaseUser user = currentAccount();
-        if (user == null) return;
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle("İki aşamalı doğrulama")
-                .setMessage("Uygulama Sahibi ekranını açmak için doğrulama koduyla giriş yap.")
-                .setPositiveButton("Tamam", null);
-        if (user.getMultiFactor().getEnrolledFactors().isEmpty()) {
-            dialog.setMessage("Uygulama Sahibi ekranı için bir doğrulama uygulamasıyla iki aşamalı giriş kur.")
-                    .setNeutralButton("Kurulumu başlat", (ignored, which) -> enrollAuthenticator(user));
+        if (user == null || !verificationRequired || verifying || isFinishing()) return;
+        int resource = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
+        if (resource == 0) {
+            verificationStatus("Google doğrulaması bu APK'da yapılandırılmamış.", true);
+            return;
         }
-        dialog.show();
+        verifying = true;
+        verificationStatus("Mevcut hesabının Google doğrulaması açılıyor…", false);
+        try {
+            GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(getString(resource)).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
+            CredentialManager.create(this).getCredentialAsync(this, request, credentialCancellation,
+                    this::runOnUiThread, new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override public void onResult(GetCredentialResponse result) {
+                            if (!verificationAlive()) return;
+                            try {
+                                String token = GoogleIdTokenCredential.createFrom(result.getCredential().getData()).getIdToken();
+                                user.reauthenticate(GoogleAuthProvider.getCredential(token, null))
+                                        .addOnCompleteListener(OwnerActivity.this::runOnUiThread, task -> {
+                                            if (!verificationAlive()) return;
+                                            if (task.getException() instanceof FirebaseAuthMultiFactorException) {
+                                                FirebaseAuthMultiFactorException required =
+                                                        (FirebaseAuthMultiFactorException) task.getException();
+                                                new MultiFactorSignIn(OwnerActivity.this, required.getResolver(), error -> {
+                                                    if (!verificationAlive()) return;
+                                                    if (error == null) refreshOwner();
+                                                    else endVerification(error);
+                                                }).start();
+                                            } else if (!task.isSuccessful()) {
+                                                endVerification("Google hesabı doğrulanamadı. VOXLİVE'de açık olan hesabı seç.");
+                                            } else if (user.getMultiFactor().getEnrolledFactors().isEmpty()) {
+                                                enrollAuthenticator(user);
+                                            } else {
+                                                refreshOwner();
+                                            }
+                                        });
+                            } catch (Exception error) {
+                                endVerification("Google kimlik bilgisi okunamadı. Tekrar dene.");
+                            }
+                        }
+
+                        @Override public void onError(GetCredentialException error) {
+                            if (!verificationAlive()) return;
+                            endVerification(error instanceof GetCredentialCancellationException
+                                    ? "Google doğrulaması iptal edildi. Buradan tekrar başlatabilirsin."
+                                    : "Google doğrulaması açılamadı. Google Play Hizmetlerini kontrol edip tekrar dene.");
+                        }
+                    });
+        } catch (RuntimeException error) {
+            endVerification("Google doğrulaması başlatılamadı. Tekrar dene.");
+        }
+    }
+
+    private boolean verificationAlive() {
+        return currentAccount() != null && web != null && !isFinishing() && !isDestroyed();
+    }
+
+    private void endVerification(String message) {
+        verifying = false;
+        verificationStatus(message, verificationRequired);
+    }
+
+    private void verificationStatus(String message, boolean enabled) {
+        if (web == null || isFinishing() || isDestroyed()) return;
+        web.evaluateJavascript("window.ownerVerificationStatus?.(" + JSONObject.quote(message) + "," + enabled + ")", null);
+    }
+
+    private void refreshOwner() {
+        verifying = false;
+        if (verificationAlive()) web.evaluateJavascript("window.ownerRefresh?.()", null);
     }
 
     private void enrollAuthenticator(FirebaseUser user) {
         user.getMultiFactor().getSession().onSuccessTask(TotpMultiFactorGenerator::generateSecret)
-                .addOnCompleteListener(this, task -> {
-                    if (currentAccount() == null || isFinishing()) return;
+                .addOnCompleteListener(this::runOnUiThread, task -> {
+                    if (!verificationAlive()) return;
                     if (!task.isSuccessful()) {
-                        toast("Kurulum başlatılamadı. Google hesabından çıkıp yeniden giriş yap.");
+                        Exception failure = task.getException();
+                        String error = failure instanceof FirebaseAuthException
+                                ? ((FirebaseAuthException) failure).getErrorCode() : "";
+                        if ("ERROR_OPERATION_NOT_ALLOWED".equals(error) || "ERROR_UNSUPPORTED_FIRST_FACTOR".equals(error)) {
+                            endVerification("Firebase bu hesap için doğrulama uygulamasını etkinleştiremiyor (" + error + ").");
+                        } else {
+                            endVerification("Doğrulama anahtarı alınamadı. Bağlantıyı kontrol edip tekrar dene."
+                                    + (error.isEmpty() ? "" : " (" + error + ")"));
+                        }
                         return;
                     }
                     var secret = task.getResult();
@@ -238,18 +349,19 @@ public final class OwnerActivity extends Activity {
                     fields.setPadding(40, 16, 40, 8);
                     fields.addView(key);
                     fields.addView(code);
-                    AlertDialog dialog = new AlertDialog.Builder(this)
+                    AlertDialog dialog = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                             .setTitle("Doğrulama uygulaması")
                             .setMessage("Aşağıdaki anahtarı doğrulama uygulamana ekle. Ardından üretilen kodu yaz.")
                             .setView(fields)
                             .setNeutralButton("Uygulamayı aç", null)
-                            .setNegativeButton("İptal", null)
+                            .setNegativeButton("İptal", (ignored, which) -> endVerification("Kurulum iptal edildi. Tekrar başlatabilirsin."))
+                            .setOnCancelListener(ignored -> endVerification("Kurulum iptal edildi. Tekrar başlatabilirsin."))
                             .setPositiveButton("Etkinleştir", null).create();
                     dialog.setOnShowListener(ignored -> {
                         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
                             try {
-                                secret.openInOtpApp(secret.generateQrCodeUrl());
-                            } catch (android.content.ActivityNotFoundException error) {
+                                secret.openInOtpApp(secret.generateQrCodeUrl(user.getEmail() == null ? "VOXLİVE" : user.getEmail(), "VOXLİVE"));
+                            } catch (RuntimeException error) {
                                 toast("Telefonuna bir doğrulama uygulaması yükle ve yeniden dene.");
                             }
                         });
@@ -262,12 +374,11 @@ public final class OwnerActivity extends Activity {
                             view.setEnabled(false);
                             user.getMultiFactor().enroll(
                                     TotpMultiFactorGenerator.getAssertionForEnrollment(secret, value), "VOXLİVE")
-                                    .addOnCompleteListener(this, result -> {
-                                        if (isFinishing()) return;
+                                    .addOnCompleteListener(this::runOnUiThread, result -> {
+                                        if (!verificationAlive()) return;
                                         if (result.isSuccessful()) {
                                             dialog.dismiss();
-                                            toast("Doğrulama eklendi. Çıkış yapıp Google hesabınla tekrar giriş yap.");
-                                            finish();
+                                            endVerification("Doğrulama eklendi. Google ile doğrula düğmesine tekrar bas ve yeni kodunu gir.");
                                         } else {
                                             view.setEnabled(true);
                                             code.setError("Kod doğrulanamadı. Süresi dolmadıysa yeniden dene.");
@@ -280,7 +391,7 @@ public final class OwnerActivity extends Activity {
     }
 
     private void reply(int id, boolean ok, JSONObject data) {
-        if (web == null || isFinishing() || currentAccount() == null || !PAGE.equals(web.getUrl())) return;
+        if (web == null || isFinishing() || !PAGE.equals(web.getUrl()) || (ok && currentAccount() == null)) return;
         web.evaluateJavascript("window.ownerReply(" + id + "," + ok + ","
                 + "JSON.parse(" + JSONObject.quote(data.toString()) + "))", null);
     }
@@ -300,6 +411,7 @@ public final class OwnerActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        credentialCancellation.cancel();
         if (auth != null) auth.removeAuthStateListener(accountListener);
         network.shutdownNow();
         if (web != null) {

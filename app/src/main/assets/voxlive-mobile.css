@@ -1,0 +1,55 @@
+:root {
+  --paper: #fff;
+  --paper-deep: #f6f1fb;
+  --ink: #221a32;
+  --muted: #665974;
+  --line: #e9e0f2;
+  --line-strong: #b9a7d0;
+  --accent-ink: #6037a3;
+  --selection: #eee5fa;
+}
+[hidden] { display: none !important; }
+body { background: #fbf9ff; }
+.top { background: #fbf9ff; border-bottom-color: var(--line); }
+.top .brand, .top .brand span { color: #542e93; }
+.nav { background: #fff; box-shadow: 0 -8px 32px #3822540a; }
+.nav button.active { color: #6037a3; background: #efe7fa; border-radius: 13px; }
+.nav button.active .ui-icon { filter: invert(24%) sepia(33%) saturate(2547%) hue-rotate(239deg); }
+.discover-room-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  padding: 21px 18px;
+  min-height: 152px;
+  border-radius: 24px;
+  background: linear-gradient(90deg,#26133af5 0%,#42235dd4 51%,#43236169 100%), url("covers/radiowaves.webp") center right / cover;
+  color: #fff;
+}
+.discover-room-banner h2 { color: #fff; font-size: 28px; margin: 0 0 5px; }
+.discover-room-banner p { color: #eee4fb; margin: 0 0 16px; font-size: 14px; }
+.discover-room-cta { background: #fff; color: #49267f; border: 0; border-radius: 13px; padding: 10px 14px; min-height: 44px; font: inherit; font-weight: 750; }
+#view-home .category-tile, #view-rooms .category-tile { border-radius: 13px; background: #fff; border-color: var(--line); }
+#view-home .category-tile.active, #view-rooms .category-tile.active { background: var(--selection); color: #502987; }
+.live-room-card { border-radius: 19px; }
+.panel, .directory-panel { border-radius: 19px; }
+#view-profile .profile-cover { background: linear-gradient(120deg,#3e235b,#8056b1); color: #fff; border: 0; }
+#view-profile .profile-cover :is(.profile-cover-wordmark,.profile-cover-subtitle) { color: #fff; }
+.owner-profile-entry {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 13px 15px;
+  margin: 12px 0;
+  background: #eee5fa;
+  color: #482275;
+  border: 1px solid #decef0;
+  border-radius: 16px;
+  min-height: 54px;
+  font: inherit;
+}
+.owner-profile-entry b, .owner-profile-entry small { display: block; }
+.owner-profile-entry small { color: #635070; margin-top: 3px; }
+.owner-profile-entry .ui-icon { width: 18px; height: 18px; }

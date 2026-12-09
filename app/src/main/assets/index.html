@@ -239,6 +239,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </style>
 <link rel="stylesheet" href="room-stage.css">
 <link rel="stylesheet" href="app-style.css">
+<link rel="stylesheet" href="voxlive-mobile.css">
 </head>
 <body>
 <main>
@@ -253,6 +254,21 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <button id="discover-notifications" class="discover-search" type="button" aria-label="Bildirimler"><img class="ui-icon" src="icons/bell.svg" alt="" aria-hidden="true"></button>
  </div>
  <div id="discover-on-air" class="discover-on-air" aria-label="Canlı yayınlar" hidden></div>
+ <section class="discover-room-banner" aria-labelledby="discover-room-title">
+  <div>
+   <h2 id="discover-room-title">Sesli odalar</h2>
+   <p>Sohbete katıl, mikrofonu aç.</p>
+   <button type="button" class="discover-room-cta" id="discover-voice-cta">Odaları keşfet</button>
+  </div>
+ </section>
+ <div class="category-row" aria-label="Oda konuları">
+  <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
+  <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
+  <button type="button" class="category-tile" data-category="music" aria-pressed="false">Müzik</button>
+  <button type="button" class="category-tile" id="top-game" data-category="game" aria-pressed="false">Oyun</button>
+ </div>
+ <p class="mini" id="live-status" role="status">Odalar yükleniyor…</p>
+ <div id="live-featured"></div>
  <section class="panel directory-panel" aria-labelledby="directory-title">
   <h2 id="directory-title" class="stage-sr">Üyeler</h2>
   <div class="directory-modes" aria-label="Üye filtreleri">
@@ -268,14 +284,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </form>
   </details>
  </section>
- <div class="category-row" aria-label="Oda konuları">
-  <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
-  <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
-  <button type="button" class="category-tile" data-category="music" aria-pressed="false">Müzik</button>
-  <button type="button" class="category-tile" id="top-game" data-category="game" aria-pressed="false">Oyun</button>
- </div>
- <p class="mini" id="live-status" role="status">Odalar yükleniyor…</p>
- <div id="live-featured"></div>
  <details class="discover-more offline-only">
  <summary>
    <img class="discover-sample-cover" src="covers/night.webp" alt="" width="80" height="72">
@@ -536,6 +544,10 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div><dd aria-label="Veri yok">—</dd><dt>Arkadaş</dt></div>
     <div><dd aria-label="Veri yok">—</dd><dt>Ziyaretçi</dt></div>
   </dl>
+  <button type="button" class="owner-profile-entry" id="open-owner" hidden>
+   <span><b>Uygulama Sahibi</b><small>Yönetim ve güvenli giriş</small></span>
+   <img class="ui-icon" src="icons/chevron-right.svg" alt="">
+  </button>
   <section class="profile-benefits" aria-label="Cüzdan ve üyelik">
     <a href="#profile-wallet-title"><span><strong>Coin</strong><small>Hesap bakiyesi</small></span><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"></a>
     <button type="button" data-benefit="vip"><span><strong>VIP Merkezi</strong></span><img class="ui-icon" src="icons/crown.svg" alt=""></button>
@@ -643,7 +655,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
     <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
     <button type="button" class="outline" data-update-check>Güncellemeyi denetle</button>
-    <button type="button" class="outline" id="open-owner" hidden>Uygulama Sahibi</button>
     <button type="button" class="outline" id="profile-signout" style="display:none;margin:10px 0 16px">Oturumu kapat</button>
     <label class="fieldset offline-only" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
     <p class="mini offline-only">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
@@ -1162,6 +1173,7 @@ el('profile-daily-open').addEventListener('click',function(){
 });
 el('registration-back').addEventListener('click',function(){el('registration-signout').click();});
 el('discover-rooms').addEventListener('click',function(){show('rooms');});
+el('discover-voice-cta').addEventListener('click',function(){show('rooms');});
 el('discover-broadcast').addEventListener('click',function(){show('broadcast');});
 el('promo-open').addEventListener('click',function(){show('rooms');});
 document.querySelectorAll('.category-tile').forEach(function(button){
