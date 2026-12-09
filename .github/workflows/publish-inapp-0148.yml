@@ -1,0 +1,86 @@
+name: Publish verified 0.14.8 for existing in-app updater
+on:
+  push:
+    branches: [fix/voxlive-inapp-update-0148]
+    paths: [.github/workflows/publish-inapp-0148.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  promote-verified-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Get already-signed Android 0.14.8 prerelease APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.14.8-test-b643848 \
+            --repo "$GITHUB_REPOSITORY" --pattern 'VOXLIVE-0.14.8-test.apk' --dir "$RUNNER_TEMP"
+          test -s "$RUNNER_TEMP/VOXLIVE-0.14.8-test.apk"
+          printf '2317ceefd299685c9c57da382e0e7d0967b722cba41996f39cf81cb50e8aecbb  %s\n' \
+            "$RUNNER_TEMP/VOXLIVE-0.14.8-test.apk" | sha256sum -c -
+      - name: Verify existing 0.14.7 and replacement 0.14.8 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=3 origin apk-download
+          git show origin/apk-download:update.json > "$RUNNER_TEMP/current-update.json"
+          python3 - <<'PY'
+          import json,os
+          with open(os.environ['RUNNER_TEMP']+'/current-update.json',encoding='utf8') as f:
+              data=json.load(f)
+          assert data['packageName']=='com.voxlive.app.preview'
+          assert data['versionCode']==25 and data['versionName']=='0.14.7', 'Published version changed; refusing to overwrite'
+          print('Existing published version is 0.14.7')
+          PY
+          git show origin/apk-download:VOXLIVE.apk > "$RUNNER_TEMP/old.apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$signer" && test -x "$aapt"
+          expected="a17b82a2b0b8f821d6d97b65c5a5e2d4c7dedfa5e81497d703a41ac40408faa4"
+          for name in old.apk VOXLIVE-0.14.8-test.apk; do
+            "$signer" verify --verbose --print-certs "$RUNNER_TEMP/$name" > "$RUNNER_TEMP/$name.cert"
+            grep -Eiq "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/$name.cert"
+          done
+          "$aapt" dump badging "$RUNNER_TEMP/old.apk" | head -n 1 > "$RUNNER_TEMP/old.package"
+          "$aapt" dump badging "$RUNNER_TEMP/VOXLIVE-0.14.8-test.apk" | head -n 1 > "$RUNNER_TEMP/new.package"
+          grep -q "name='com.voxlive.app.preview' versionCode='25' versionName='0.14.7'" "$RUNNER_TEMP/old.package"
+          grep -q "name='com.voxlive.app.preview' versionCode='26' versionName='0.14.8'" "$RUNNER_TEMP/new.package"
+          echo 'Verified both packages, versions, and SAME signing certificate.'
+      - name: Update APK first, then point update.json at immutable APK commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C apk-download origin/apk-download
+          cp "$RUNNER_TEMP/VOXLIVE-0.14.8-test.apk" VOXLIVE.apk
+          git add VOXLIVE.apk
+          git commit -m 'Publish compatible signed VOXLIVE 0.14.8 APK'
+          apk_revision="$(git rev-parse HEAD)"
+          python3 - "$apk_revision" <<'PY'
+          import json,sys
+          data={
+            'packageName':'com.voxlive.app.preview',
+            'versionCode':26,
+            'versionName':'0.14.8',
+            'revision':sys.argv[1]
+          }
+          with open('update.json','w',encoding='utf8') as f:
+            json.dump(data,f,separators=(',',':'))
+            f.write('\n')
+          PY
+          git add update.json
+          git commit -m 'Advertise verified 0.14.8 to the existing in-app updater'
+          test "$(git rev-parse --abbrev-ref HEAD)" = apk-download
+          test "$(git diff --name-only origin/apk-download HEAD | sort)" = "$(printf 'VOXLIVE.apk\nupdate.json')"
+          git push origin HEAD:refs/heads/apk-download
+          echo "Published APK: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$apk_revision/VOXLIVE.apk"
+          echo "Manifest: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/apk-download/update.json"
