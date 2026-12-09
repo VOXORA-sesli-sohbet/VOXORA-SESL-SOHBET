@@ -1,9 +1,9 @@
 .owner-mobile {
-  --owner-primary: #5e35a6;
+  --owner-primary: #6335a8;
   --owner-ink: #231933;
   --owner-line: #e7def1;
   color: var(--owner-ink);
-  background: #fbf9ff;
+  background: #faf8fd;
   min-height: 100dvh;
 }
 .owner-mobile header {
@@ -11,10 +11,10 @@
   top: 0;
   z-index: 2;
   padding: 14px;
-  background: #392265;
+  background: #291b3d;
 }
 .owner-mobile header .brand { pointer-events: none; font-size: 19px; }
-.owner-mobile header button { background: #fff; color: #392265; border: 0; border-radius: 12px; }
+.owner-mobile header button { background: #fff; color: #3f2468; border: 0; border-radius: 12px; }
 .owner-mobile main { padding: 18px 14px; }
 .owner-mobile .login,
 .owner-mobile .detail,

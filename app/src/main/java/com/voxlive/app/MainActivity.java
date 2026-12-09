@@ -281,7 +281,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (voiceSession != null) voiceSession.leaveSeat(); });
         }
         @JavascriptInterface public void setVideoStageVisible(boolean visible) {
-            runOnUiThread(() -> { if (voiceSession != null) voiceSession.setVideoStageVisible(visible); });
+            runOnUiThread(() -> {
+                updateSystemBars(visible);
+                if (voiceSession != null) voiceSession.setVideoStageVisible(visible);
+            });
         }
 
         @JavascriptInterface public void setCameraEnabled(boolean enabled) {
@@ -723,12 +726,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void updateSystemBars(boolean room) {
+        int color = room ? Color.rgb(22, 15, 35) : Color.rgb(250, 248, 253);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        int lightBars = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        android.view.View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(room ? flags & ~lightBars : flags | lightBars);
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(251, 249, 255));
-        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        getWindow().setNavigationBarColor(Color.rgb(251, 249, 255));
+        updateSystemBars(false);
         initFirebase();
         voiceSession=new VoiceSession(this,this::emitVoiceStatus);
         try {

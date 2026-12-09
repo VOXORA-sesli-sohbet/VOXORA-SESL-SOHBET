@@ -399,6 +399,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     </header>
 
     <div class="stage-inner">
+      <section class="stage-people" aria-labelledby="stage-speaker-title">
       <p class="stage-role"><span id="stage-owner-name"></span> <span id="stage-role" aria-live="polite">Sese bağlı değilsin</span></p>
 
       <div class="stage-host-spotlight" id="stage-host-spotlight" hidden>
@@ -407,7 +408,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <small>Oda sahibi</small>
       </div>
       <div class="stage-seats-heading">
-        <h2>Konuşmacılar</h2>
+        <h2 id="stage-speaker-title">Mikrofon koltukları</h2>
         <div id="voice-seat-summary" class="stage-seat-count">0 / 8</div>
       </div>
       <div id="voice-seats" class="stage-seat-grid" aria-label="Konuşma koltukları"></div>
@@ -416,14 +417,15 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <h2 id="stage-listener-title">Dinleyiciler</h2>
         <ul id="voice-listeners"></ul>
       </section>
+      </section>
 
-      <div class="stage-chat-head">
-        <span>💬 <strong>Oda sohbeti</strong></span>
-        <span class="stage-chat-badge">Herkese açık yazışma</span>
-      </div>
-      <p class="stage-chat-status" id="live-room-status" role="status">Mesajlar yükleniyor…</p>
-      <div class="messagefeed stage-feed" id="live-message-feed" aria-live="polite"></div>
-
+      <section class="stage-conversation" aria-labelledby="stage-chat-title">
+        <div class="stage-chat-head">
+          <h2 id="stage-chat-title">Oda sohbeti</h2>
+        </div>
+        <p class="stage-chat-status" id="live-room-status" role="status">Mesajlar yükleniyor…</p>
+        <div class="messagefeed stage-feed" id="live-message-feed" aria-live="polite"></div>
+      </section>
     </div>
     <footer class="stage-dock" aria-label="Oda kontrolleri">
       <div class="stage-composer">
@@ -489,8 +491,10 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </details>
 </section>
 <section class="view" id="view-broadcast">
- <h1>Canlı Yayın</h1>
- <button id="create-broadcast" type="button" class="primary">Yayın oluştur</button>
+ <header class="broadcast-heading">
+  <h1>Canlı Yayın</h1>
+  <button id="create-broadcast" type="button" class="primary"><img class="ui-icon" src="icons/video.svg" alt=""> Yayın oluştur</button>
+ </header>
  <div id="broadcast-rooms" aria-live="polite"></div>
 </section>
 <section class="view" id="view-social">
@@ -710,12 +714,13 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <div class="registration-progress" aria-label="Kayıt adımı"><span></span><span></span><span></span><span></span></div>
   </div>
   <h1>Kayıt Ol</h1>
-  <p>Hızlıca hesap oluştur, topluluğa katıl.</p>
+  <p>Profil bilgilerini girerek sohbete katıl.</p>
   <div class="registration-photo">
    <div class="registration-avatar" id="registration-avatar" aria-hidden="true"><img class="ui-icon" src="icons/user.svg" alt=""></div>
    <label class="registration-camera" for="registration-photo" aria-label="Bu cihaz için profil fotoğrafı seç"><img class="ui-icon" src="icons/camera.svg" alt=""></label>
    <input type="file" id="registration-photo" class="stage-sr" accept="image/*">
   </div>
+  <p class="registration-photo-hint">Profil fotoğrafı isteğe bağlı</p>
   <form id="registration-form">
    <div class="field registration-field"><img class="ui-icon" src="icons/user.svg" alt="" aria-hidden="true"><label for="registration-name">Kullanıcı adı</label><input id="registration-name" minlength="2" maxlength="30" required></div>
    <div class="field registration-field"><img class="ui-icon" src="icons/calendar.svg" alt="" aria-hidden="true"><label for="registration-birth">Doğum tarihi</label><input id="registration-birth" type="date" required></div>
@@ -741,24 +746,28 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <section class="view active" id="view-login" aria-labelledby="login-heading">
  <div class="welcome-screen" id="welcome-screen">
   <header class="welcome-brand">
-   <img src="icons/heart.svg" alt="">
+   <span class="welcome-mark"><img src="icons/microphone.svg" alt=""></span>
    <h1 id="login-heading">VOX<span>LİVE</span></h1>
-   <p>Sohbet et · Yayın yap · Tanış</p>
   </header>
-  <figure class="welcome-portraits">
-   <img src="covers/welcome.webp" alt="" width="1100" height="825">
+  <figure class="welcome-visual">
+   <img src="covers/room-chat.webp" alt="" width="240" height="240" fetchpriority="high">
   </figure>
-  <button id="welcome-start" class="primary" type="button">Hemen başla</button>
+  <div class="welcome-copy">
+   <h2>Sesli odalarda buluş</h2>
+   <p>Sohbete katıl, odanı aç veya canlı yayınları izle.</p>
+  </div>
+  <button id="welcome-start" class="primary" type="button">Hemen başla<img class="ui-icon" src="icons/chevron-right.svg" alt=""></button>
  </div>
  <div class="signin-screen" id="signin-screen" hidden>
   <button type="button" id="signin-back" class="outline" aria-label="Karşılama ekranına dön">
    <img class="ui-icon" src="icons/chevron-right.svg" alt="">
   </button>
-  <header class="welcome-brand">
-   <img src="icons/heart.svg" alt="">
-   <strong>VOX<span>LİVE</span></strong>
-   <h2 tabindex="-1" id="signin-title">Giriş yap</h2>
-   <p>Hesabına giriş yap ve sohbete katıl.</p>
+  <header class="signin-brand">
+   <div>
+    <strong>VOX<span>LİVE</span></strong>
+    <h2 tabindex="-1" id="signin-title">Giriş yap</h2>
+   </div>
+   <img src="covers/room-chat.webp" alt="" width="240" height="240">
   </header>
  <div class="login-actions">
   <button type="button" id="google-signin" class="login-google">

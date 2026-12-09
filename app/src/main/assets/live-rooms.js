@@ -33,7 +33,7 @@
   function setView(page) {
     if (view === page) return;
     view = page;
-    var cameraBridge=voiceBridge();
+    var cameraBridge=window.VOXLIVEVoice;
     if(cameraBridge?.setVideoStageVisible) cameraBridge.setVideoStageVisible(page==='live-room');
     document.body.classList.toggle('in-broadcast-stage',page==='live-room'&&currentRoom?.mediaMode==='broadcast');
     el('minimized-room').hidden=!minimized||!activeRoomId||page==='live-room'||!accountUid();
@@ -796,7 +796,7 @@
       document.body.classList.toggle('in-broadcast-stage',event.room.mediaMode==='broadcast');
       renderVoiceSeats();
       el('live-room-code').textContent='#'+String(activeRoomId).slice(0,6).toUpperCase();
-      el('stage-owner-name').textContent=event.room.createdBy===accountUid()?'Sen · Oda sahibi':'Oda sahibi';
+      el('stage-owner-name').textContent=event.room.createdBy===accountUid()?'Oda sahibisin':'';
       el('live-room-title').textContent = String(event.room.name || 'Canlı oda').slice(0, 35);
       roomStatus('Mesajlara bağlanılıyor…');
       renderMessages([]);
@@ -813,7 +813,7 @@
       pendingText = '';
       el('live-message-send').disabled = false;
     } else if (event.event === 'reported') {
-      roomStatus('Şikâyet kaydedildi. Yönetici inceleme ekranı henüz kurulmadı.');
+      roomStatus('Şikâyet incelemeye gönderildi.');
     } else if (event.event === 'error') {
       var text = String(event.message || 'Firestore bağlantı hatası.');
       status(text);
