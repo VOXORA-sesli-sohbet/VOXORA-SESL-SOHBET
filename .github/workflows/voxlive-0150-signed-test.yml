@@ -5,6 +5,8 @@ on:
       - codex/voxlive-0150-signed-test-apk
     paths:
       - .github/workflows/voxlive-0150-signed-test.yml
+      - tests/0149-reference-ui.test.js
+      - tests/0150-inapp-update.test.js
 
 permissions:
   contents: write
