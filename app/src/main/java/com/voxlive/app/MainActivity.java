@@ -513,7 +513,7 @@ public class MainActivity extends Activity {
                     else emit("registration_required", "Devam etmek için 18 yaş kaydını tamamla.", user, null);
                 })
                 .addOnFailureListener(error -> {
-                    if (isStillSignedIn(uid)) emit("error",
+                    if (isStillSignedIn(uid)) emit("signed_out",
                         "Mevcut hesabının kayıt durumu okunamadı. İnternetini kontrol edip tekrar giriş yap. Hesabın silinmedi.", null, null);
                 });
     }
@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
                 })
                 .addOnFailureListener(exception -> {
                     if (isStillSignedIn(uid)) {
-                        emit("error",
+                        emit("signed_out",
                                 "Google hesabın doğrulandı fakat eski profilin yüklenemedi. "
                                 + "Verilerini korumak için geçici profil açılmadı. Bağlantını kontrol edip tekrar dene.",
                                 null, null);
