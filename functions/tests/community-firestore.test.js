@@ -26,6 +26,15 @@ test('registration, opt-in discovery, locked rooms, moderators, moments and priv
     assert.equal(own.get('bio'),'Mevcut profil');
     assert.equal(own.get('birth'),undefined);
     assert.deepEqual((await call('owner',{action:'discover'})).profiles.map(item=>item.uid),[uid.guest]);
+    const [ownerId,guestId]=await Promise.all([call('owner',{action:'publicId'}),call('guest',{action:'publicId'})]);
+    assert.match(guestId.publicId,/^[1-9][0-9]{7}$/);
+    assert.notEqual(ownerId.publicId,guestId.publicId);
+    assert.deepEqual(await call('guest',{action:'publicId'}),guestId);
+    for(const search of [guestId.publicId,uid.guest]){
+      const result=await call('owner',{action:'discover',uid:search});
+      assert.equal(result.profiles[0].publicId,guestId.publicId);
+    }
+
     await assert.rejects(call('other',{action:'directThread',uid:uid.owner}),{status:403});
     await call('owner',{action:'visibility',visible:true});
     const a = await call('owner',{action:'directThread',uid:uid.guest});

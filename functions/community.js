@@ -36,6 +36,30 @@ async function requireAdult(db, uid) {
   requireValue(account.get('eligible') === true,'Önce hesap kaydını tamamla.',403);
 }
 
+// User-facing VOXLIVE IDs are 8-digit decimal numbers. Firebase UIDs remain
+// internal identity keys, preserving login, room access, voice, and DMs.
+// Firestore transaction + counter guarantees stable IDs under concurrency.
+async function ensurePublicId(db, uid) {
+  const accountRef = db.doc('adultAccounts/'+uid);
+  const counterRef = db.doc('publicCounters/userIds');
+  return db.runTransaction(async tx => {
+    const account = await tx.get(accountRef);
+    requireValue(account.get('eligible') === true,'Önce hesap kaydını tamamla.',403);
+    const existing = account.get('publicId');
+    if (typeof existing === 'string' && /^[1-9][0-9]{7}$/.test(existing)) return existing;
+    const counter = await tx.get(counterRef);
+    const last = Number(counter.get('last') ?? 9999999);
+    requireValue(Number.isSafeInteger(last) && last >= 9999999 && last < 99999999,
+      'Yeni kullanıcı ID numarası verilemiyor.',503);
+    const next = last + 1;
+    const publicId = String(next);
+    tx.set(counterRef,{last:next},{merge:true});
+    tx.update(accountRef,{publicId});
+    tx.create(db.doc('publicUserIds/'+publicId),{uid});
+    return publicId;
+  });
+}
+
 async function roomAccess(db, room, uid) {
   if (!room.exists || room.get('status') !== 'open') return false;
   return room.get('access') !== 'locked' || room.get('createdBy') === uid ||
@@ -86,6 +110,7 @@ async function runCommunity(db, user, input, time) {
   }
   await requireAdult(db,uid);
   await rateLimit(db,'account:'+uid,90,60000);
+  if (action === 'publicId') return {publicId:await ensurePublicId(db,uid)};
   if (action === 'wallet') {
     const [wallet,account]=await db.getAll(db.doc('coinWallets/'+uid),db.doc('adultAccounts/'+uid));
     const since=account.get('registeredAt')?.toMillis?.();
@@ -108,14 +133,31 @@ async function runCommunity(db, user, input, time) {
     })};
   }
   if (action === 'discover') {
-    const docs = typeof input.uid === 'string' && input.uid
-      ? [await db.doc('directory/'+checkedUid(input.uid)).get()]
+    const search = typeof input.uid === 'string' ? input.uid.trim() : '';
+    requireValue(!search || uidPattern.test(search),'Geçersiz kullanıcı ID.');
+    const numeric = /^[1-9][0-9]{7}$/.test(search);
+    const mapping = numeric ? await db.doc('publicUserIds/'+search).get() : null;
+    const targetUid = numeric ? mapping?.get('uid') : search;
+    const docs = search
+      ? targetUid && uidPattern.test(targetUid)
+        ? [await db.doc('directory/'+targetUid).get()] : []
       : (await db.collection('directory').orderBy('publishedAt','desc').limit(25).get()).docs;
     const visible = docs.filter(doc => doc.exists && doc.id !== uid);
-    const profiles = visible.length ? await db.getAll(...visible.map(doc => db.doc('users/'+doc.id))) : [];
-    return {profiles:profiles.filter(doc => doc.exists).map(directoryProfile)};
+    if (!visible.length) return {profiles:[]};
+    const records = await db.getAll(...visible.flatMap(doc => [
+      db.doc('users/'+doc.id),db.doc('adultAccounts/'+doc.id)]));
+    const profiles = [];
+    for (let i=0;i<visible.length;i++) {
+      const profile = records[2*i],account = records[2*i+1];
+      if (profile.exists) profiles.push({
+        ...directoryProfile(profile),
+        publicId:typeof account.get('publicId') === 'string' ? account.get('publicId') : null
+      });
+    }
+    return {profiles};
   }
   if (action === 'visibility') {
+    await ensurePublicId(db,uid);
     requireValue(typeof input.visible === 'boolean','Geçersiz görünürlük.');
     const entry = db.doc('directory/'+uid);
     if (!input.visible) await entry.delete();
