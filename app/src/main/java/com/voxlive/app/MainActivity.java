@@ -513,8 +513,8 @@ public class MainActivity extends Activity {
                     else emit("registration_required", "Devam etmek için 18 yaş kaydını tamamla.", user, null);
                 })
                 .addOnFailureListener(error -> {
-                    if (isStillSignedIn(uid)) emit("registration_required",
-                        "Kayıt durumu okunamadı. Bağlantıyı kontrol edip tekrar dene.", user, null);
+                    if (isStillSignedIn(uid)) emit("error",
+                        "Mevcut hesabının kayıt durumu okunamadı. İnternetini kontrol edip tekrar giriş yap. Hesabın silinmedi.", null, null);
                 });
     }
 
@@ -542,10 +542,10 @@ public class MainActivity extends Activity {
                 })
                 .addOnFailureListener(exception -> {
                     if (isStillSignedIn(uid)) {
-                        emit("signed_in",
-                                "Hesabın doğrulandı ancak bulut profili okunamadı. "
-                                + "Firestore kurallarını ve bağlantını kontrol et.",
-                                user, null);
+                        emit("error",
+                                "Google hesabın doğrulandı fakat eski profilin yüklenemedi. "
+                                + "Verilerini korumak için geçici profil açılmadı. Bağlantını kontrol edip tekrar dene.",
+                                null, null);
                     }
                 });
     }
