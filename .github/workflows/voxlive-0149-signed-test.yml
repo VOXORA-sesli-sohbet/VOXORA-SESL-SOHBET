@@ -2,7 +2,7 @@ name: VOXLIVE 0.14.9 signed test APK (isolated)
 on:
   push:
     branches:
-      - codex/voxlive-0149-signed-test-apk
+      - codex/voxlive-0149-visual-test-apk
     paths:
       - .github/workflows/voxlive-0149-signed-test.yml
 
@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = "refs/heads/codex/voxlive-0149-signed-test-apk"
+          test "$GITHUB_REF" = "refs/heads/codex/voxlive-0149-visual-test-apk"
           grep -q "applicationId 'com.voxlive.app.preview'" app/build.gradle
           grep -q "versionCode 27" app/build.gradle
           grep -q "versionName '0.14.9'" app/build.gradle
