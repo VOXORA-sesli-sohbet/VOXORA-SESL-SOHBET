@@ -67,7 +67,7 @@ public final class OwnerActivity extends Activity {
 
     private final ExecutorService network = Executors.newFixedThreadPool(3);
     private final FirebaseAuth.AuthStateListener accountListener = ignored -> {
-        if (currentAccount() == null && web != null) {
+        if (currentAccount() == null && this.web != null) {
             ownerVerified = false;
             verificationRequired = false;
             verificationStatus("Oturum kapandı. Uygulamaya dönüp Google hesabınla yeniden giriş yap.", false);
@@ -387,6 +387,9 @@ public final class OwnerActivity extends Activity {
                         });
                     });
                     dialog.show();
+                    if (dialog.getWindow() != null) {
+                        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    }
                 });
     }
 

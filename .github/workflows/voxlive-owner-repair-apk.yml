@@ -77,7 +77,8 @@ jobs:
             });
             const mfa = data.mfa || {};
             const enabled = mfa.providerConfigs?.some(item => item.state === 'ENABLED' && item.totpProviderConfig);
-            console.log('Firebase TOTP enabled:', Boolean(enabled), '| MFA state:', mfa.state || 'unspecified');
+            console.log('Firebase TOTP enabled:', Boolean(enabled), '| MFA state:', mfa.state || 'unspecified',
+              '| Auth subtype:', data.subtype || 'unspecified', '| Billing:', data.billing?.billingState || 'unspecified');
           })().catch(error => {
             console.log('Firebase project configuration check unavailable. HTTP:', error.response?.status || 'unknown');
           });
