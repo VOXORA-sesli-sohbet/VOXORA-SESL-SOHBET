@@ -13,8 +13,8 @@ android {
         applicationId 'com.voxlive.app.preview'
         minSdk 24
         targetSdk 35
-        versionCode 27
-        versionName '0.14.9'
+        versionCode 28
+        versionName '0.15.0'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {
@@ -33,6 +33,7 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:34.17.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
+    implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.credentials:credentials:1.3.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
