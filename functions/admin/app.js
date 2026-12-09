@@ -50,12 +50,12 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','rooms','accounts','staff','audit','catalog','settings','coins']) el(name).hidden = tab !== name;
+  for (const name of ['partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) el(name).hidden = tab !== name;
   selectedPartner=selectedAccount=selectedRoom=null;
   el('partner-edit').hidden=true;
   el('account-result').hidden=true;
   el('room-result').hidden=true;
-  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','settings','coins']) {
+  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -352,6 +352,34 @@ async function catalog(){
   }
 }
 
+async function features(){
+  const current=selectTab('features');
+  const host=el('features-groups');
+  host.replaceChildren();
+  const result=await api('featureList');
+  if(current!==revision)return;
+  el('features-count').textContent=result.count.toLocaleString('tr')+' yetki';
+  const query=el('features-search').value.trim().toLocaleLowerCase('tr');
+  for(const group of result.groups){
+    const items=group.features.filter(item=>
+      !query || (item.label+' '+item.key).toLocaleLowerCase('tr').includes(query));
+    if(!items.length)continue;
+    const section=document.createElement('section');section.className='feature-group';
+    const heading=document.createElement('h2');heading.textContent=group.label;
+    const grid=document.createElement('div');grid.className='feature-grid';
+    for(const item of items){
+      const row=document.createElement('div');row.className='feature-item';
+      const tick=document.createElement('span');tick.textContent='✓';tick.setAttribute('aria-label','OWNER yetkisi açık');
+      const text=document.createElement('span');
+      const name=document.createElement('strong');name.textContent=item.label;
+      const key=document.createElement('code');key.textContent=item.key;
+      text.append(name,key);row.append(tick,text);grid.append(row);
+    }
+    section.append(heading,grid);host.append(section);
+  }
+  if(!host.children.length)record(host,'Arama sonucunda yetki bulunamadı.');
+}
+
 let coinRequest;
 
 async function coins(){
@@ -417,7 +445,7 @@ function filterAudit(){
 function resetSession() {
   revision++;
   access = selected = selectedPartner = selectedAccount = selectedRoom = resolver = verificationId = null;
-  for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items']) el(list).replaceChildren();
+  for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items','features-groups']) el(list).replaceChildren();
   for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
   auditItems=[];
   coinRequest=undefined;
@@ -461,6 +489,7 @@ try {
       el('audit-tab').hidden=!can('reviewAudit');
       el('coins-tab').hidden=!['owner','superAdmin'].includes(access.role);
       el('catalog-tab').hidden=el('settings-tab').hidden=!can('manageStaff');
+      el('features-tab').hidden=!can('manageStaff');
       el('workspace').hidden=false;
       if (can('viewDashboard')) await dashboard();
       else if (can('reviewReports')) await list();
@@ -521,9 +550,10 @@ try {
   el('sign-out').addEventListener('click',run(el('sign-out'),() => signOut(auth)));
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,settings,coins})){
+  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,features,settings,coins})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
+  el('features-search').addEventListener('input',()=>{if(!el('features').hidden)void features();});
   el('partner-create').addEventListener('submit',run(el('partner-create').querySelector('button'),async ()=>{
     await api('partnerCreate',{name:el('partner-name').value,kind:el('partner-kind').value,note:el('partner-intake').value});
     el('partner-create').reset();

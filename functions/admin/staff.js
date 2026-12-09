@@ -3,9 +3,10 @@
 const {path:settingsPath}=require('../platform-settings');
 const {AdminError} = require('./policy');
 const {collection:banCollection,banActive} = require('../account-access');
+const {permissionKeys} = require('./features');
 
 const permissions = {
-  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms'],
+  owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms',...permissionKeys],
   superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts','moderateRooms'],
   manager: ['assignedPartners'],
   bd: ['recruitPartners']

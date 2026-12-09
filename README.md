@@ -2,6 +2,13 @@
 
 VOXLIVE icin Android test uygulamasi.
 
+## 0.15.2 Play Store adayı
+
+- Uygulama sahibi rolü 30 başlık altında 300 ayrı ince yetkiyle tanımlıdır (hesap, profil, keşfet, oda, ses, video, canlı yayın, mesaj, sosyal, hediye, cüzdan, coin, VIP/SVIP, soyluluk, ajans, yayıncı, görev, etkinlik, aile, davet, moderasyon, güvenlik, bildirim, ayar, yönetim, analitik, uyumluluk ve yerelleştirme). Yönetim panelinde **300 OWNER yetkisi** sekmesi bu listeyi gösterir.
+- Mevcut panel modülleri: hesap arama ve ban, oda/yayın kapatma, katılımcı görüntüleme, ekip rolleri, ajans-yayıncı-bayi başvuruları, coin talepleri ve çift onay, hediye/VIP/SVIP/soyluluk katalogları, sistem ayarları, sağlık ve işlem geçmişi.
+- `.github/workflows/play-store-bundle.yml` tüm Node testlerini çalıştırır, `voxlive-9be45` Firebase dosyasını doğrular, `0.15.2` release APK/AAB üretir ve owner upload anahtarıyla imzalar. Keystore ve Firebase secrets depoya yazılmaz.
+- Gerçek ödeme sağlayıcısı, Play Billing makbuz doğrulaması, SMS kota/ücretleri ve yaş doğrulaması yapılandırılmadan finans modülleri güvenli bekleme durumunda kalır; demo coin gerçek para değildir.
+
 Bu depodaki APK **önizleme** sürümüdür. Keşfet, oda oluşturma, oda içi ekran ve profil mevcut Android uygulamasında çalışır. Gerçek hesap ve yazışma için Firebase Authentication ve Firestore yapılandırması gerekir. Ses için üretim ve geliştirme bağlantıları ayrıdır.
 
 - **SES DENEME** debug APK'nın üst çubuğundan, Google girişi ve Firebase Blaze yükseltmesi olmadan açılır. İki Android telefonla adımlar için [Ücretsiz ses testi](FREE_VOICE_TEST_TR.md).

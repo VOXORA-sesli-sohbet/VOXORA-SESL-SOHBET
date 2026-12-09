@@ -10,6 +10,7 @@ const {coinAction}=require('./coins');
 const {catalogAction}=require('./catalog');
 const {operatingMetrics} = require('./operations');
 const {accountBanned} = require('../account-access');
+const {catalog,featureGroups} = require('./features');
 
 const assets = new Map([
   ['', ['index.html','text/html']],
@@ -57,6 +58,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomClose:['moderateRooms'],
+        featureList:['manageStaff'],
         coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
@@ -80,6 +82,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         return res.json(await catalogAction({action,input:req.body,user,db,at:timestamp()}));
       if(action==='operatingMetrics')return res.json(await operatingMetrics(db,mediaMetrics));
       if(action==='ownerOverview')return res.json(await ownerOverview(db));
+      if(action==='featureList')return res.json({count:catalog.length,groups:featureGroups});
       if(['roomsList','roomDetail','roomParticipants','roomClose'].includes(action))
         return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia,listMediaParticipants}));
       if (action === 'health') return res.json(await health());

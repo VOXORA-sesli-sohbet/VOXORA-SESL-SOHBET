@@ -40,6 +40,7 @@
         <button id="staff-tab" type="button">Ekip yetkileri</button>
         <button id="coins-tab" type="button">Coin işlemleri</button>
         <button id="catalog-tab" type="button">Katalog</button>
+        <button id="features-tab" type="button">300 OWNER yetkisi</button>
         <button id="settings-tab" type="button">Sistem ayarları</button>
         <button id="audit-tab" type="button">İşlem geçmişi</button>
       </nav>
@@ -271,6 +272,15 @@
           <label for="setting-reason">Değişiklik gerekçesi</label><textarea id="setting-reason" minlength="8" maxlength="500" required></textarea>
           <button id="settings-save" class="primary">Ayarları kaydet</button>
         </form>
+      </section>
+      <section id="features" hidden>
+        <div class="section-title">
+          <div><h1>300 OWNER yetkisi</h1><p>Uygulama sahibi için ürün modüllerinin ince izinleri. Bu kayıtlar rolün sunucu oturumunda taşınır; ekip rolleri bu anahtarlara sahip değildir.</p></div>
+          <strong id="features-count">—</strong>
+        </div>
+        <label for="features-search">Yetki ara</label>
+        <input id="features-search" type="search" maxlength="80" placeholder="Örn. video, cüzdan, moderasyon">
+        <div id="features-groups" class="feature-groups"></div>
       </section>
       <section id="audit" hidden>
         <h1>İşlem geçmişi</h1>

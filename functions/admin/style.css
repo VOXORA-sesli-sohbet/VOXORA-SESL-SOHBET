@@ -47,5 +47,11 @@ form input, form textarea, form select { min-width:0; max-width:100%; }
 .catalog-preview img { max-width:100%; width:160px; height:120px; object-fit:contain; }
 .catalog-preview[data-kind=profileFrame] img { grid-area:1/1; width:88px; height:88px; z-index:1; }
 #catalog-preview-avatar { grid-area:1/1; align-self:center; display:grid; place-items:center; width:62px; height:62px; border-radius:50%; background:#e9eff8; font-weight:750; }
+.feature-groups { display:grid; gap:14px; margin-top:16px; }
+.feature-group { background:#fff; border:1px solid #dce2ec; border-radius:9px; padding:14px; }
+.feature-group h2 { margin:0 0 10px; font-size:18px; }
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:7px; }
+.feature-item { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 10px; border:1px solid #e1e6ef; border-radius:7px; background:#fbfcff; }
+.feature-item code { font-size:11px; color:#61708a; overflow-wrap:anywhere; }
 
 #sign-out { color:#142039; }
