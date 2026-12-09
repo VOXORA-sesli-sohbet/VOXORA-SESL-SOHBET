@@ -1,0 +1,81 @@
+name: Publish verified 0.15.1 to VOXLIVE in-app update channel
+on:
+  push:
+    branches: [codex/voxlive-publish-0151-inapp]
+    paths: [.github/workflows/publish-inapp-0151.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voxlive-apk-download
+  cancel-in-progress: false
+
+jobs:
+  publish-existing-signed-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Fetch signed 0.15.1 APK from successful test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v0.15.1-test-86c6453 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'VOXLIVE-0.15.1-test.apk' --dir "$RUNNER_TEMP"
+          test -s "$RUNNER_TEMP/VOXLIVE-0.15.1-test.apk"
+      - name: Verify current channel, Android versions and signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=3 origin apk-download
+          git show origin/apk-download:update.json > "$RUNNER_TEMP/old-update.json"
+          python3 - <<'PY'
+          import json,os
+          with open(os.environ['RUNNER_TEMP']+'/old-update.json') as f: v=json.load(f)
+          assert v['packageName']=='com.voxlive.app.preview'
+          assert v['versionCode']==26 and v['versionName']=='0.14.8', 'Channel changed: refuse unexpected overwrite'
+          PY
+          git show origin/apk-download:VOXLIVE.apk > "$RUNNER_TEMP/old.apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$signer" && test -x "$aapt"
+          expected="a17b82a2b0b8f821d6d97b65c5a5e2d4c7dedfa5e81497d703a41ac40408faa4"
+          for file in old.apk VOXLIVE-0.15.1-test.apk; do
+            "$signer" verify --verbose --print-certs "$RUNNER_TEMP/$file" > "$RUNNER_TEMP/$file.cert"
+            grep -Eiq "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/$file.cert"
+          done
+          "$aapt" dump badging "$RUNNER_TEMP/old.apk" | head -n 1 > "$RUNNER_TEMP/old.badging"
+          "$aapt" dump badging "$RUNNER_TEMP/VOXLIVE-0.15.1-test.apk" | head -n 1 > "$RUNNER_TEMP/new.badging"
+          grep -q "name='com.voxlive.app.preview' versionCode='26' versionName='0.14.8'" "$RUNNER_TEMP/old.badging"
+          grep -q "name='com.voxlive.app.preview' versionCode='29' versionName='0.15.1'" "$RUNNER_TEMP/new.badging"
+          sha256sum "$RUNNER_TEMP/VOXLIVE-0.15.1-test.apk"
+      - name: Publish immutable APK first, then update manifest with checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C apk-download origin/apk-download
+          cp "$RUNNER_TEMP/VOXLIVE-0.15.1-test.apk" VOXLIVE.apk
+          git add VOXLIVE.apk
+          git commit -m 'Publish VOXLIVE 0.15.1 APK signed with original certificate'
+          apk_revision="$(git rev-parse HEAD)"
+          apk_sha256="$(sha256sum VOXLIVE.apk | cut -d' ' -f1)"
+          python3 - "$apk_revision" "$apk_sha256" <<'PY'
+          import json,sys
+          data={'packageName':'com.voxlive.app.preview','versionCode':29,
+                'versionName':'0.15.1','revision':sys.argv[1],'sha256':sys.argv[2]}
+          with open('update.json','w',encoding='utf-8') as f:
+            json.dump(data,f,separators=(',',':'))
+            f.write('\n')
+          PY
+          git add update.json
+          git commit -m 'Offer VOXLIVE 0.15.1 through native in-app update check'
+          test "$(git diff --name-only origin/apk-download HEAD | sort)" = "$(printf 'VOXLIVE.apk\nupdate.json')"
+          git push origin HEAD:refs/heads/apk-download
+          echo "Verified manifest is now 0.15.1."
