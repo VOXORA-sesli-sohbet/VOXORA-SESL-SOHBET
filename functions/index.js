@@ -263,6 +263,11 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
       try { return await voiceRoomService().listParticipants('voxlive-'+id); }
       catch(error) { if(isMissingParticipant(error))return []; throw error; }
     },
+    removeMediaParticipant:async (id,uid)=>{
+      try { await voiceRoomService().removeParticipant('voxlive-'+id,uid); }
+      catch(error) { if(isMissingParticipant(error))return false; throw error; }
+      return true;
+    },
     closeMedia:async id=>{
       try { await voiceRoomService().deleteRoom('voxlive-'+id); }
       catch(error) { if(!isMissingParticipant(error))throw error; }

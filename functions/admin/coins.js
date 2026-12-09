@@ -2,24 +2,35 @@
 
 const {AdminError}=require('./policy');
 const {requireRecent,staffUid}=require('./staff');
+const {walletEntries}=require('../room-gifts');
+
+async function memberUid(db,value){
+  const id=staffUid(value);
+  if(!/^[1-9][0-9]{7}$/.test(id))return id;
+  const entry=await db.doc('publicUserIds/'+id).get();
+  return entry.exists?staffUid(entry.get('uid')):id;
+}
 
 async function coinAction({action,input,user,db,at}){
   if(action==='coinPending'){
     const snapshot=await db.collection('coinGrants').where('status','==','pending').limit(30).get();
     return {items:snapshot.docs.map(doc=>({id:doc.id,...doc.data()}))};
   }
-  const uid=action==='coinWallet'?staffUid(input.uid):null;
+  const uid=action==='coinWallet'?await memberUid(db,input.uid):null;
   if(uid){
     if(!(await db.doc('adultAccounts/'+uid).get()).get('eligible'))throw new AdminError(404,'Üye bulunamadı.');
-    const wallet=await db.doc('coinWallets/'+uid).get();
-    return {uid,balance:wallet.get('balance')??0};
+    const coin=db.doc('coinWallets/'+uid), diamond=db.doc('diamondWallets/'+uid);
+    const [[wallet,diamondWallet],entries,diamondEntries]=await Promise.all([
+      db.getAll(coin,diamond),walletEntries(coin),walletEntries(diamond)
+    ]);
+    return {uid,balance:wallet.get('balance')??0,diamonds:diamondWallet.get('balance')??0,entries,diamondEntries};
   }
   requireRecent(user);
   if(typeof input.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(input.id))
     throw new AdminError(400,'İşlem kimliği geçersiz.');
   const approving=action==='coinApprove';
   const grant=db.collection('coinGrants').doc(input.id);
-  const target=approving?null:staffUid(input.uid);
+  const target=approving?null:await memberUid(db,input.uid);
   const reason=typeof input.reason==='string'?input.reason.trim():'';
   if(!approving && (!Number.isSafeInteger(input.amount)||input.amount<1||reason.length<8||reason.length>500))
     throw new AdminError(400,'Pozitif tam coin miktarı ve 8–500 karakter gerekçe gir.');
@@ -58,4 +69,4 @@ async function coinAction({action,input,user,db,at}){
   });
 }
 
-module.exports={coinAction};
+module.exports={coinAction,memberUid};

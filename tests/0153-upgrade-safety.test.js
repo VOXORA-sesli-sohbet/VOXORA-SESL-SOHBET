@@ -37,8 +37,9 @@ test('numeric IDs preserve Firebase UID as stable internal identity',()=>{
  assert.match(server,/tx\.update\(accountRef,\{publicId\}\)/);
  assert.ok(server.includes("action === 'publicId'"));
 });
-test('OWNER requires a server-side role and recent MFA, not a fake app switch',()=>{
- assert.ok(owner.includes('requireMfa'));
+test('OWNER authentication and role assignment stay on the server',()=>{
+ assert.ok(owner.includes('requireStaffAuthentication'));
  assert.ok(owner.includes('requireRecent'));
+ assert.ok(owner.includes("user.firebase?.sign_in_provider === 'google.com'"));
  assert.ok(owner.includes('ownerUid && user.uid===ownerUid'));
 });

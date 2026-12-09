@@ -254,6 +254,10 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <button id="discover-notifications" class="discover-search" type="button" aria-label="Bildirimler"><img class="ui-icon" src="icons/bell.svg" alt="" aria-hidden="true"></button>
  </div>
  <div id="discover-on-air" class="discover-on-air" aria-label="Canlı yayınlar" hidden></div>
+ <section class="app-announcement" id="app-announcement" aria-labelledby="app-announcement-title" hidden>
+  <h2 id="app-announcement-title">VOXLİVE duyurusu</h2>
+  <p id="app-announcement-text" aria-live="polite"></p>
+ </section>
  <section class="discover-room-banner" aria-labelledby="discover-room-title">
   <div>
    <h2 id="discover-room-title">Sesli odalar</h2>
@@ -1174,6 +1178,11 @@ el('profile-daily-open').addEventListener('click',function(){
 });
 el('registration-back').addEventListener('click',function(){el('registration-signout').click();});
 el('discover-rooms').addEventListener('click',function(){show('rooms');});
+window.voxliveAnnouncement=function(value){
+ var message=typeof value==='string'?value.trim().slice(0,240):'';
+ el('app-announcement-text').textContent=message;
+ el('app-announcement').hidden=!message;
+};
 el('discover-voice-cta').addEventListener('click',function(){show('rooms');});
 el('discover-broadcast').addEventListener('click',function(){show('broadcast');});
 el('promo-open').addEventListener('click',function(){show('rooms');});

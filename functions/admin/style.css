@@ -55,3 +55,5 @@ form input, form textarea, form select { min-width:0; max-width:100%; }
 .feature-item code { font-size:11px; color:#61708a; overflow-wrap:anywhere; }
 
 #sign-out { color:#142039; }
+
+.owner-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }

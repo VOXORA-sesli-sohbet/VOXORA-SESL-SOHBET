@@ -3,7 +3,7 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {AdminError, reportReference, decision, digest, roomId} = require('./policy');
-const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
+const {names, requireStaffAuthentication, requireRecent, staffAccess, staffAction} = require('./staff');
 const {accountAction} = require('./accounts');
 const {roomAction,ownerOverview} = require('./rooms');
 const {coinAction}=require('./coins');
@@ -20,7 +20,7 @@ const assets = new Map([
   ['style.css',['style.css','text/css']]
 ]);
 
-function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, listMediaParticipants, mediaMetrics = async () => null, health = async () => ({state:'unconfigured'})}) {
+function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = async () => false, closeMedia = async () => false, listMediaParticipants, removeMediaParticipant, mediaMetrics = async () => null, health = async () => ({state:'unconfigured'})}) {
   return async (req, res) => {
     res.set('Cache-Control','no-store');
     res.set('X-Content-Type-Options','nosniff');
@@ -48,7 +48,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       } catch {
         throw new AdminError(401,'Oturum geçersiz. Yeniden giriş yap.');
       }
-      requireMfa(user);
+      requireStaffAuthentication(user,ownerUid);
       if(await accountBanned(db,user.uid))throw new AdminError(403,'Hesap erişimi kısıtlandı.');
       const staffRecord = (await db.collection('adminStaff').doc(user.uid).get()).data();
       const access = staffAccess(user,staffRecord,ownerUid);
@@ -59,9 +59,9 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
-        roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomClose:['moderateRooms'],
+        roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomRemoveParticipant:['manageStaff'],roomClose:['moderateRooms'],
         featureList:['manageStaff'],dealerStock:['manageStaff'],dealerAdjust:['manageStaff'],
-        coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
+        coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],announcementSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
       };
@@ -85,13 +85,13 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         return res.json(await coinAction({action,input:req.body,user,db,at:timestamp()}));
       if (['staffList','staffSet','auditList','partnersList','partnerCreate','partnerUpdate'].includes(action))
         return res.json(await staffAction({action,input:req.body,user,access,db,auth,at:timestamp(),ownerUid}));
-      if(['settingsGet','settingsSave','catalogList','catalogSave'].includes(action))
+      if(['settingsGet','settingsSave','announcementSave','catalogList','catalogSave'].includes(action))
         return res.json(await catalogAction({action,input:req.body,user,db,at:timestamp()}));
       if(action==='operatingMetrics')return res.json(await operatingMetrics(db,mediaMetrics));
       if(action==='ownerOverview')return res.json(await ownerOverview(db));
       if(action==='featureList')return res.json({count:catalog.length,groups:featureGroups});
-      if(['roomsList','roomDetail','roomParticipants','roomClose'].includes(action))
-        return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia,listMediaParticipants}));
+      if(['roomsList','roomDetail','roomParticipants','roomRemoveParticipant','roomClose'].includes(action))
+        return res.json(await roomAction({action,input:req.body,user,db,at:timestamp(),closeMedia,listMediaParticipants,removeMediaParticipant,canRemove:access.role==='owner'}));
       if (action === 'health') return res.json(await health());
       const now = timestamp();
 

@@ -50,7 +50,7 @@ async function dashboard() {
   const current = selectTab('dashboard');
   el('health-metrics').hidden = true;
   el('cloud-quotas').hidden = true;
-  el('owner-overview').hidden=!can('manageStaff');
+  el('owner-overview').hidden=el('owner-shortcuts').hidden=!can('manageStaff');
   if(can('manageStaff')){
     el('operations-metrics').replaceChildren();
     el('operations-status').textContent='Kullanım sayıları alınıyor…';
@@ -404,7 +404,7 @@ async function coins(){
 
 async function settings(){
   const current=selectTab('settings');
-  el('settings-form').hidden=true;
+  el('settings-form').hidden=el('announcement-form').hidden=true;
   const data=await api('settingsGet');
   if(current!==revision)return;
   el('setting-dealer').checked=data.dealerEnabled===true;
@@ -414,6 +414,9 @@ async function settings(){
   el('setting-broadcast').checked=data.broadcastEnabled;
   el('setting-version').value=data.minVersion;
   el('setting-notice').value=data.notice;
+  el('setting-announcement').value=data.announcement||'';
+  el('announcement-reason').value='';
+  el('announcement-form').hidden=false;
   el('setting-reason').value='';
   el('settings-form').hidden=false;
 }
@@ -444,11 +447,12 @@ export function resetWorkspace() {
   revision++;
   userId = access = selected = selectedPartner = selectedAccount = selectedRoom = null;
   for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items','features-groups']) el(list).replaceChildren();
-  for (const form of ['partner-create','partner-edit','dealer-stock-editor','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
+  for (const form of ['partner-create','partner-edit','dealer-stock-editor','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form','announcement-form']) el(form).reset();
   auditItems=[];
   coinRequest=dealerRequest=undefined;
   el('coin-form').reset();
   el('coin-balance').textContent='';
+  el('coin-history').replaceChildren();
   el('coin-pending').replaceChildren();
   el('audit-filter').value='';
   el('workspace').hidden = true;
@@ -482,6 +486,9 @@ export async function openWorkspace(session, uid) {
 }
 
 export function bindWorkspace(transport) {
+  document.querySelectorAll('[data-owner-tab]').forEach(button=>{
+    button.addEventListener('click',()=>el(button.dataset.ownerTab+'-tab').click());
+  });
   request = transport;
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
@@ -536,7 +543,23 @@ export function bindWorkspace(transport) {
     const roles={owner:'Oda sahibi',moderator:'Moderatör',speaker:'Konuşmacı',listener:'Dinleyici'};
     if(!result.items.length)record(host,'Aktif katılımcı yok.');
     if(result.limited)record(host,'İlk 50 katılımcı gösteriliyor.');
-    for(const person of result.items)record(host,person.name+' · '+roles[person.role]);
+    for(const person of result.items){
+      const row=record(host,person.name+' · '+roles[person.role]);
+      if(!person.removableUid)continue;
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent='Oturumdan çıkar';
+      button.addEventListener('click',run(button,async ()=>{
+        if(selectedRoom!==room||current!==revision)return;
+        const reason=window.prompt(person.name+' adlı katılımcıyı çıkarma gerekçesi');
+        if(reason===null||selectedRoom!==room||current!==revision)return;
+        const result=await api('roomRemoveParticipant',{id:room.id,uid:person.removableUid,reason:reason.trim()});
+        if(selectedRoom!==room||current!==revision)return;
+        row.remove();
+        status(result.removed?'Katılımcı oturumdan çıkarıldı.':'Katılımcı artık oturumda görünmüyor.');
+      }));
+      row.appendChild(button);
+    }
   }));
   el('room-decision').addEventListener('submit',run(el('room-decision').querySelector('button'),async ()=>{
     const room=selectedRoom;
@@ -599,10 +622,25 @@ export function bindWorkspace(transport) {
   el('coin-lookup').addEventListener('click',run(el('coin-lookup'),async ()=>{
     const current=revision,uid=el('coin-uid').value.trim();
     const result=await api('coinWallet',{uid});
-    if(current===revision&&el('coin-uid').value.trim()===uid)
-      el('coin-balance').textContent=result.balance.toLocaleString('tr')+' coin';
+    if(current!==revision||el('coin-uid').value.trim()!==uid)return;
+    el('coin-balance').textContent=result.balance.toLocaleString('tr')+' coin · '+(result.diamonds??0).toLocaleString('tr')+' elmas';
+    const host=el('coin-history');
+    host.replaceChildren();
+    const labels={owner_credit:'Coin yükleme',dealer_recharge:'Bayi yüklemesi',gift_sent:'Gönderilen hediye',gift_received:'Alınan hediye'};
+    const items=[...(result.entries||[]).map(entry=>({...entry,unit:'coin'})),
+      ...(result.diamondEntries||[]).map(entry=>({...entry,unit:'elmas'}))];
+    items.sort((a,b)=>(b.time||0)-(a.time||0));
+    if(!items.length)record(host,'Cüzdan hareketi yok.');
+    for(const entry of items.slice(0,20)){
+      const time=entry.time?new Date(entry.time).toLocaleString('tr-TR'):'';
+      const amount=(entry.amount>0?'+':'')+entry.amount.toLocaleString('tr')+' '+entry.unit;
+      record(host,[labels[entry.type]||'Cüzdan hareketi',entry.name,amount,time].filter(Boolean).join(' · '));
+    }
   }));
-  el('coin-uid').addEventListener('input',()=>{el('coin-balance').textContent='';});
+  el('coin-uid').addEventListener('input',()=>{
+    el('coin-balance').textContent='';
+    el('coin-history').replaceChildren();
+  });
   el('coin-form').addEventListener('submit',run(el('coin-submit'),async ()=>{
     const current=revision;
     const fields={uid:el('coin-uid').value.trim(),amount:el('coin-amount').valueAsNumber,reason:el('coin-reason').value.trim()};
@@ -614,10 +652,20 @@ export function bindWorkspace(transport) {
     const result=await api('coinGrant',{...fields,id:coinRequest.id});
     coinRequest=undefined;
     if(current===revision){
-      el('coin-form').reset();el('coin-balance').textContent='';
+      el('coin-form').reset();el('coin-balance').textContent='';el('coin-history').replaceChildren();
       await coins();
       status(result.status==='pending'?'Coin işlemi ikinci onayı bekliyor.':'Coin yüklemesi kaydedildi.');
     }
+  }));
+  el('announcement-form').addEventListener('submit',run(el('announcement-save'),async ()=>{
+    const current=revision;
+    const data=await api('announcementSave',{
+      announcement:el('setting-announcement').value,reason:el('announcement-reason').value
+    });
+    if(current!==revision)return;
+    el('setting-announcement').value=data.announcement;
+    el('announcement-reason').value='';
+    status(data.announcement?'Duyuru Keşfet’te yayınlandı.':'Duyuru yayından kaldırıldı.');
   }));
   el('settings-form').addEventListener('submit',run(el('settings-save'),async ()=>{
     const current=revision;

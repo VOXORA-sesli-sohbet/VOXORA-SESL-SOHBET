@@ -14,6 +14,15 @@ test('staff permissions distinguish owner, super admin, manager and BD',()=>{
   assert.deepEqual(staffAccess({...verified,voxliveAdmin:{superAdmin:true}},{role:'disabled'}).permissions,[]);
 });
 
+test('verified Google access without an app factor is restricted to the configured owner UID',()=>{
+  const google={uid:'owner',email_verified:true,firebase:{sign_in_provider:'google.com'}};
+  assert.equal(staffAccess(google,null,'owner').role,'owner');
+  assert.throws(()=>staffAccess({...google,uid:'other',voxliveAdmin:{owner:true}},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess({...google,email_verified:false},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess({...google,firebase:{sign_in_provider:'phone'}},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess(google,{role:'superAdmin'}),{status:403});
+});
+
 test('staff role changes, BD approvals and agency scope are enforced by the API', {
   skip:! /^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')
 },async ()=>{
@@ -22,18 +31,21 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const db=getFirestore(initializeApp({projectId:'demo-voxlive-staff'},'staff-test'));
   const {createAdminHandler}=require('../admin/handler');
   const claims={super:{superAdmin:true}};
-  const evicted=[],closed=[];
+  const evicted=[],closed=[],removed=[];
   const handler=createAdminHandler({
     db,ownerUid:'owner',evict:async uid=>{evicted.push(uid);return true;},
     listMediaParticipants:async()=>[
       {identity:'guest',name:'Konuk',state:2,permission:{canPublish:false}},
       {identity:'hidden',name:'Gizli',state:2,permission:{hidden:true}}
     ],
+    removeMediaParticipant:async (id,uid)=>{removed.push([id,uid]);return true;},
     closeMedia:async id=>{closed.push(id);return true;},timestamp:()=>FieldValue.serverTimestamp(),config:()=>({}),
     auth:{
       verifyIdToken:async token=>{
         const uid=token.split('.')[0];
-        return {...verified,uid,voxliveAdmin:claims[uid],auth_time:uid==='stale'?0:verified.auth_time};
+        const firebase=uid==='owner'||uid==='ordinary-google'?{sign_in_provider:'google.com'}:verified.firebase;
+        return {...verified,uid,firebase,email_verified:true,voxliveAdmin:claims[uid],
+          auth_time:uid==='stale'?0:verified.auth_time};
       },
       getUser:async uid=>({uid,customClaims:{voxliveAdmin:claims[uid]}})
     }
@@ -48,6 +60,10 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const reason='Ekip rolü doğrulandı.';
   try {
     assert.equal((await call('owner','session')).role,'owner');
+    assert.equal((await call('ordinary-google','session')).code,403);
+    await db.doc('adminAccountBans/owner').set({expiresAt:null});
+    assert.equal((await call('owner','session')).code,403);
+    await db.doc('adminAccountBans/owner').delete();
     assert.equal((await call('super','staffSet',{uid:'bd',role:'bd',reason})).code,403);
     assert.equal((await call('owner','staffSet',{uid:'bd',role:'bd',reason})).code,200);
     assert.equal((await call('owner','staffSet',{uid:'manager',role:'manager',reason})).code,200);
@@ -75,6 +91,11 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('super','settingsSave',configuration)).code,403);
     assert.equal((await call('owner','settingsSave',configuration)).code,200);
     assert.equal((await call('owner','settingsGet')).maintenance,true);
+    assert.equal((await call('super','announcementSave',{announcement:'Bu akşam yayın.',reason})).code,403);
+    assert.equal((await call('owner','announcementSave',{announcement:'Bu akşam yayın.',reason})).announcement,'Bu akşam yayın.');
+    assert.equal((await call('owner','settingsSave',configuration)).code,200);
+    assert.equal((await call('owner','settingsGet')).announcement,'Bu akşam yayın.');
+    assert.equal((await call('owner','announcementSave',{announcement:'',reason})).announcement,'');
     const gift={kind:'gift',category:'event',name:'Gül',state:'published',amount:10,priceMinor:0,durationDays:0};
     const giftResult=await call('owner','catalogSave',gift);
     assert.equal(giftResult.code,200);
@@ -130,6 +151,14 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal(roomResult.passwordHash,undefined);
     assert.equal((await call('manager','roomParticipants',{id:roomId})).code,403);
     assert.deepEqual((await call('super','roomParticipants',{id:roomId})).items,[{name:'Konuk',role:'listener'}]);
+    assert.equal((await call('owner','roomRemoveParticipant',{id:roomId,uid:'guest',reason})).code,403);
+    await db.doc('rooms/'+roomId).update({access:'public'});
+    assert.equal((await call('super','roomRemoveParticipant',{id:roomId,uid:'guest',reason})).code,403);
+    assert.equal((await call('owner','roomRemoveParticipant',{id:roomId,uid:'hidden',reason})).removed,false);
+    assert.equal((await call('owner','roomRemoveParticipant',{id:roomId,uid:'member',reason})).code,403);
+    assert.equal((await call('owner','roomParticipants',{id:roomId})).items[0].removableUid,'guest');
+    assert.equal((await call('owner','roomRemoveParticipant',{id:roomId,uid:'guest',reason})).removed,true);
+    assert.deepEqual(removed,[[roomId,'guest']]);
     const callId='B'.repeat(20);
     await db.doc('rooms/'+callId).set({name:'Özel görüşme',status:'open',mediaMode:'call'});
     assert.equal((await call('owner','roomParticipants',{id:callId})).code,403);
@@ -141,6 +170,8 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     assert.equal((await call('owner','roomsList',{status:'closed'})).items[0].id,roomId);
     assert.equal((await call('owner','ownerOverview')).openBroadcasts,0);
     const activity=(await call('owner','auditList')).items;
+    assert(activity.some(item=>item.action==='room.participant.remove' && item.target==='guest'));
+    assert(activity.some(item=>item.action==='announcement.remove'));
     assert(activity.some(item=>item.action==='staff.role' && item.target==='manager'));
     assert(activity.some(item=>item.action==='account.ban' && item.target==='member' && item.reason===reason));
     assert(activity.some(item=>item.action==='account.unban' && item.target==='member'));
@@ -149,6 +180,12 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     const load={id:'3d919f20-f107-4e53-802f-62439fdd344b',uid:'member',amount:250,reason};
     assert.equal((await call('super','coinGrant',load)).code,403);
     assert.equal((await call('owner','coinGrant',load)).status,'applied');
+    await db.doc('publicUserIds/12345678').set({uid:'member'});
+    const history=await call('owner','coinWallet',{uid:'12345678'});
+    assert.equal(history.balance,250);
+    assert.equal(history.diamonds,0);
+    assert.equal(history.entries[0].type,'owner_credit');
+    assert.equal((await call('owner','accountDetail',{uid:'12345678'})).uid,'member');
     assert.equal((await call('owner','coinGrant',load)).status,'applied');
     assert.equal((await call('owner','coinWallet',{uid:'member'})).balance,250);
     const large={...load,id:'3d919f20-f107-4e53-802f-62439fdd344c',amount:100000};

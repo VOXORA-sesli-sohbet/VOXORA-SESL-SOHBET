@@ -1,7 +1,8 @@
 'use strict';
 
 const {AdminError} = require('./policy');
-const {staffUid,requireRecent} = require('./staff');
+const {requireRecent} = require('./staff');
+const {memberUid}=require('./coins');
 const {collection,banActive} = require('../account-access');
 const {Timestamp} = require('firebase-admin/firestore');
 
@@ -12,7 +13,7 @@ async function accountAction({action,input,user,db,auth,ownerUid,at,evict}) {
     const profiles=await db.collection('users').where('displayName','==',name).limit(15).get();
     return {items:profiles.docs.map(doc=>({uid:doc.id,name:doc.get('displayName')}))};
   }
-  const uid=staffUid(input.uid);
+  const uid=await memberUid(db,input.uid);
   let account;
   try { account=await auth.getUser(uid); }
   catch(error) {

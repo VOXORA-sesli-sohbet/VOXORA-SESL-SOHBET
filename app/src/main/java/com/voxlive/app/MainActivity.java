@@ -464,6 +464,13 @@ public class MainActivity extends Activity {
                 + JSONObject.quote(state) + "," + JSONObject.quote(message) + ")", null);
     }
 
+    private void showAnnouncement(String message) {
+        if (web != null && pageReady) {
+            web.evaluateJavascript("window.voxliveAnnouncement?.("
+                    + JSONObject.quote(message == null ? "" : message) + ")", null);
+        }
+    }
+
     private void syncAuthState() {
         if (auth == null) {
             emit("unconfigured",
@@ -481,6 +488,7 @@ public class MainActivity extends Activity {
         database.document("publicSettings/app").get(com.google.firebase.firestore.Source.SERVER)
                 .addOnSuccessListener(settings -> {
                     if (!isStillSignedIn(uid)) return;
+                    showAnnouncement(settings.getString("announcement"));
                     Long minimum = settings.getLong("minVersion");
                     if (Boolean.TRUE.equals(settings.getBoolean("maintenance"))) {
                         String notice = settings.getString("notice");
@@ -852,6 +860,11 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStart() {
         super.onStart();
+        if (database != null) {
+            database.document("publicSettings/app").addSnapshotListener(this, (settings, error) -> {
+                if (error == null && settings != null) showAnnouncement(settings.getString("announcement"));
+            });
+        }
         if (voiceSession != null) voiceSession.setForeground(true);
     }
 

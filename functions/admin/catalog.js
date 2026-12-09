@@ -27,6 +27,19 @@ async function catalogAction({action,input,user,db,at}){
   const catalog=db.collection('adminCatalog');
   const audit=db.collection('adminAudit');
   if(action==='settingsGet')return appSettings(db);
+  if(action==='announcementSave'){
+    requireRecent(user);
+    if(typeof input.announcement!=='string')throw new AdminError(400,'Duyuru metni geçersiz.');
+    const announcement=text(input.announcement,240);
+    const reason=text(input.reason,500,true);
+    if(reason.length<8)throw new AdminError(400,'Duyuru işlemi için en az 8 karakter gerekçe gir.');
+    await db.runTransaction(async tx=>{
+      tx.set(db.doc(path),{announcement},{merge:true});
+      tx.create(audit.doc(),{actorUid:user.uid,action:announcement?'announcement.publish':'announcement.remove',
+        target:'app',reason,at});
+    });
+    return {announcement};
+  }
   if(action==='catalogList'){
     if(!kinds.includes(input.kind))throw new AdminError(400,'Katalog türü geçersiz.');
     const rows=await catalog.where('kind','==',input.kind).limit(51).get();
@@ -46,7 +59,7 @@ async function catalogAction({action,input,user,db,at}){
     const reason=text(input.reason,500,true);
     if(reason.length<8)throw new AdminError(400,'Ayar değişikliği için en az 8 karakter gerekçe gir.');
     await db.runTransaction(async tx=>{
-      tx.set(db.doc(path),settings);
+      tx.set(db.doc(path),settings,{merge:true});
       tx.create(audit.doc(),{actorUid:user.uid,action:'settings.update',target:'app',reason,at});
     });
     return settings;

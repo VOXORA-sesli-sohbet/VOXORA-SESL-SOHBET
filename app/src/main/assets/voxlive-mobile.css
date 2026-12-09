@@ -53,3 +53,14 @@ body { background: #fbf9ff; }
 .owner-profile-entry b, .owner-profile-entry small { display: block; }
 .owner-profile-entry small { color: #635070; margin-top: 3px; }
 .owner-profile-entry .ui-icon { width: 18px; height: 18px; }
+
+.app-announcement {
+  background: #efe7fa;
+  border: 1px solid #e1d2f2;
+  border-radius: 16px;
+  color: #482275;
+  margin: 12px 0;
+  padding: 14px 16px;
+}
+.app-announcement h2 { color: inherit; margin: 0 0 5px; font-size: 15px; }
+.app-announcement p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
