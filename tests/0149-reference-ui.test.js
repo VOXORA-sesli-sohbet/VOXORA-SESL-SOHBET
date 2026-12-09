@@ -8,10 +8,10 @@ const theme=read('app/src/main/assets/voxlive-0149-theme.css');
 const gradle=read('app/build.gradle');
 const voice=read('app/src/main/java/com/voxlive/app/VoiceSession.kt');
 const server=read('functions/voice-logic.js');
-test('0.15.0 retains the separate preview package',()=>{
+test('0.15.1 retains the separate preview package',()=>{
  assert.match(gradle,/applicationId 'com\.voxlive\.app\.preview'/);
- assert.match(gradle,/versionCode 28/);
- assert.match(gradle,/versionName '0\.15\.0'/);
+ assert.match(gradle,/versionCode 29/);
+ assert.match(gradle,/versionName '0\.15\.1'/);
 });
 test('selected reference theme is applied after existing styles',()=>{
  const order=['room-stage.css','app-style.css','voxlive-0149-theme.css'];
