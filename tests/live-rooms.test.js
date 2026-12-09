@@ -49,6 +49,8 @@ class Element {
   click() {this.dispatch('click');}
   setAttribute() {}
   focus() {}
+  get options() {return this.children;}
+  append(...children) {this.children.push(...children);}
   appendChild(child) {this.children.push(child);return child;}
   replaceChildren(...items) {this.children=items;}
 }
@@ -126,7 +128,8 @@ assert(html.includes('id="stage-mic-request"'),'Mic request CTA is present');
 const giftCallCount=calls.length;
 item('stage-gift').dispatch('click');
 assert.equal(item('stage-dialog-title').textContent,'Hediyeler','Bottom gift CTA opens the catalog');
-const [giftFilters,giftCatalog,giftNotice]=item('stage-overlay-content').children;
+const [giftRecipient,giftFilters,giftCatalog,giftNotice]=item('stage-overlay-content').children;
+assert.equal(giftRecipient.hidden,true,'No recipient selector without a connected member');
 assert.equal(giftFilters.children.length,0,'Unavailable catalog has no fabricated categories');
 assert.equal(giftCatalog.children.length,0,'Unavailable catalog has no fabricated items');
 assert.match(giftNotice.textContent,/alınamadı/);

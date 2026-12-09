@@ -420,7 +420,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <input id="live-chat-input" maxlength="240" required placeholder="Bir şeyler yaz..." autocomplete="off">
         <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder"><img class="ui-icon" src="icons/send.svg" alt="" aria-hidden="true"></button>
       </form>
-      <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediye önizlemesini aç" title="Hediye önizlemesi"><img class="ui-icon" src="icons/gift.svg" alt=""></button>
+      <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediyeleri aç" title="Hediyeler"><img class="ui-icon" src="icons/gift.svg" alt=""></button>
       </div>
       <p id="video-status" role="status" hidden></p>
       <p id="voice-status" role="status">Sese bağlı değilsin</p>
@@ -543,6 +543,28 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <button type="button" data-benefit="nobility"><span><strong>Soyluluk</strong></span><img class="ui-icon" src="icons/trophy.svg" alt=""></button>
   </section>
   <section class="panel" id="profile-benefit-detail" aria-live="polite" hidden></section>
+  <details class="panel" id="partner-center"><summary>Ajans, yayıncı ve coin bayisi</summary>
+    <div id="partner-applications" aria-live="polite"></div>
+    <form id="mobile-partner-application">
+      <div class="field"><label for="mobile-partner-kind">Başvuru türü</label>
+        <select id="mobile-partner-kind"><option value="publisher">Yayıncı</option><option value="agency">Ajans</option><option value="dealer">Coin bayisi</option></select></div>
+      <div class="field"><label for="mobile-partner-name">Başvuru adı</label><input id="mobile-partner-name" minlength="2" maxlength="80" required></div>
+      <div class="field" id="mobile-partner-contact-field" hidden><label for="mobile-partner-contact">İş WhatsApp numarası (ülke kodu dahil)</label>
+        <input type="tel" id="mobile-partner-contact" maxlength="16"><small>Onaylanan bayinin numarası, bayi listesinde görünür.</small></div>
+      <div class="field"><label for="mobile-partner-note">Başvuru notu</label><textarea id="mobile-partner-note" maxlength="500"></textarea></div>
+      <button type="submit" class="outline">Başvuru gönder</button>
+    </form>
+    <p id="mobile-partner-status" aria-live="polite"></p>
+    <form id="mobile-dealer-transfer" hidden>
+      <h3>Bayi stoğum</h3><p id="mobile-dealer-stock" aria-live="polite"></p>
+      <div class="field"><label for="mobile-dealer-buyer">Alıcının VOXLİVE ID’si</label><input id="mobile-dealer-buyer" maxlength="128" required></div>
+      <div class="field"><label for="mobile-dealer-amount">Coin miktarı</label><input id="mobile-dealer-amount" type="number" min="1" max="100000000" required></div>
+      <div class="field"><label for="mobile-dealer-note">İşlem referansı veya gerekçe</label><input id="mobile-dealer-note" minlength="8" maxlength="240" required></div>
+      <button type="submit" class="outline">Stoktan coin gönder</button>
+      <p id="mobile-dealer-status" aria-live="polite"></p>
+    </form>
+    <h3>Onaylı coin bayileri</h3><div id="mobile-dealer-list" aria-live="polite"></div>
+  </details>
   <nav class="profile-actions" aria-label="Profil kısayolları">
     <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
     <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
@@ -597,6 +619,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <h2 id="profile-wallet-title">Cüzdan</h2>
     <p id="account-balance" aria-live="polite">—</p>
     <button type="button" class="outline" id="refresh-account-balance">Bakiyeyi yenile</button>
+    <details id="wallet-history"><summary>Son işlemler</summary><div id="wallet-history-list" aria-live="polite"></div></details>
     <div class="panel offline-only">
       <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
       <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>

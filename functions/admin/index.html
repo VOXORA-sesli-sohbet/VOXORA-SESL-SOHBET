@@ -118,6 +118,7 @@
         <ul id="partner-items" class="records"></ul>
         <form id="partner-edit" class="detail" hidden>
           <h2 id="partner-selected"></h2>
+          <p id="partner-applicant" hidden></p>
           <label for="partner-stage" id="partner-stage-label">Başvuru aşaması</label>
           <select id="partner-stage"></select>
           <label for="partner-manager" id="partner-manager-label">Atanacak menajerin Firebase UID’si</label>
@@ -135,6 +136,13 @@
           <label for="partner-note" id="partner-note-label">Not</label>
           <textarea id="partner-note" maxlength="500"></textarea>
           <button class="primary">Kaydet</button>
+        </form>
+        <form id="dealer-stock-editor" class="detail" hidden>
+          <h2>Bayi coin stoğu</h2><p id="dealer-stock-view" aria-live="polite"></p>
+          <label for="dealer-stock-amount">Eklenecek veya çekilecek coin (çekmek için eksi gir)</label>
+          <input type="number" id="dealer-stock-amount" min="-100000000" max="100000000" required>
+          <label for="dealer-stock-reason">Gerekçe</label><input id="dealer-stock-reason" minlength="8" maxlength="240" required>
+          <button class="primary">Stoğu güncelle</button>
         </form>
       </section>
       <section id="rooms" hidden>
@@ -237,6 +245,8 @@
             <label for="catalog-category">Hediye kategorisi</label>
             <select id="catalog-category"><option value="custom">Özel</option><option value="popular">Popüler</option>
               <option value="luxury">Lüks</option><option value="vip">VIP</option><option value="event">Etkinlik</option></select>
+            <label for="catalog-diamonds">Alıcının kazanacağı elmas</label>
+            <input id="catalog-diamonds" type="number" min="0" max="100000000" value="0" required>
           </div>
           <label for="catalog-name">Ad</label><input id="catalog-name" maxlength="80" required>
           <label for="catalog-description">Açıklama</label><textarea id="catalog-description" maxlength="320"></textarea>
@@ -249,6 +259,9 @@
           </figure>
           <label for="catalog-amount">Coin miktarı</label><input id="catalog-amount" type="number" min="0" max="100000000" value="0" required>
           <label for="catalog-price">Fiyat (kuruş)</label><input id="catalog-price" type="number" min="0" max="100000000" value="0" required>
+          <div id="catalog-tier-field" hidden><label for="catalog-tier">Yüklemeyle açılan seviye (1–15, 0 tasarım)</label>
+            <input id="catalog-tier" type="number" min="0" max="15" value="0" required>
+            <p>Coin miktarı bayiden yapılan birikimli yükleme eşiğidir.</p></div>
           <label for="catalog-days">Süre (gün)</label><input id="catalog-days" type="number" min="0" max="3650" value="0" required>
           <label for="catalog-state">Durum</label><select id="catalog-state">
             <option value="draft">Taslak</option><option id="catalog-publish" value="published">Önizlemede yayımla</option><option value="archived">Arşivle</option>

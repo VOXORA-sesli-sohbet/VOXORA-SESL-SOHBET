@@ -35,7 +35,7 @@ function selectTab(tab) {
   el('report-list').hidden = tab !== 'reports';
   for (const name of ['partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) el(name).hidden = tab !== name;
   selectedPartner=selectedAccount=selectedRoom=null;
-  el('partner-edit').hidden=true;
+  el('partner-edit').hidden=el('dealer-stock-editor').hidden=true;
   el('account-result').hidden=true;
   el('room-result').hidden=true;
   for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) {
@@ -201,6 +201,18 @@ async function partners(){
 function editPartner(item){
   selectedPartner=item.id;
   el('partner-selected').textContent=item.name;
+  const applicant=el('partner-applicant');
+  applicant.textContent=[item.applicantUid,item.contact?'WhatsApp +'+item.contact:''].filter(Boolean).join(' · ');
+  applicant.hidden=!applicant.textContent;
+  const stock=el('dealer-stock-editor');
+  stock.hidden=!(item.kind==='dealer'&&item.stage==='approved'&&can('manageStaff'));
+  stock.reset();
+  if(!stock.hidden){
+    el('dealer-stock-view').textContent='Stok yükleniyor…';
+    void api('dealerStock',{dealerId:item.id}).then(result=>{
+      if(selectedPartner===item.id)el('dealer-stock-view').textContent=result.balance.toLocaleString('tr')+' coin';
+    }).catch(error=>{if(selectedPartner===item.id)status(error.message);});
+  }
   const assigned=can('assignedPartners'), management=can('managePartners');
   for(const id of ['partner-stage','partner-stage-label'])el(id).hidden=assigned;
   for(const id of ['partner-manager','partner-manager-label'])el(id).hidden=!management;
@@ -306,6 +318,8 @@ function editCatalog(item){
   el('catalog-mode').textContent=item?'Kaydı düzenle':'Yeni kayıt';
   if(!item)return;
   el('catalog-category').value=item.category||'custom';
+  el('catalog-diamonds').value=item.diamondReward??0;
+  el('catalog-tier').value=item.tier??0;
   for(const [field,key] of Object.entries({name:'name',description:'description',image:'imageUrl',
     amount:'amount',price:'priceMinor',days:'durationDays',state:'state'}))
     el('catalog-'+field).value=item[key];
@@ -318,6 +332,7 @@ async function catalog(){
   el('catalog-editor').hidden=true;
   el('catalog-publish').disabled=!['gift','entryEffect','profileFrame','vip','svip','nobility'].includes(kind);
   el('catalog-category-field').hidden=kind!=='gift';
+  el('catalog-tier-field').hidden=!['vip','svip','nobility'].includes(kind);
   el('catalog-image').required=['entryEffect','profileFrame'].includes(kind);
   editCatalog();
   const data=await api('catalogList',{kind});
@@ -363,7 +378,7 @@ async function features(){
   if(!host.children.length)record(host,'Arama sonucunda yetki bulunamadı.');
 }
 
-let coinRequest;
+let coinRequest,dealerRequest;
 
 async function coins(){
   const current=selectTab('coins');
@@ -429,9 +444,9 @@ export function resetWorkspace() {
   revision++;
   userId = access = selected = selectedPartner = selectedAccount = selectedRoom = null;
   for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items','features-groups']) el(list).replaceChildren();
-  for (const form of ['partner-create','partner-edit','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
+  for (const form of ['partner-create','partner-edit','dealer-stock-editor','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form']) el(form).reset();
   auditItems=[];
-  coinRequest=undefined;
+  coinRequest=dealerRequest=undefined;
   el('coin-form').reset();
   el('coin-balance').textContent='';
   el('coin-pending').replaceChildren();
@@ -478,6 +493,20 @@ export function bindWorkspace(transport) {
     await api('partnerCreate',{name:el('partner-name').value,kind:el('partner-kind').value,note:el('partner-intake').value});
     el('partner-create').reset();
     await partners();
+  }));
+  el('dealer-stock-editor').addEventListener('submit',run(el('dealer-stock-editor').querySelector('button'),async ()=>{
+    const dealerId=selectedPartner;
+    if(!dealerId)return;
+    const amount=el('dealer-stock-amount').valueAsNumber,reason=el('dealer-stock-reason').value.trim();
+    if(!Number.isSafeInteger(amount)||amount===0)throw new Error('Sıfırdan farklı bir coin miktarı gir.');
+    if(!window.confirm(amount.toLocaleString('tr')+' coin stok hareketi onaylansın mı?'))return;
+    const key=JSON.stringify([dealerId,amount,reason]);
+    if(dealerRequest?.key!==key)dealerRequest={key,id:crypto.randomUUID()};
+    const result=await api('dealerAdjust',{id:dealerRequest.id,dealerId,amount,reason});
+    dealerRequest=undefined;
+    if(selectedPartner!==dealerId)return;
+    el('dealer-stock-view').textContent=result.balance.toLocaleString('tr')+' coin';
+    el('dealer-stock-editor').reset();
   }));
   el('partner-edit').addEventListener('submit',run(el('partner-edit').querySelector('button'),async ()=>{
     if(!selectedPartner)return;
@@ -560,6 +589,7 @@ export function bindWorkspace(transport) {
     const current=revision;
     await api('catalogSave',{
       id:catalogId,category:el('catalog-category').value,kind:el('catalog-kind').value,name:el('catalog-name').value,
+      diamondReward:el('catalog-diamonds').valueAsNumber,tier:el('catalog-tier').valueAsNumber,
       description:el('catalog-description').value,imageUrl:el('catalog-image').value,
       amount:el('catalog-amount').valueAsNumber,priceMinor:el('catalog-price').valueAsNumber,
       durationDays:el('catalog-days').valueAsNumber,state:el('catalog-state').value

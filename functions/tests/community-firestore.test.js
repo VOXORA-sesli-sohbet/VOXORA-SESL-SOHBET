@@ -53,7 +53,7 @@ test('registration, opt-in discovery, locked rooms, moderators, moments and priv
     assert.equal(updated.get('announcement'),'Bu akşam sohbet');
     assert.equal(updated.get('capacity'),12);
     assert.equal(updated.get('access'),'locked');
-    assert.deepEqual((await call('owner',{action:'membershipCatalog',kind:'vip'})).items,[]);
+    assert.deepEqual((await call('owner',{action:'membershipCatalog',kind:'vip'})),{items:[],activeTier:0,recharge:0});
 
     assert.equal(await roomAccess(db,room,uid.guest),false);
     assert.equal(await roomAccess(db,room,uid.owner),true);

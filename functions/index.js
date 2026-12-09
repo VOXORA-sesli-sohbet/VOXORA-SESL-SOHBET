@@ -31,7 +31,7 @@ async function verifyActiveAccount(token) {
  if(await accountBanned(getFirestore(),account.uid))throw new CommunityError(403,'Hesabın askıya alındı.');
  return account;
 }
-const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','wallet','membershipCatalog','roomSettings','publicId']);
+const communityActions = new Set(['register','discover','visibility','createLockedRoom','createMediaRoom','unlockRoom','moderator','directThread','blockDirect','moments','postMoment','deleteMoment','giftCatalog','sendGift','wallet','walletHistory','membershipCatalog','partnerApply','partnerApplications','publicDealers','dealerStock','dealerTransfer','pkStatus','pkChallenge','pkDecision','roomSettings','publicId']);
 
 exports.voiceToken=onRequest({
  region:'europe-west1',secrets:[API_KEY,API_SECRET],
@@ -65,7 +65,19 @@ exports.voiceToken=onRequest({
        return res.status(403).json({message:'Bu oda türü şu anda kapalı.'});
      if(req.body.action==='createLockedRoom'&&!policy.voiceEnabled)
        return res.status(403).json({message:'Sesli odalar şu anda kapalı.'});
-     return res.json(await runCommunity(getFirestore(),account,req.body,() => FieldValue.serverTimestamp()));
+     const peopleInRoom=async roomId=>{
+       const media=configuredMedia(),key=API_KEY.value(),secret=API_SECRET.value();
+       if(!media || !key || !secret)throw new CommunityError(503,'Oda bağlantısı doğrulanamadı.');
+       try {
+         const people=await new RoomServiceClient(media.serviceUrl,key,secret).listParticipants('voxlive-'+roomId);
+         return new Set(people.filter(person=>person.state===ParticipantInfo_State.ACTIVE).map(person=>person.identity));
+       } catch(error) {
+         if(isMissingParticipant(error))return new Set();
+         throw error;
+       }
+     };
+     return res.json(await runCommunity(getFirestore(),account,req.body,
+       () => FieldValue.serverTimestamp(),{peopleInRoom}));
    } catch (error) {
      if (error instanceof CommunityError) return res.status(error.status).json({message:error.message});
      if (String(error.code||'').startsWith('auth/')) return res.status(401).json({message:'Oturumunu yenile.'});

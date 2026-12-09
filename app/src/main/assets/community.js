@@ -19,6 +19,14 @@
     });
   }
 
+  function transactionId() {
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&15)|64;
+    bytes[8]=(bytes[8]&63)|128;
+    const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+    return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+  }
+
   function label(host, text, tag = 'p') {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -60,7 +68,7 @@
         avatar.className = 'directory-portrait';
         avatar.setAttribute('aria-hidden','true');
         label(card,profile.displayName,'h3');
-        const identity = label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        const identity = label(card,String(profile.country).toUpperCase()+' · '+ (profile.publicId || profile.uid));
         identity.className = 'directory-identity';
         if (profile.bio) label(card,profile.bio);
         button(card,'Mesaj yaz',async event => {
@@ -178,7 +186,7 @@
   };
 
   window.VOXLIVECommunityUI = {
-    request,
+    request,transactionId,
     async openConversation(uid,name) {
       const current=revision;
       const result=await request('directThread',{uid});
@@ -200,6 +208,19 @@
       if (view === 'home' && bridge()) { discover(); moments(); }
       if(view==='profile') {
         el('profile-benefit-detail').hidden=true;
+        el('partner-center').open=false;
+        el('partner-applications').replaceChildren();
+        el('mobile-dealer-list').replaceChildren();
+        dealerId=null;
+        el('mobile-dealer-transfer').hidden=true;
+        el('mobile-dealer-transfer').reset();
+        el('mobile-dealer-status').textContent='';
+        el('mobile-partner-application').reset();
+        el('mobile-partner-contact-field').hidden=true;
+        el('mobile-partner-contact').required=false;
+        el('mobile-partner-status').textContent='';
+        el('wallet-history').open=false;
+        el('wallet-history-list').replaceChildren();
         if(bridge())loadAccountBalance();
       }
       if (view === 'messages' && bridge()) bridge().listThreads();
@@ -216,14 +237,109 @@
     try{
       const data=await request('wallet');
       if(revision!==current||page!=='profile')return;
-      balance.textContent=data.balance.toLocaleString('tr')+' coin';
+      balance.textContent=data.balance.toLocaleString('tr')+' coin · '+(data.diamonds??0).toLocaleString('tr')+' elmas';
       if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
     }catch{
       if(revision===current)balance.textContent='Bakiye alınamadı. Tekrar dene.';
     }finally{control.disabled=false;}
   }
 
+  let dealerId=null,dealerMovement;
+  const partnerNames={publisher:'Yayıncı',agency:'Ajans',dealer:'Coin bayisi'};
+  const partnerStages={new:'Alındı',contacted:'İletişime geçildi',review:'İncelemede',approved:'Onaylandı',declined:'Reddedildi'};
+  async function loadPartners(){
+    const current=revision;
+    const applications=el('partner-applications'),dealers=el('mobile-dealer-list');
+    try{
+      const [entries,data]=await Promise.all([request('partnerApplications'),request('publicDealers')]);
+      if(current!==revision||page!=='profile')return;
+      applications.replaceChildren();
+      dealers.replaceChildren();
+      if(!entries.items.length)label(applications,'Henüz başvurun yok.');
+      entries.items.forEach(item=>label(applications,
+        [partnerNames[item.kind],item.name,partnerStages[item.stage],item.agencyId?'Ajans ID '+item.agencyId:''].filter(Boolean).join(' · ')));
+      if(!data.dealers.length)label(dealers,data.enabled?'Onaylı bayi bulunamadı.':'Bayi sistemi şu anda kapalı.');
+      data.dealers.forEach(dealer=>label(dealers,dealer.name+' · WhatsApp +'+dealer.contact+' · '+dealer.id));
+      const approved=entries.items.find(item=>item.kind==='dealer'&&item.stage==='approved');
+      dealerId=data.enabled&&approved?approved.id:null;
+      const form=el('mobile-dealer-transfer');
+      form.hidden=!dealerId;
+      if(dealerId){
+        const buyingFrom=dealerId;
+        const stock=await request('dealerStock',{dealerId:buyingFrom});
+        if(current===revision&&buyingFrom===dealerId)el('mobile-dealer-stock').textContent=stock.balance.toLocaleString('tr')+' coin';
+      }
+    }catch(error){
+      if(current===revision)el('mobile-partner-status').textContent=error.message;
+    }
+  }
+  el('mobile-dealer-transfer').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button'),status=el('mobile-dealer-status');
+    if(!dealerId||button.disabled)return;
+    const current=revision,selected=dealerId,buyer=el('mobile-dealer-buyer').value.trim();
+    const amount=el('mobile-dealer-amount').valueAsNumber,reason=el('mobile-dealer-note').value.trim();
+    if(!window.confirm(buyer+' hesabına '+amount.toLocaleString('tr')+' coin gönderilsin mi?'))return;
+    const key=JSON.stringify([selected,buyer,amount,reason]);
+    if(dealerMovement?.key!==key)dealerMovement={key,id:transactionId()};
+    button.disabled=true;
+    try{
+      const result=await request('dealerTransfer',{id:dealerMovement.id,dealerId:selected,buyer,amount,reason});
+      dealerMovement=undefined;
+      if(current!==revision||selected!==dealerId)return;
+      form.reset();
+      el('mobile-dealer-stock').textContent=result.balance.toLocaleString('tr')+' coin';
+      status.textContent='Coin aktarıldı.';
+    }catch(error){
+      if(current===revision)status.textContent=error.message;
+    }finally{button.disabled=false;}
+  });
+  el('partner-center').addEventListener('toggle',event=>{if(event.currentTarget.open)void loadPartners();});
+  el('mobile-partner-kind').addEventListener('change',event=>{
+    const isDealer=event.currentTarget.value==='dealer';
+    el('mobile-partner-contact-field').hidden=!isDealer;
+    el('mobile-partner-contact').required=isDealer;
+  });
+  el('mobile-partner-application').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const current=revision,button=event.currentTarget.querySelector('button'),status=el('mobile-partner-status');
+    if(button.disabled)return;
+    button.disabled=true;
+    try{
+      const result=await request('partnerApply',{kind:el('mobile-partner-kind').value,name:el('mobile-partner-name').value,
+        note:el('mobile-partner-note').value,contact:el('mobile-partner-contact').value});
+      if(current!==revision)return;
+      status.textContent='Başvuru · '+partnerStages[result.stage];
+      await loadPartners();
+    }catch(error){
+      if(current===revision)status.textContent=error.message;
+    }finally{button.disabled=false;}
+  });
+
   el('refresh-account-balance').addEventListener('click',loadAccountBalance);
+  el('wallet-history').addEventListener('toggle',async event=>{
+    if(!event.currentTarget.open)return;
+    const current=revision,host=el('wallet-history-list');
+    host.replaceChildren();
+    label(host,'İşlemler yükleniyor…');
+    try{
+      const data=await request('walletHistory');
+      if(revision!==current||page!=='profile')return;
+      const items=[...(data.coins||[]).map(item=>({...item,unit:'coin'})),
+        ...(data.diamonds||[]).map(item=>({...item,unit:'elmas'}))];
+      items.sort((a,b)=>(b.time??0)-(a.time??0));
+      host.replaceChildren();
+      if(!items.length)label(host,'Henüz işlem yok.');
+      items.forEach(item=>{
+        const amount=(item.amount>0?'+':'')+item.amount.toLocaleString('tr')+' '+item.unit;
+        const name=item.name||'Coin yüklemesi';
+        const date=item.time?new Date(item.time).toLocaleString('tr-TR'):'';
+        label(host,[name,amount,date].filter(Boolean).join(' · '));
+      });
+    }catch(error){
+      if(revision===current)host.textContent=error.message;
+    }
+  });
   document.querySelectorAll('[data-benefit]').forEach(function(control){
     control.addEventListener('click',async ()=>{
       const current=revision,requested=++benefitRevision;
@@ -236,12 +352,14 @@
       try{
         const data=await request('membershipCatalog',{kind});
         if(page!=='profile'||revision!==current||requested!==benefitRevision)return;
-        status.textContent=data.items.length?'Satın alma henüz açık değil.':'Yayımlanmış paket yok.';
+        const paid=data.recharge??0;
+        const tier=data.activeTier??0;
+        status.textContent=data.items.length?'Bayi yüklemelerin '+paid.toLocaleString('tr')+' coin · '+(tier?'Seviye '+tier:'Henüz seviye açılmadı'):'Yayımlanmış seviye yok.';
         for(const item of data.items){
           const article=document.createElement('article');
           label(article,item.name,'h3');
           if(item.description)label(article,item.description);
-          const terms=[item.durationDays>0?item.durationDays+' gün':'',item.amount>0?item.amount.toLocaleString('tr')+' coin':''].filter(Boolean);
+          const terms=item.tier>0?['Seviye '+item.tier,item.amount.toLocaleString('tr')+' coin yükleme eşiği']:['Katalog önizlemesi'];
           if(terms.length)label(article,terms.join(' · '));
           host.appendChild(article);
         }

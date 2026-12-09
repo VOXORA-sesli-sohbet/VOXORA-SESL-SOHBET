@@ -62,6 +62,8 @@ async function catalogAction({action,input,user,db,at}){
   const category=input.kind==='gift'?(input.category??'custom'):'';
   if(input.kind==='gift'&&!['custom','popular','luxury','vip','event'].includes(category))
     throw new AdminError(400,'Hediye kategorisi geçersiz.');
+  const diamondReward=input.kind==='gift'&&input.diamondReward!==undefined?whole(input.diamondReward,100000000):undefined;
+  const tier=membership&&input.tier!==undefined?whole(input.tier,15):undefined;
   const values={category,
     kind:input.kind,name:text(input.name,80,true),description:text(input.description,320),
     imageUrl:cover(input.imageUrl),amount:whole(input.amount,100000000),
@@ -74,11 +76,16 @@ async function catalogAction({action,input,user,db,at}){
     const previous=await tx.get(ref);
     if(input.id && (!previous.exists||previous.get('kind')!==input.kind))
       throw new AdminError(404,'Katalog kaydı bulunamadı.');
+    if(input.kind==='gift')values.diamondReward=diamondReward??previous.get('diamondReward')??0;
+    if(membership)values.tier=tier??previous.get('tier')??0;
+    if(membership&&values.tier>0&&values.amount===0)
+      throw new AdminError(400,'Üyelik seviyesi için bir yükleme eşiği gir.');
     tx.set(ref,values);
     if(input.kind==='gift'||cosmetic||membership){
       if(values.state==='published'){
         const {name,description,imageUrl,amount}=values;
-        tx.set(published,{kind:values.kind,name,description,imageUrl,amount,category,durationDays:values.durationDays,updatedAt:at});
+        tx.set(published,{kind:values.kind,name,description,imageUrl,amount,category,durationDays:values.durationDays,updatedAt:at,
+          ...(input.kind==='gift'?{diamondReward:values.diamondReward}:{}),...(membership?{tier:values.tier}:{})});
       }else tx.delete(published);
     }
     tx.create(audit.doc(),{actorUid:user.uid,action:'catalog.save',target:ref.id,kind:values.kind,at});

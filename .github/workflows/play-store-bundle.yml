@@ -2,6 +2,11 @@ name: VOXLIVE Play Store AAB
 
 on:
   workflow_dispatch:
+    inputs:
+      play_version_code:
+        description: Positive unused versionCode, higher than any code already uploaded to Play Console
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -39,10 +44,13 @@ jobs:
                      for client in config.get('client',[]))
           print('Firebase project and Android package verified.')
           PY
-      - name: Build release APK and Play Store bundle
+      - name: Build Play Store bundle with the selected code
         env:
           VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
-        run: gradle --no-daemon :app:assembleRelease :app:bundleRelease :app:lintRelease
+          PLAY_VERSION_CODE: ${{ inputs.play_version_code }}
+        run: |
+          [[ "$PLAY_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && (( PLAY_VERSION_CODE <= 2100000000 ))
+          gradle --no-daemon -PvoxlivePlayVersionCode="$PLAY_VERSION_CODE" :app:bundleRelease :app:lintRelease
       - name: Sign with owner upload key
         env:
           VOXLIVE_KEYSTORE_B64: ${{ secrets.VOXLIVE_KEYSTORE_B64 }}
@@ -59,19 +67,12 @@ jobs:
           signing_dir=$(mktemp -d)
           trap 'rm -rf "$signing_dir"' EXIT
           printf '%s' "$VOXLIVE_KEYSTORE_B64" | base64 --decode > "$signing_dir/upload.jks"
-          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" sign --ks "$signing_dir/upload.jks" --ks-key-alias "$VOXLIVE_KEY_ALIAS" \
-            --ks-pass env:VOXLIVE_KS_PASS --key-pass env:VOXLIVE_KEY_PASS \
-            --out VOXLIVE-0.15.2.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$signer" verify --verbose VOXLIVE-0.15.2.apk
           jarsigner -keystore "$signing_dir/upload.jks" -storepass:env VOXLIVE_KS_PASS \
-            -keypass:env VOXLIVE_KEY_PASS -signedjar VOXLIVE-0.15.2.aab \
+            -keypass:env VOXLIVE_KEY_PASS -signedjar VOXLIVE-Play-Store.aab \
             app/build/outputs/bundle/release/app-release.aab "$VOXLIVE_KEY_ALIAS"
-          jarsigner -verify VOXLIVE-0.15.2.aab
+          jarsigner -verify VOXLIVE-Play-Store.aab
       - uses: actions/upload-artifact@v4
         with:
-          name: VOXLIVE-0.15.2-Play-Store
-          path: |
-            VOXLIVE-0.15.2.apk
-            VOXLIVE-0.15.2.aab
+          name: VOXLIVE-Play-Store-${{ inputs.play_version_code }}
+          path: VOXLIVE-Play-Store.aab
           if-no-files-found: error

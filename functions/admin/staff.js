@@ -52,6 +52,10 @@ function partnerView(doc, role) {
   const data=doc.data();
   const result={id:doc.id,name:data.name,kind:data.kind,stage:data.stage};
   if (role !== 'manager') result.intakeNote=data.intakeNote || '';
+  if (role==='owner'||role==='superAdmin') {
+    if(data.applicantUid)result.applicantUid=data.applicantUid;
+    if(data.kind==='dealer'&&data.contact)result.contact=data.contact;
+  }
   if (role !== 'bd') {
     result.managerNote=data.managerNote || '';
     result.managerUid=data.managerUid || '';

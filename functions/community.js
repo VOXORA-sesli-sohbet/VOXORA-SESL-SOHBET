@@ -3,6 +3,11 @@
 const {randomBytes,scrypt:derive,timingSafeEqual,createHash} = require('node:crypto');
 const {promisify} = require('node:util');
 const {supportedSignIn} = require('./voice-logic');
+const {sendRoomGift,walletEntries} = require('./room-gifts');
+const {submitPartnerApplication,ownPartnerApplications,publicDealers} = require('./partner-applications');
+const {dealerCoins} = require('./dealer-coins');
+const {roomPk} = require('./room-pk');
+const {qualifiedTier}=require('./vip-tier');
 const scrypt = promisify(derive);
 const uidPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const roomPattern = /^[A-Za-z0-9]{20}$/;
@@ -82,7 +87,7 @@ async function rateLimit(db, key, max, interval) {
   });
 }
 
-async function runCommunity(db, user, input, time) {
+async function runCommunity(db, user, input, time, services={}) {
   requireValue(supportedSignIn(user) && uidPattern.test(user.uid),'Geçerli oturum gerekli.',403);
   const uid = user.uid;
   const action = input.action;
@@ -110,26 +115,50 @@ async function runCommunity(db, user, input, time) {
   }
   await requireAdult(db,uid);
   await rateLimit(db,'account:'+uid,90,60000);
+  if(action==='partnerApply'){
+    await rateLimit(db,'partner-apply:'+uid,10,3600000);
+    return submitPartnerApplication({db,uid,input,check:requireValue,at:time()});
+  }
+  if(action==='partnerApplications')return {items:await ownPartnerApplications(db,uid)};
+  if(action==='publicDealers')return publicDealers(db);
+  if(['pkStatus','pkChallenge','pkDecision'].includes(action))return roomPk({db,uid,input,check:requireValue});
+  if(action==='dealerStock'||action==='dealerTransfer')return dealerCoins({db,uid,input,check:requireValue,at:time()});
   if (action === 'publicId') return {publicId:await ensurePublicId(db,uid)};
   if (action === 'wallet') {
-    const [wallet,account]=await db.getAll(db.doc('coinWallets/'+uid),db.doc('adultAccounts/'+uid));
+    const coinRef=db.doc('coinWallets/'+uid),diamondRef=db.doc('diamondWallets/'+uid);
+    const [wallet,account,diamond]=await db.getAll(coinRef,db.doc('adultAccounts/'+uid),diamondRef);
     const since=account.get('registeredAt')?.toMillis?.();
     const days=Number.isFinite(since)?Math.max(0,Math.floor((Date.now()-since)/86400000)):null;
-    return {balance:wallet.get('balance')??0,level:days===null?null:Math.floor(days/30)+1};
+    return {balance:wallet.get('balance')??0,diamonds:diamond.get('balance')??0,
+      dealerRechargeTotal:wallet.get('dealerRechargeTotal')??0,level:days===null?null:Math.floor(days/30)+1};
+  }
+  if(action==='walletHistory'){
+    const [coins,diamonds]=await Promise.all([
+      walletEntries(db.doc('coinWallets/'+uid)),walletEntries(db.doc('diamondWallets/'+uid))
+    ]);
+    return {coins,diamonds};
+  }
+  if(action==='sendGift'){
+    return sendRoomGift({db,uid,input,at:time(),check:requireValue,peopleInRoom:services.peopleInRoom});
   }
   if (action === 'membershipCatalog') {
     requireValue(['vip','svip','nobility'].includes(input.kind),'Geçersiz üyelik türü.');
-    const rows=await db.collection('publishedMembershipCatalog').where('kind','==',input.kind).limit(30).get();
-    return {items:rows.docs.map(doc=>{
-      const {name,description,amount,durationDays}=doc.data();
-      return {name,description,amount,durationDays};
-    })};
+    const [rows,wallet]=await Promise.all([
+      db.collection('publishedMembershipCatalog').where('kind','==',input.kind).limit(50).get(),
+      db.doc('coinWallets/'+uid).get()
+    ]);
+    const recharge=wallet.get('dealerRechargeTotal')??0;
+    const items=rows.docs.map(doc=>{
+      const {name,description,amount,durationDays,tier}=doc.data();
+      return {name,description,amount,durationDays,tier:tier??0};
+    });
+    return {items,activeTier:qualifiedTier(items,recharge),recharge};
   }
   if (action === 'giftCatalog') {
     const rows=await db.collection('publishedGiftCatalog').limit(50).get();
     return {items:rows.docs.map(doc=>{
-      const {name,description,imageUrl,amount,category}=doc.data();
-      return {id:doc.id,name,description,imageUrl,amount,category:category||'custom'};
+      const {name,description,imageUrl,amount,category,diamondReward}=doc.data();
+      return {id:doc.id,name,description,imageUrl,amount,diamondReward:diamondReward??0,category:category||'custom'};
     })};
   }
   if (action === 'discover') {

@@ -43,7 +43,7 @@ async function coinAction({action,input,user,db,at}){
       throw new AdminError(409,'Bakiye güvenli işlem aralığının dışında.');
     const status=!approving&&request.amount>=100000?'pending':'applied';
     if(status==='applied'){
-      tx.set(wallet,{balance,updatedAt:at});
+      tx.set(wallet,{balance,updatedAt:at},{merge:true});
       tx.create(wallet.collection('entries').doc(grant.id),{
         type:'owner_credit',amount:request.amount,balance,requestedBy:request.requestedBy,appliedBy:user.uid,at
       });
