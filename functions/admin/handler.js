@@ -3,7 +3,7 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {AdminError, reportReference, decision, digest, roomId} = require('./policy');
-const {names, requireMfa, requireRecent, staffAccess, staffAction} = require('./staff');
+const {names, requireStaffAuthentication, requireRecent, staffAccess, staffAction} = require('./staff');
 const {accountAction} = require('./accounts');
 const {roomAction,ownerOverview} = require('./rooms');
 const {coinAction}=require('./coins');
@@ -48,7 +48,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       } catch {
         throw new AdminError(401,'Oturum geçersiz. Yeniden giriş yap.');
       }
-      requireMfa(user);
+      requireStaffAuthentication(user,ownerUid);
       if(await accountBanned(db,user.uid))throw new AdminError(403,'Hesap erişimi kısıtlandı.');
       const staffRecord = (await db.collection('adminStaff').doc(user.uid).get()).data();
       const access = staffAccess(user,staffRecord,ownerUid);

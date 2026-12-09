@@ -14,6 +14,15 @@ test('staff permissions distinguish owner, super admin, manager and BD',()=>{
   assert.deepEqual(staffAccess({...verified,voxliveAdmin:{superAdmin:true}},{role:'disabled'}).permissions,[]);
 });
 
+test('verified Google access without an app factor is restricted to the configured owner UID',()=>{
+  const google={uid:'owner',email_verified:true,firebase:{sign_in_provider:'google.com'}};
+  assert.equal(staffAccess(google,null,'owner').role,'owner');
+  assert.throws(()=>staffAccess({...google,uid:'other',voxliveAdmin:{owner:true}},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess({...google,email_verified:false},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess({...google,firebase:{sign_in_provider:'phone'}},null,'owner'),{status:403});
+  assert.throws(()=>staffAccess(google,{role:'superAdmin'}),{status:403});
+});
+
 test('staff role changes, BD approvals and agency scope are enforced by the API', {
   skip:! /^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')
 },async ()=>{
@@ -33,7 +42,9 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
     auth:{
       verifyIdToken:async token=>{
         const uid=token.split('.')[0];
-        return {...verified,uid,voxliveAdmin:claims[uid],auth_time:uid==='stale'?0:verified.auth_time};
+        const firebase=uid==='owner'||uid==='ordinary-google'?{sign_in_provider:'google.com'}:verified.firebase;
+        return {...verified,uid,firebase,email_verified:true,voxliveAdmin:claims[uid],
+          auth_time:uid==='stale'?0:verified.auth_time};
       },
       getUser:async uid=>({uid,customClaims:{voxliveAdmin:claims[uid]}})
     }
@@ -48,6 +59,10 @@ test('staff role changes, BD approvals and agency scope are enforced by the API'
   const reason='Ekip rolü doğrulandı.';
   try {
     assert.equal((await call('owner','session')).role,'owner');
+    assert.equal((await call('ordinary-google','session')).code,403);
+    await db.doc('adminAccountBans/owner').set({expiresAt:null});
+    assert.equal((await call('owner','session')).code,403);
+    await db.doc('adminAccountBans/owner').delete();
     assert.equal((await call('super','staffSet',{uid:'bd',role:'bd',reason})).code,403);
     assert.equal((await call('owner','staffSet',{uid:'bd',role:'bd',reason})).code,200);
     assert.equal((await call('owner','staffSet',{uid:'manager',role:'manager',reason})).code,200);

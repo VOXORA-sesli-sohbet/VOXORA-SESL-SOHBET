@@ -26,8 +26,11 @@ function staffUid(value) {
   if (!/^[A-Za-z0-9_-]+$/.test(uid)) throw new AdminError(400,'Kullanıcı ID geçersiz.');
   return uid;
 }
-function requireMfa(user) {
-  if (!user?.uid || !user.firebase?.sign_in_second_factor)
+function requireStaffAuthentication(user, ownerUid) {
+  // Only the configured Firebase account can enter with a verified Google session.
+  const ownerGoogleSession = ownerUid && user?.uid === ownerUid &&
+    user.firebase?.sign_in_provider === 'google.com' && user.email_verified === true;
+  if (!ownerGoogleSession && (!user?.uid || !user.firebase?.sign_in_second_factor))
     throw new AdminError(403,'Yönetim paneli için iki aşamalı giriş gerekiyor.');
 }
 function requireRecent(user, now=Date.now()) {
@@ -36,7 +39,7 @@ function requireRecent(user, now=Date.now()) {
     throw new AdminError(403,'Bu işlem için yeniden giriş yap.');
 }
 function staffAccess(user, record, ownerUid) {
-  requireMfa(user);
+  requireStaffAuthentication(user,ownerUid);
   const legacy=user.voxliveAdmin || {};
   if (legacy.owner === true || (ownerUid && user.uid===ownerUid)) return {role:'owner',permissions:permissions.owner};
   if (record) {
@@ -198,4 +201,4 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
   return {id:ref.id};
 }
 
-module.exports={names,requireMfa,requireRecent,staffUid,staffAccess,staffAction};
+module.exports={names,requireStaffAuthentication,requireRecent,staffUid,staffAccess,staffAction};
