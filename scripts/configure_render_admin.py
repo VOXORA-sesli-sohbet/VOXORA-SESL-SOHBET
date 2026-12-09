@@ -62,6 +62,44 @@ def configure_auth():
         print(f"Firebase Auth domain could not be verified: {error.__class__.__name__}.")
 
 
+def discover_owner():
+    """Match a unique Firebase project owner to their verified Google account."""
+    try:
+        policy = json.loads(subprocess.check_output(
+            ["gcloud", "projects", "get-iam-policy", PROJECT, "--format=json"],
+            text=True, stderr=subprocess.DEVNULL,
+        ))
+        owners = {
+            member[5:] for binding in policy.get("bindings", [])
+            if binding.get("role") == "roles/owner" and not binding.get("condition")
+            for member in binding.get("members", []) if member.startswith("user:")
+        }
+        if len(owners) != 1:
+            print("A unique Firebase project owner could not be verified.")
+            return None
+        email = owners.pop()
+        token = subprocess.check_output(
+            ["gcloud", "auth", "application-default", "print-access-token"],
+            text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        result = request(
+            f"https://identitytoolkit.googleapis.com/v1/projects/{PROJECT}/accounts:lookup",
+            token, "POST", {"email": [email]},
+        )
+        matches = [
+            user["localId"] for user in result.get("users", [])
+            if user.get("emailVerified") and not user.get("disabled")
+            and user.get("email", "").casefold() == email.casefold()
+            and any(item.get("providerId") == "google.com" for item in user.get("providerUserInfo", []))
+        ]
+        if len(matches) == 1:
+            return matches[0]
+        print("Verified project owner does not yet have a matching Google sign-in.")
+    except (RuntimeError, subprocess.CalledProcessError, ValueError, KeyError):
+        print("The Firebase service account could not verify the project owner.")
+    return None
+
+
 def main():
     token = os.environ["RENDER_API_KEY"]
     if not token:
@@ -81,9 +119,18 @@ def main():
     print("Firebase browser configuration saved on existing Render service.")
     try:
         entry = request(service + "/env-vars/VOXLIVE_OWNER_UID", token)
-        print("Owner UID configured:", bool(entry.get("value") or entry.get("envVar", {}).get("value")))
+        owner_configured = bool(entry.get("value") or entry.get("envVar", {}).get("value"))
     except RuntimeError as error:
-        print(f"Owner UID could not be verified: {error}")
+        if not str(error).endswith("HTTP 404"):
+            raise
+        owner_configured = False
+    if owner_configured:
+        print("Existing owner configuration preserved.")
+    else:
+        owner = discover_owner()
+        if owner:
+            request(service + "/env-vars/VOXLIVE_OWNER_UID", token, "PUT", {"value": owner})
+            print("Verified Firebase project owner configured for VOXLIVE.")
     request(service + "/deploys", token, "POST", {"clearCache": "do_not_clear"})
     print("Existing Render service deployment requested.")
     configure_auth()
