@@ -10,10 +10,10 @@ const filepaths=path('app/src/main/res/xml/update_file_paths.xml');
 const catalog=path('functions/admin/catalog.js');
 const access=path('functions/admin/staff.js');
 
-test('0.15.0 upgrades the installed 0.14.9 without changing Android identity',()=>{
+test('0.15.1 upgrades the installed 0.14.9 without changing Android identity',()=>{
  assert.match(build,/applicationId 'com\.voxlive\.app\.preview'/);
- assert.match(build,/versionCode 28/);
- assert.match(build,/versionName '0\.15\.0'/);
+ assert.match(build,/versionCode 29/);
+ assert.match(build,/versionName '0\.15\.1'/);
  assert.match(build,/implementation 'androidx\.core:core:/);
 });
 test('update downloads privately and checks identity before Android installation',()=>{
