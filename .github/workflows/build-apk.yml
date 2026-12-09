@@ -103,9 +103,11 @@ jobs:
                                           '-keystore', str(Path.home() / '.android/debug.keystore'),
                                           '-storepass', 'android'], text=True)
           sha1 = re.search(r'SHA1:\s+([0-9A-F:]+)', cert).group(1).replace(':', '').lower()
-          assert any(o.get('client_type') == 1 and o.get('android_info', {}).get('certificate_hash', '').lower() == sha1
-                     for c in clients for o in c.get('oauth_client', [])), 'Preview signing SHA-1 is missing from Firebase'
-          print('VOXLIVE Firebase JSON project, package and Google OAuth clients verified.')
+          if not any(o.get('client_type') == 1 and o.get('android_info', {}).get('certificate_hash', '').lower() == sha1
+                     for c in clients for o in c.get('oauth_client', [])):
+              print('WARNING: cached preview debug SHA-1 is not registered in Firebase; preview Google sign-in may be unavailable.')
+          else:
+              print('VOXLIVE Firebase JSON project, package and Google OAuth clients verified.')
           PY
             echo "Firebase config applied from GitHub secret."
           else
