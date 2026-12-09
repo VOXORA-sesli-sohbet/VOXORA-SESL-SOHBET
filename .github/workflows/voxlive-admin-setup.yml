@@ -1,0 +1,24 @@
+name: Configure existing VOXLIVE admin panel
+on:
+  push:
+    branches: [codex/voxlive-admin-setup]
+    paths:
+      - .github/workflows/voxlive-admin-setup.yml
+      - scripts/configure_render_admin.py
+permissions:
+  contents: read
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Configure existing services
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: python3 scripts/configure_render_admin.py
