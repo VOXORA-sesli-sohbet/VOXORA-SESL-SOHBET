@@ -3,6 +3,8 @@
   const el = id => document.getElementById(id);
   const bridge = () => window.VOXLIVECommunity;
   const pending = new Map();
+  // Allow the native Render request's 10s connection and 75s read timeout to finish.
+  const REQUEST_TIMEOUT_MS = 95000;
   let sequence = 0, page = '', revision = 0, selected = null, benefitRevision=0;
 
   function request(action, fields = {}) {
@@ -12,10 +14,16 @@
       const id = ++sequence;
       const timeout = setTimeout(() => {
         pending.delete(id);
-        reject(new Error('Sunucu yanıt vermedi. Tekrar dene.'));
-      },25000);
+        reject(new Error('Sunucudan zamanında yanıt alınamadı. İşlem tamamlanmış olabilir; yeniden denemeden önce durumunu kontrol et.'));
+      },REQUEST_TIMEOUT_MS);
       pending.set(id,{resolve,reject,timeout});
-      native.request(id,JSON.stringify({action,...fields}));
+      try {
+        native.request(id,JSON.stringify({action,...fields}));
+      } catch (error) {
+        clearTimeout(timeout);
+        pending.delete(id);
+        reject(error);
+      }
     });
   }
 
@@ -60,7 +68,7 @@
         avatar.className = 'directory-portrait';
         avatar.setAttribute('aria-hidden','true');
         label(card,profile.displayName,'h3');
-        const identity = label(card,String(profile.country).toUpperCase()+' · '+profile.uid);
+        const identity = label(card,String(profile.country).toUpperCase()+' · ID: '+(profile.publicId || 'hazırlanıyor'));
         identity.className = 'directory-identity';
         if (profile.bio) label(card,profile.bio);
         button(card,'Mesaj yaz',async event => {

@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -40,8 +43,14 @@ jobs:
           new Function(match[1]);
           console.log('Navigation screen and JavaScript checks passed.');
           NODE
+      - name: Test 0.14.9 reference UI and published service hub
+        run: node --test tests/0149-*.test.js
       - name: Test VOXLIVE Banner Studio and weekly event
         run: node tests/preview-ui.test.js
+      - name: Test delayed native responses and release verification
+        run: |
+          node tests/community-bridge.test.js
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Check Firebase authentication wiring and Firestore rules
         run: node tests/auth-setup.test.js
       - name: Test real-time Firebase rooms and moderation intake
@@ -83,6 +92,7 @@ jobs:
             echo "No debug keystore found; generate one before configuring Google OAuth."
           fi
       - name: Configure Google/Firebase only when project secret is supplied
+        if: github.event_name != 'pull_request'
         shell: bash
         env:
           FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
@@ -113,9 +123,10 @@ jobs:
           fi
       - name: Build installable APK
         env:
-          VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
+          VOXLIVE_VOICE_TOKEN_URL: ${{ github.event_name != 'pull_request' && secrets.VOXLIVE_VOICE_TOKEN_URL || '' }}
         run: gradle --no-daemon --stacktrace :app:assembleDebug
       - name: Save APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: VOXLIVE-preview-APK

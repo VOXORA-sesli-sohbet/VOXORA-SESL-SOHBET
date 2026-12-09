@@ -1,5 +1,17 @@
 # VOXLİVE
 
+## Mevcut projeye devam · 9 Aralık 2026
+
+Güncel GitHub durumu, doğrulanmış imzalı APK bağlantısı, Render/Firebase/LiveKit kontrolleri,
+admin girişindeki eksik ayarlar ve Android telefondan uygulanacak adımlar
+[Business devam ve telefon rehberinde](BUSINESS_DEVAM_TR.md) bulunur.
+Mevcut hedef `voxlive-9be45` / `com.voxlive.app.preview` / Render backend'idir.
+Doğrulanan dağıtım **0.14.7 / 25**; devam taslağı **0.14.8 / 26** adayıdır.
+Güncel APK `apk-download` dalındaki `update.json` üzerinden bulunur. Taslak değişiklikleri
+henüz bu APK'nın içinde değildir; iki gerçek telefonda görüntü ve güncelleme kurulumu beklenir.
+Aşağıdaki eski sürüm başlıkları geliştirme geçmişidir; o sürümlerdeki "henüz yok" ifadeleri
+güncel kaynakta daha sonra eklenen özelliklerin durumu olarak okunmamalıdır.
+
 VOXLIVE icin Android test uygulamasi.
 
 Bu depodaki APK **önizleme** sürümüdür. Keşfet, oda oluşturma, oda içi ekran ve profil mevcut Android uygulamasında çalışır. Gerçek hesap ve yazışma için Firebase Authentication ve Firestore yapılandırması gerekir. Ses için üretim ve geliştirme bağlantıları ayrıdır.

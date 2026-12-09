@@ -239,6 +239,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 </style>
 <link rel="stylesheet" href="room-stage.css">
 <link rel="stylesheet" href="app-style.css">
+<link rel="stylesheet" href="voxlive-0149-theme.css">
 </head>
 <body>
 <main>
@@ -263,10 +264,23 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div id="directory-results" aria-live="polite"></div>
   <details id="directory-search-panel" class="directory-search-panel"><summary>Üye ara</summary>
   <form id="directory-search"><label for="directory-id">VOXLİVE ID</label>
-   <input id="directory-id" maxlength="128" placeholder="Kullanıcı ID gir">
+   <input id="directory-id" inputmode="numeric" pattern="[1-9][0-9]{7}" minlength="8" maxlength="8" autocomplete="off" placeholder="Örn. 10000000" aria-describedby="directory-id-note"><small id="directory-id-note">8 haneli sayısal VOXLİVE ID</small>
    <button type="submit" class="outline"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"> Ara</button>
   </form>
   </details>
+ </section>
+ <section class="country-selector" aria-label="Ülkeler"><h2>Ülkeler</h2>
+ <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
+  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
+  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
+  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
+  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
+  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
+  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
+  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
+  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
+ </div>
+ <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
  </section>
  <div class="category-row" aria-label="Oda konuları">
   <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
@@ -282,17 +296,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <span><strong>Gece Sohbeti</strong><small>Örnek oda · Çevrimdışı</small></span>
    <img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
  </summary>
- <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
-  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
-  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
-  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
-  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
-  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
-  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
-  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
-  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
- </div>
- <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
  <h2 class="lobby-title">👑 Öne çıkan demo odalar <span style="font-size:11px;color:#9a7b5a;font-weight:500">· Çevrimdışı demo</span></h2>
  <div id="featured"></div>
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
@@ -519,7 +522,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
     <div class="profile-identity">
       <h2 id="profile-heading">Google hesabı</h2>
-      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="Google / Firebase kimliği">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
+      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="VOXLİVE kullanıcı numarası">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
       <p id="profile-region-preview" class="profile-region">🌐 Global</p>
       <span id="profile-gender"></span>
       <span id="profile-account-badge" class="profile-verification">Giriş gerekli</span>
@@ -543,6 +546,27 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <button type="button" data-benefit="nobility"><span><strong>Soyluluk</strong></span><img class="ui-icon" src="icons/trophy.svg" alt=""></button>
   </section>
   <section class="panel" id="profile-benefit-detail" aria-live="polite" hidden></section>
+  <section class="vl149-hub" aria-labelledby="vl149-hub-title">
+    <div class="vl149-hub-heading">
+      <h2 id="vl149-hub-title">VOXLİVE Merkezi</h2>
+      <small>Hesabına bağlı özellikler</small>
+    </div>
+    <div class="vl149-hub-grid" role="group" aria-label="VOXLİVE hizmetleri">
+      <button type="button" data-vl149-service="gifts"><span aria-hidden="true">🎁</span><strong>Hediyeler</strong><small>Gerçek katalog</small></button>
+      <button type="button" data-vl149-service="family"><span aria-hidden="true">♥</span><strong>Aile</strong><small>Henüz açılmadı</small></button>
+      <button type="button" data-vl149-service="agency"><span aria-hidden="true">♛</span><strong>Ajans</strong><small>Henüz açılmadı</small></button>
+      <button type="button" data-vl149-service="dealers"><span aria-hidden="true">🪙</span><strong>Coin Bayileri</strong><small>Henüz açılmadı</small></button>
+    </div>
+    <section class="vl149-service-panel" id="vl149-service-panel" hidden aria-live="polite" aria-labelledby="vl149-service-title">
+      <div class="vl149-service-top"><h3 id="vl149-service-title">Hediyeler</h3>
+        <button id="vl149-service-close" type="button" aria-label="Bu bölümü kapat">×</button>
+      </div>
+      <p id="vl149-service-status" role="status"></p>
+      <div id="vl149-gift-categories" class="vl149-gift-filters" hidden></div>
+      <div id="vl149-gift-list" class="vl149-gift-list"></div>
+    </section>
+    <p class="vl149-disclaimer">Hediyeler yalnızca yayımlanmış katalogdan gösterilir. Gönderim ve coin yükleme henüz açık değildir. Gerçek bakiyeni Cüzdan'dan kontrol et.</p>
+  </section>
   <nav class="profile-actions" aria-label="Profil kısayolları">
     <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
     <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
@@ -771,7 +795,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <button type="button" data-target="rooms"><img class="ico ui-icon" src="icons/microphone.svg" alt="" aria-hidden="true">Odalar</button>
 <button type="button" data-target="broadcast"><img class="ico ui-icon" src="icons/video.svg" alt="" aria-hidden="true">Yayın</button>
 <button type="button" data-target="messages"><img class="ico ui-icon" src="icons/messages.svg" alt="" aria-hidden="true">Mesajlar</button>
-<button type="button" data-target="profile"><img class="ico ui-icon" src="icons/user.svg" alt="" aria-hidden="true">Profil</button>
+<button type="button" data-target="profile"><img class="ico ui-icon" src="icons/user.svg" alt="" aria-hidden="true">Ben</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -1289,11 +1313,11 @@ el('google-signin').addEventListener('click',function(){
   }
 });
 el('copy-profile-id').addEventListener('click',function(){
- if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyAccountId==='function'){
-  window.VOXLIVEAuth.copyAccountId();
- }else{
-  notify('ID kopyalama Android uygulamasında kullanılabilir.');
- }
+ var id=cloudAccount&&cloudAccount.publicId;
+ if(!/^[1-9][0-9]{7}$/.test(id||''))return notify('Sayısal ID henüz yüklenmedi.');
+ if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyPublicId==='function')
+  window.VOXLIVEAuth.copyPublicId(id);
+ else notify('ID kopyalama Android uygulamasında kullanılabilir.');
 });
 document.querySelectorAll('[data-update-check]').forEach(function(button){
  button.addEventListener('click',function(){
@@ -1338,6 +1362,7 @@ el('notes-form').addEventListener('submit',function(e){
 // Google/Firebase session state is in memory only. Never store ID tokens or
 // privileges in localStorage. Cloud profiles are keyed by native Firebase UID.
 var cloudAccount=null,cloudProfile=null,authReady=false;
+var publicIdRevision=0;
 window.VOXLIVEUI={
  feedback:notify,
  isAuthenticated:function(){return authReady&&!!cloudAccount;},
@@ -1402,7 +1427,7 @@ function renderProfile(){
  el('profile-region-preview').textContent=regionLabels[profile.profileCountry]||regionLabels.global;
  el('profile-bio-preview').textContent=profile.profileBio||'Henüz kendini tanıtan bir yazı eklemedin.';
  el('profile-account-badge').textContent=cloudAccount?(cloudAccount.email?'Google hesabı':'Telefonla doğrulandı'):'Giriş gerekli';
- el('profile-id-preview').textContent=cloudAccount&&cloudAccount.uid?cloudAccount.uid:'Giriş gerekli';
+ el('profile-id-preview').textContent=cloudAccount?(cloudAccount.publicId||'ID yükleniyor…'):'Giriş gerekli';
  el('profile-charisma').textContent='Henüz aktif değil';
 }
 el('profile-edit-open').addEventListener('click',function(){
@@ -1438,7 +1463,21 @@ window.voxliveAuthUpdate=function(payload){
   el('phone-signin').disabled=false;
   authReady=true;
   document.body.classList.add('auth-verified');
-  cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||'')};
+  var nextPublicIdRevision=++publicIdRevision;
+  cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||''),publicId:''};
+  if(window.VOXLIVECommunityUI&&typeof window.VOXLIVECommunityUI.request==='function'){
+   window.VOXLIVECommunityUI.request('publicId').then(function(data){
+    if(nextPublicIdRevision!==publicIdRevision||!cloudAccount||cloudAccount.uid!==payload.uid)return;
+    if(typeof data.publicId==='string'&&/^[1-9][0-9]{7}$/.test(data.publicId)){
+     cloudAccount.publicId=data.publicId;renderProfile();
+    }else{
+     el('profile-id-preview').textContent='ID alınamadı';
+    }
+   }).catch(function(){
+    if(nextPublicIdRevision===publicIdRevision&&cloudAccount&&cloudAccount.uid===payload.uid)
+     el('profile-id-preview').textContent='ID alınamadı · Tekrar giriş yap';
+   });
+  }
   if(payload.profile&&typeof payload.profile.displayName==='string'){
    cloudProfile={
     nickname:payload.profile.displayName.slice(0,30),
@@ -1461,6 +1500,7 @@ window.voxliveAuthUpdate=function(payload){
   }
  }else if(status==='signed_out'||status==='unconfigured'){
   registrationUid='';
+  publicIdRevision++;
   authReady=false;
   document.body.classList.remove('auth-verified');
   cloudAccount=null;cloudProfile=null;
@@ -1508,6 +1548,7 @@ show('login');
 </script>
 <script src="live-rooms.js"></script>
 <script src="community.js"></script>
+<script src="voxlive-0149-hub.js"></script>
 <script src="mic-mode.js"></script>
 </body>
 </html>

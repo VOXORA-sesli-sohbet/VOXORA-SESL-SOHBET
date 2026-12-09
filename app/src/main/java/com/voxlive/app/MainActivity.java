@@ -130,15 +130,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void copyAccountId() {
+        public void copyPublicId(String publicId) {
             runOnUiThread(() -> {
                 FirebaseUser user = auth == null ? null : auth.getCurrentUser();
-                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-                if (user == null || clipboard == null) return;
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE ID", user.getUid()));
-                if (android.os.Build.VERSION.SDK_INT < 33) {
-                    Toast.makeText(MainActivity.this, "ID kopyalandı.", Toast.LENGTH_SHORT).show();
-                }
+                if (user == null || publicId == null || !publicId.matches("[1-9][0-9]{7}")) return;
+                // Do not trust a WebView-supplied ID: verify the mapping belongs to
+                // the native Firebase session before copying it to the clipboard.
+                if (database == null) return;
+                database.document("adultAccounts/" + user.getUid()).get().addOnSuccessListener(account -> {
+                    if (auth == null || auth.getCurrentUser() == null
+                            || !user.getUid().equals(auth.getCurrentUser().getUid())
+                            || !publicId.equals(account.getString("publicId"))) return;
+                    android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                    if (clipboard == null) return;
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE ID", publicId));
+                    if (android.os.Build.VERSION.SDK_INT < 33) {
+                        Toast.makeText(MainActivity.this, "Sayısal ID kopyalandı.", Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
         }
 

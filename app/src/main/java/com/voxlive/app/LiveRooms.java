@@ -50,6 +50,7 @@ final class LiveRooms {
     private String listeningUid;
     private String activeRoomId;
     private int roomGeneration;
+    private int creationGeneration;
 
     LiveRooms(FirebaseAuth auth, FirebaseFirestore db, SharedPreferences blockPreferences,
               Consumer<JSONObject> emitter, Consumer<Set<String>> applyAudioBlocks,
@@ -155,7 +156,7 @@ final class LiveRooms {
     void create(String name, String region, String category, int capacity) {
         FirebaseUser user = currentUser();
         if (user == null) {
-            message("error", "Oda oluşturmak için Google ile giriş yap.");
+            message("room-create-error", "Oda oluşturmak için Google ile giriş yap.");
             return;
         }
         String safeName = name == null ? "" : name.trim();
@@ -163,10 +164,11 @@ final class LiveRooms {
                 || !Arrays.asList("global", "tr", "az", "kz", "kg", "uz", "tm", "cy").contains(region)
                 || !Arrays.asList("chat", "music", "game").contains(category)
                 || !Arrays.asList(4, 8, 12, 16).contains(capacity)) {
-            message("error", "Oda adı 2-35 karakter olmalı; kategori ve bölgeyi kontrol et.");
+            message("room-create-error", "Oda adı 2-35 karakter olmalı; kategori ve bölgeyi kontrol et.");
             return;
         }
         String uid = user.getUid();
+        final int attempt = creationGeneration;
         Map<String, Object> room = new HashMap<>();
         room.put("name", safeName);
         room.put("region", region);
@@ -178,14 +180,18 @@ final class LiveRooms {
         room.put("createdAt", FieldValue.serverTimestamp());
         db.collection("rooms").add(room)
                 .addOnSuccessListener(reference -> {
-                    if (!signedInAs(uid)) return;
+                    if (attempt != creationGeneration || !signedInAs(uid)) return;
                     JSONObject payload = payload("room-created");
                     try {
                         payload.put("roomId", reference.getId());
                         emit.accept(payload);
                     } catch (JSONException ignored) { }
                 })
-                .addOnFailureListener(exception -> failure("Oda oluşturulamadı.", exception));
+                .addOnFailureListener(exception -> {
+                    if (attempt != creationGeneration || !signedInAs(uid)) return;
+                    Log.w(TAG, "Oda oluşturulamadı.", exception);
+                    message("room-create-error", "Oda oluşturulamadı. Firebase Firestore ayarlarını ve interneti kontrol et.");
+                });
     }
 
     void enter(String roomId) {
@@ -514,6 +520,7 @@ final class LiveRooms {
     }
 
     void stop() {
+        creationGeneration++;
         leave();
         if (roomsListener != null) {
             roomsListener.remove();
