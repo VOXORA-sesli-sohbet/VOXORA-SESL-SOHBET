@@ -20,5 +20,5 @@ test('Firestore lookup failures do not unlock a stale or made-up account', () =>
  assert.ok(native.includes('Google hesabın doğrulandı fakat eski profilin yüklenemedi'));
  assert.ok(native.includes('Mevcut hesabının kayıt durumu okunamadı'));
  assert.ok(native.includes('emit("signed_out"'));
- assert.ok(native.includes('Firestore kurallarını'));
+ assert.ok(native.includes('Verilerini korumak için geçici profil açılmadı.'));
 });
