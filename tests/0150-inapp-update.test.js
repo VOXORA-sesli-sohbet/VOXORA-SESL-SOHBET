@@ -27,7 +27,7 @@ test('update downloads privately and checks identity before Android installation
  assert.ok(!update.includes('clearApplicationUserData'));
  assert.match(manifest,/android\.permission\.REQUEST_INSTALL_PACKAGES/);
  assert.match(manifest,/androidx\.core\.content\.FileProvider/);
- assert.match(filepaths,/cache-path name="downloaded-update" path="updates\/"\/\>/);
+ assert.ok(filepaths.includes('<cache-path name="downloaded-update" path="updates/" />'));
 });
 test('owner catalog is already secured and existing profiles are not deleted by catalog changes',()=>{
  assert.ok(catalog.includes("requireRecent(user)"));
