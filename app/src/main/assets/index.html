@@ -620,6 +620,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p id="profile-auth-state" class="sub">Google oturumu kontrol ediliyor…</p>
     <p class="mini">Google şifren VOXLİVE’a verilmez.</p>
     <button type="button" class="outline" data-update-check>Güncellemeyi denetle</button>
+    <button type="button" class="outline" id="open-owner" hidden>Uygulama Sahibi</button>
     <button type="button" class="outline" id="profile-signout" style="display:none;margin:10px 0 16px">Oturumu kapat</button>
     <label class="fieldset offline-only" for="quiet-mode"><span>Rahatsız etmeyin (uygulama içi)</span><input type="checkbox" id="quiet-mode"></label>
     <p class="mini offline-only">Bu ayar yalnızca deneme bildirimlerinin ekranda gösterimini etkiler, telefon bildirimlerini yönetmez.</p>
@@ -1298,6 +1299,9 @@ el('copy-profile-id').addEventListener('click',function(){
   notify('ID kopyalama Android uygulamasında kullanılabilir.');
  }
 });
+el('open-owner').addEventListener('click',function(){
+ if(window.VOXLIVEAuth&&VOXLIVEAuth.openOwner)VOXLIVEAuth.openOwner();
+});
 document.querySelectorAll('[data-update-check]').forEach(function(button){
  button.addEventListener('click',function(){
   if(typeof window.VOXLIVEAuth?.checkForUpdates==='function') window.VOXLIVEAuth.checkForUpdates();
@@ -1464,6 +1468,7 @@ window.voxliveAuthUpdate=function(payload){
   profileToForm(cloudProfile);
   el('profile-auth-state').textContent=(cloudAccount.email?'Bağlı Google hesabı: '+cloudAccount.email:'Telefonla doğrulandı.');
   el('profile-signout').style.display='block';
+  el('open-owner').hidden=false;
   if(firstVerifiedSession){
    show('home');
    if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.start();
@@ -1478,6 +1483,7 @@ window.voxliveAuthUpdate=function(payload){
    ?'Google girişi için Firebase kurulumu bekleniyor.'
    :'Google hesabına giriş yapılmadı.';
   el('profile-signout').style.display='none';
+  el('open-owner').hidden=true;
   show('login');
  }
  if(typeof payload.message==='string')el('login-status').textContent=payload.message;

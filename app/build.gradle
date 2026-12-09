@@ -15,8 +15,8 @@ android {
         targetSdk 35
         // Next installable candidate. The package ID stays stable so the
         // existing 0.14.x/0.15.x preview can be upgraded in place.
-        versionCode 33
-        versionName '0.15.3'
+        versionCode 34
+        versionName '0.15.4'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {
@@ -29,6 +29,21 @@ android {
         release { minifyEnabled false }
         debug { minifyEnabled false }
     }
+}
+
+def bundleOwnerAssets = tasks.register('bundleOwnerAssets', Sync) {
+    into layout.buildDirectory.dir('generated/ownerAssets')
+    into('owner') {
+        from(rootProject.file('functions/admin')) {
+            include 'index.html', 'style.css', 'workspace.js'
+        }
+        from('src/main/owner')
+    }
+}
+
+android.sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/ownerAssets')
+tasks.configureEach {
+    if (name == 'preBuild') dependsOn bundleOwnerAssets
 }
 
 dependencies {

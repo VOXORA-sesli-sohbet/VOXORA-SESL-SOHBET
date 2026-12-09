@@ -36,6 +36,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthMultiFactorException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -90,6 +91,14 @@ public class MainActivity extends Activity {
     private final class AuthBridge {
         @JavascriptInterface public void checkForUpdates() {
             runOnUiThread(appUpdate::check);
+        }
+
+        @JavascriptInterface public void openOwner() {
+            runOnUiThread(() -> {
+                if (isMainPage(web.getUrl()) && auth != null && auth.getCurrentUser() != null && !authInProgress) {
+                    startActivity(new Intent(MainActivity.this, OwnerActivity.class));
+                }
+            });
         }
 
         @JavascriptInterface
@@ -627,6 +636,18 @@ public class MainActivity extends Activity {
                                                     syncAuthState();
                                                 } else {
                                                     Exception failure = task.getException();
+                                                    if (failure instanceof FirebaseAuthMultiFactorException) {
+                                                        authInProgress = true;
+                                                        FirebaseAuthMultiFactorException required =
+                                                                (FirebaseAuthMultiFactorException) failure;
+                                                        emit("loading", "İki aşamalı doğrulama bekleniyor…", null, null);
+                                                        new MultiFactorSignIn(MainActivity.this, required.getResolver(), error -> {
+                                                            authInProgress = false;
+                                                            if (error == null) syncAuthState();
+                                                            else emit("error", error, null, null);
+                                                        }).start();
+                                                        return;
+                                                    }
                                                     Log.e("VOXLIVEAuth", "Firebase Google authentication failed", failure);
                                                     emit("error",
                                                             "Google hesabı Firebase'de doğrulanamadı. "

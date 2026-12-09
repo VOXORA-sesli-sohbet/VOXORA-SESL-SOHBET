@@ -28,6 +28,8 @@
             android:foregroundServiceType="mediaPlayback|microphone" />
         <activity android:name="com.voxlive.app.DevelopmentVoiceTestActivity"
             android:exported="false" />
+        <activity android:name="com.voxlive.app.OwnerActivity"
+            android:exported="false" />
         <activity android:name="com.voxlive.app.MainActivity"
             android:exported="true">
             <intent-filter>

@@ -10,10 +10,9 @@ const paths=read('app/src/main/res/xml/update_file_paths.xml');
 const server=read('functions/community.js');
 const owner=read('functions/admin/staff.js');
 
-test('0.15.3 is an in-place upgrade and keeps Firebase and LiveKit',()=>{
+test('Android releases upgrade the existing package and keep Firebase and LiveKit',()=>{
  assert.match(gradle,/applicationId 'com\.voxlive\.app\.preview'/);
- assert.match(gradle,/versionCode 33/);
- assert.match(gradle,/versionName '0\.15\.3'/);
+ assert.ok(Number(gradle.match(/versionCode (\d+)/)?.[1]) >= 33);
  assert.match(gradle,/com\.google\.firebase:firebase-auth/);
  assert.match(gradle,/io\.livekit:livekit-android:/);
  assert.match(manifest,/android:allowBackup="false"/);

@@ -15,6 +15,7 @@ const {catalog,featureGroups} = require('./features');
 const assets = new Map([
   ['', ['index.html','text/html']],
   ['app.js',['app.js','text/javascript']],
+  ['workspace.js',['workspace.js','text/javascript']],
   ['style.css',['style.css','text/css']]
 ]);
 
