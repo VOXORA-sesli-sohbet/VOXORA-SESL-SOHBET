@@ -1280,9 +1280,12 @@ el('phone-verify').addEventListener('submit',function(event){
   window.VOXLIVEAuth.verifyPhoneCode(el('phone-code').value);
 });
 el('google-signin').addEventListener('click',function(){
+  if(el('google-signin').disabled)return;
   closePhoneLogin();
   if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.startGoogleSignIn==='function'){
    el('login-status').textContent='Google hesap seçimi açılıyor…';
+   el('google-signin').disabled=true;
+   el('google-signin').setAttribute('aria-busy','true');
    window.VOXLIVEAuth.startGoogleSignIn();
   }else{
    el('login-status').textContent='Bu ortamda Google ile giriş henüz çalışmıyor. Gerçek Android sürümünde Firebase yapılandırması gerekir.';
@@ -1416,6 +1419,10 @@ el('profile-settings-open').addEventListener('click',function(){
 window.voxliveAuthUpdate=function(payload){
  if(!payload||typeof payload.status!=='string')return;
  var status=payload.status;
+ if(status!=='loading'){
+  el('google-signin').disabled=false;
+  el('google-signin').removeAttribute('aria-busy');
+ }
  if(status==='registration_required'){
   registrationUid=String(payload.uid||'');
   el('registration-avatar').innerHTML='<img class="ui-icon" src="icons/user.svg" alt="">';
@@ -1438,6 +1445,8 @@ window.voxliveAuthUpdate=function(payload){
   el('phone-signin').disabled=false;
   authReady=true;
   document.body.classList.add('auth-verified');
+  var previousUid=cloudAccount&&cloudAccount.uid;
+  if(previousUid!==payload.uid)cloudProfile=null;
   cloudAccount={uid:payload.uid,email:String(payload.email||''),name:String(payload.name||'')};
   if(payload.profile&&typeof payload.profile.displayName==='string'){
    cloudProfile={
