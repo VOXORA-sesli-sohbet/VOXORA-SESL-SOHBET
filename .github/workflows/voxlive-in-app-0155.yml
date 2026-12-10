@@ -1,0 +1,151 @@
+name: VOXLIVE 0.15.5 in-app Android update
+on:
+  push:
+    branches:
+      - codex/voxlive-in-app-0155
+
+permissions:
+  contents: write
+
+jobs:
+  signed-test-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Verify 0.15.5 candidate (never build main)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/voxlive-in-app-0155"
+          grep -q "applicationId 'com.voxlive.app.preview'" app/build.gradle
+          grep -q "versionCode 35" app/build.gradle
+          grep -q "versionName '0.15.5'" app/build.gradle
+      - name: Use existing VOXLIVE Firebase Android configuration
+        shell: bash
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64"
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open('app/google-services.json',encoding='utf8') as f: cfg=json.load(f)
+          assert cfg.get('project_info',{}).get('project_id')=='voxlive-9be45', 'Wrong Firebase project'
+          clients=[c for c in cfg.get('client',[]) if c.get('client_info',{}).get('android_client_info',{}).get('package_name')=='com.voxlive.app.preview']
+          assert clients, 'Missing Android preview package'
+          assert any(o.get('client_type')==3 for c in clients for o in c.get('oauth_client',[])), 'Missing Google web OAuth client'
+          print('Firebase project, Android package, and Google web OAuth validated.')
+          PY
+      - name: Run VOXLIVE existing automated tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix functions
+          node --test tests/*.test.js functions/tests/*.test.js
+      - name: Build release APK using current Firebase config
+        shell: bash
+        env:
+          VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleRelease
+      - name: Sign using existing owner signing key; verify certificate and version
+        shell: bash
+        env:
+          VOXLIVE_KEYSTORE_B64: ${{ secrets.VOXLIVE_KEYSTORE_B64 }}
+          VOXLIVE_KS_PASS: ${{ secrets.VOXLIVE_KS_PASS }}
+          VOXLIVE_KEY_PASS: ${{ secrets.VOXLIVE_KEY_PASS }}
+          VOXLIVE_KEY_ALIAS: ${{ secrets.VOXLIVE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$VOXLIVE_KEYSTORE_B64"
+          test -n "$VOXLIVE_KS_PASS"
+          test -n "$VOXLIVE_KEY_PASS"
+          test -n "$VOXLIVE_KEY_ALIAS"
+          umask 077
+          key="$RUNNER_TEMP/voxlive-signing.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$VOXLIVE_KEYSTORE_B64" | base64 --decode > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          test -x "$signer"
+          test -x "$aapt"
+          unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$unsigned"
+          "$signer" sign \
+            --ks "$key" \
+            --ks-key-alias "$VOXLIVE_KEY_ALIAS" \
+            --ks-pass env:VOXLIVE_KS_PASS \
+            --key-pass env:VOXLIVE_KEY_PASS \
+            --out VOXLIVE.apk "$unsigned"
+          "$signer" verify --verbose --print-certs VOXLIVE.apk > "$RUNNER_TEMP/verify.txt"
+          cat "$RUNNER_TEMP/verify.txt"
+          # Must equal the signing certificate of the already-distributed 0.14.7 APK.
+          grep -Eiq 'certificate SHA-256 digest: a17b82a2b0b8f821d6d97b65c5a5e2d4c7dedfa5e81497d703a41ac40408faa4' "$RUNNER_TEMP/verify.txt"
+          "$aapt" dump badging VOXLIVE.apk > "$RUNNER_TEMP/package.txt"
+          grep -q "name='com.voxlive.app.preview'" "$RUNNER_TEMP/package.txt"
+          grep -q "versionCode='35'" "$RUNNER_TEMP/package.txt"
+          grep -q "versionName='0.15.5'" "$RUNNER_TEMP/package.txt"
+          unzip -l VOXLIVE.apk > "$RUNNER_TEMP/apk-files.txt"
+          for file in index.html app.js workspace.js style.css; do
+            grep -q "assets/owner/$file" "$RUNNER_TEMP/apk-files.txt"
+          done
+          grep -q 'assets/owner/mobile.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/voxlive-mobile.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/voxlive-selected.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/covers/voxlive-brand.webp' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/covers/voxlive-welcome.webp' "$RUNNER_TEMP/apk-files.txt"
+          sha256sum VOXLIVE.apk
+      - name: Publish verified APK to the existing in-app channel
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/apk-download
+          channel="$(mktemp -d "$RUNNER_TEMP/voxlive-channel.XXXXXX")"
+          git worktree add --detach "$channel" FETCH_HEAD
+          git -C "$channel" config user.name "github-actions[bot]"
+          git -C "$channel" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - "$channel" <<'PY'
+          import hashlib, json, pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          current = json.loads((root / "update.json").read_text(encoding="utf-8"))
+          assert current["packageName"] == "com.voxlive.app.preview"
+          assert 0 < current["versionCode"] < 35, "Refusing to replace an equal or newer version"
+          assert re.fullmatch(r"[a-f0-9]{40}", current["revision"])
+          with (root / "VOXLIVE.apk").open("rb") as previous:
+              assert hashlib.file_digest(previous, "sha256").hexdigest() == current["sha256"]
+          PY
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          "$signer" verify --print-certs "$channel/VOXLIVE.apk" > "$RUNNER_TEMP/previous-cert.txt"
+          grep -Eiq 'certificate SHA-256 digest: a17b82a2b0b8f821d6d97b65c5a5e2d4c7dedfa5e81497d703a41ac40408faa4' "$RUNNER_TEMP/previous-cert.txt"
+          apk_digest="$(sha256sum VOXLIVE.apk | cut -d' ' -f1)"
+          test "$(wc -c < VOXLIVE.apk)" -lt 104857600
+          cp VOXLIVE.apk "$channel/VOXLIVE.apk"
+          git -C "$channel" add -- VOXLIVE.apk
+          git -C "$channel" commit -m "Stage signed VOXLIVE 0.15.5 for in-app update"
+          apk_commit="$(git -C "$channel" rev-parse HEAD)"
+          test "$(git -C "$channel" show "$apk_commit:VOXLIVE.apk" | sha256sum | cut -d' ' -f1)" = "$apk_digest"
+          python3 - "$channel/update.json" "$apk_commit" "$apk_digest" <<'PY'
+          import json, pathlib, sys
+          path, revision, digest = sys.argv[1:]
+          data = dict(packageName="com.voxlive.app.preview", versionCode=35,
+                      versionName="0.15.5", revision=revision, sha256=digest)
+          pathlib.Path(path).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+          PY
+          git -C "$channel" add -- update.json
+          git -C "$channel" commit -m "Offer verified VOXLIVE 0.15.5 in the Android update check"
+          git -C "$channel" push origin HEAD:refs/heads/apk-download
+          echo "APK revision: $apk_commit"
+          echo "APK SHA-256: $apk_digest"
