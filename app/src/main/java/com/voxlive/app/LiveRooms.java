@@ -138,7 +138,7 @@ final class LiveRooms {
         room.put("category", fallback(document.getString("category"), "chat"));
         Long savedCapacity = document.getLong("capacity");
         room.put("capacity", savedCapacity != null && Arrays.asList(2L, 4L, 8L, 10L, 12L, 16L).contains(savedCapacity)
-                ? savedCapacity : 10);
+                ? savedCapacity : 8);
         room.put("createdBy", fallback(document.getString("createdBy"), ""));
         room.put("micMode", fallback(document.getString("micMode"), "approval"));
         room.put("access", fallback(document.getString("access"), "public"));
