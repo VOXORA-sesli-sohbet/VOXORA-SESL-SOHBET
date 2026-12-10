@@ -73,7 +73,7 @@ async function sendRoomGift({db,uid,input,at,check,peopleInRoom}) {
     if(score)tx.update(score.ref,{[score.field]:score.value});
     const giftInfo={giftId,roomId,name:gift.get('name'),quantity,at};
     tx.create(activity,{senderId:uid,text:'🎁 '+quantity+' × '+giftInfo.name,
-      giftAnimation:gift.get('animationUrl')??'',createdAt:at});
+      giftAnimation:gift.get('animationUrl')??'',giftRecipient:recipient,createdAt:at});
     tx.set(senderWallet,{balance,updatedAt:at},{merge:true});
     const charisma=(diamondWallet.get('charisma')??0)+diamonds;
     check(Number.isSafeInteger(charisma),'Karizma puanı işlem aralığının dışında.',409);
