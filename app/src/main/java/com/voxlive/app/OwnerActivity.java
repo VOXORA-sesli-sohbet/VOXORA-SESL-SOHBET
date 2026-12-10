@@ -97,12 +97,11 @@ public final class OwnerActivity extends Activity {
         uid = user.getUid();
         auth.addAuthStateListener(accountListener);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().setStatusBarColor(Color.rgb(251, 249, 255));
-        getWindow().setNavigationBarColor(Color.rgb(251, 249, 255));
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(Color.rgb(16, 11, 24));
+        getWindow().setNavigationBarColor(Color.rgb(16, 11, 24));
+        getWindow().getDecorView().setSystemUiVisibility(0);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(251, 249, 255));
+        web.setBackgroundColor(Color.rgb(16, 11, 24));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
