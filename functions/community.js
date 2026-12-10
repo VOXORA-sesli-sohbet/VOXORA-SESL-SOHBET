@@ -284,6 +284,7 @@ async function runCommunity(db, user, input, time, services={}) {
     requireValue(name.length>=2 && name.length<=35 && !/[\u0000-\u001f\u007f]/.test(name),'Oda adı 2–35 karakter olmalı.');
     requireValue(announcement.length<=200,'Duyuru 200 karakteri geçemez.');
     const ref=db.doc('rooms/'+input.roomId);
+    const secretRef=db.doc('roomSecrets/'+input.roomId);
     await db.runTransaction(async tx=>{
       const room=await tx.get(ref);
       requireValue(room.exists && room.get('status')==='open' && room.get('createdBy')===uid,'Bu ayarları oda sahibi değiştirebilir.',403);
@@ -295,6 +296,18 @@ async function runCommunity(db, user, input, time, services={}) {
       if(input.cover!==undefined){
         requireValue(['default','night','chat','music','game'].includes(input.cover),'Oda kapak seçimi geçersiz.');
         changes.cover=input.cover;
+      }
+      if(input.access!==undefined){
+        requireValue(['public','locked'].includes(input.access) && room.get('mediaMode')!=='call','Oda erişim seçimi geçersiz.');
+        changes.access=input.access;
+        if(input.access==='locked'){
+          if(input.password){
+            requireValue(passwordValid(input.password),'Kilit için en az 8 karakterlik yeni oda şifresi gir.');
+            const salt=randomBytes(16);
+            const hash=await scrypt(input.password,salt,64);
+            tx.set(secretRef,{salt:salt.toString('hex'),hash:hash.toString('hex')});
+          }else requireValue(room.get('access')==='locked','Kilit için en az 8 karakterlik oda şifresi gir.');
+        }else tx.delete(secretRef);
       }
       tx.update(ref,changes);
     });
