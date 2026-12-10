@@ -424,14 +424,20 @@
       if(capacity)addOptions(capacity,[4,8,10,12,16].map(function(n){return [n,String(n)];}),room.capacity||8);
       var cover=field('select','Oda kapağı');
       addOptions(cover,[['default','Varsayılan'],['night','Gece'],['chat','Sohbet'],['music','Müzik'],['game','Oyun']],room.cover||'default');
+      var access=field('select','Odayı kilitle');
+      addOptions(access,[['public','Herkese açık'],['locked','Şifreli oda']],room.access||'public');
+      var password=field('input','Yeni oda şifresi (kilidi açmak için boş bırak)');
+      password.type='password';password.minLength=8;password.maxLength=64;password.autocomplete='new-password';
+      password.placeholder=room.access==='locked'?'Şifreyi değiştirmek için yeni şifre gir':'En az 8 karakter';
       var save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Kaydet';form.appendChild(save);
       form.addEventListener('submit',async function(event){
         event.preventDefault();
         if(save.disabled||!window.VOXLIVECommunityUI)return;
         save.disabled=true;
         try{
-          var fields={roomId:room.id,name:name.value,announcement:announcement.value,cover:cover.value};
+          var fields={roomId:room.id,name:name.value,announcement:announcement.value,cover:cover.value,access:access.value};
           if(capacity)fields.capacity=Number(capacity.value);
+          if(password.value)fields.password=password.value;
           await window.VOXLIVECommunityUI.request('roomSettings',fields);
           if(activeRoomId===room.id){closeStageDialog();stageFeedback('Oda ayarları kaydedildi.');}
         }catch(error){noRooms(form,error.message);}
