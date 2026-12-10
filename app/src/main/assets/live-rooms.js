@@ -728,15 +728,17 @@
           var previous=new Set(voiceParticipants.filter(function(person){return person.hasSeat;}).map(function(person){return person.uid;}));
           voiceParticipants=next.slice(0,16).filter(function(p){return p&&typeof p.name==='string';});
           if(roomEffects.entry){
-            var newcomer=voiceParticipants.find(function(person){return person.hasSeat&&!person.isSelf&&!previous.has(person.uid);});
-            if(newcomer){
-              var toast=document.createElement('div');
-              toast.className='room-entry-effect';
-              toast.textContent=(newcomer.name||'Üye')+' konuşma koltuğuna katıldı';
-              var target=el('room-gift-animation');
-              target.replaceChildren(toast);target.hidden=false;
-              setTimeout(function(){if(target.contains(toast)){target.hidden=true;target.replaceChildren();}},2400);
-            }
+            try{
+              var newcomer=voiceParticipants.find(function(person){return person.hasSeat&&!person.isSelf&&!previous.has(person.uid);});
+              var target=document.getElementById('room-gift-animation');
+              if(newcomer&&target){
+                var toast=document.createElement('div');
+                toast.className='room-entry-effect';
+                toast.textContent=(newcomer.name||'Üye')+' konuşma koltuğuna katıldı';
+                target.replaceChildren(toast);target.hidden=false;
+                setTimeout(function(){if(target.contains(toast)){target.hidden=true;target.replaceChildren();}},2400);
+              }
+            }catch(_){}
           }
         }
       }catch(e){return;}
