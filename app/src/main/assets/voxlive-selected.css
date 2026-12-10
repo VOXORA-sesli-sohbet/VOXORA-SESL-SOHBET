@@ -184,3 +184,29 @@ body.in-live-stage { background: radial-gradient(ellipse at 65% 28%,#332052,#160
   padding: 3px 6px; border-radius: 999px; background: #ad255e;
   color: #fff; font-size: 10px; font-weight: 800;
 }
+
+#gift-event-banner button,#gift-event-detail,#gift-events-list {
+  width:100%;
+  margin-block:10px;
+}
+#gift-events-list button,#gift-event-detail button { margin:0 6px 8px 0; }
+#gift-event-banner img,#gift-event-detail img {
+  display:block;
+  width:100%;
+  max-height:180px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-top:8px;
+}
+#account-badges span { display:inline-flex; align-items:center; gap:5px; margin-inline-end:8px; }
+#account-badges img { width:24px; height:24px; object-fit:contain; }
+#room-gift-animation {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
+#room-gift-animation[hidden] { display:none; }
+#room-gift-animation img { width:min(92vw,600px); max-height:85vh; object-fit:contain; }

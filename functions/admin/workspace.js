@@ -319,6 +319,15 @@ function editCatalog(item){
   if(!item)return;
   el('catalog-category').value=item.category||'custom';
   el('catalog-diamonds').value=item.diamondReward??0;
+  el('catalog-points').value=item.eventPoints??0;
+  el('catalog-animation').value=item.animationUrl||'';
+  for(const [id,value] of [['catalog-start',item.startsAt],['catalog-end',item.endsAt]]){
+    const date=new Date(value);
+    if(Number.isFinite(value))el(id).value=new Date(value-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
+  el('catalog-paused').checked=item.paused===true;
+  el('catalog-rewards').value=(item.rewards||[]).join('\n');
+  Array.from(el('catalog-gifts').options).forEach(option=>{option.selected=(item.giftIds||[]).includes(option.value);});
   el('catalog-tier').value=item.tier??0;
   for(const [field,key] of Object.entries({name:'name',description:'description',image:'imageUrl',
     amount:'amount',price:'priceMinor',days:'durationDays',state:'state'}))
@@ -330,13 +339,18 @@ async function catalog(){
   const kind=el('catalog-kind').value;
   const host=el('catalog-items');host.replaceChildren();
   el('catalog-editor').hidden=true;
-  el('catalog-publish').disabled=!['gift','entryEffect','profileFrame','vip','svip','nobility'].includes(kind);
+  el('catalog-publish').disabled=!['gift','entryEffect','profileFrame','vip','svip','nobility','event','badge'].includes(kind);
   el('catalog-category-field').hidden=kind!=='gift';
   el('catalog-tier-field').hidden=!['vip','svip','nobility'].includes(kind);
   el('catalog-image').required=['entryEffect','profileFrame'].includes(kind);
+  el('catalog-event-field').hidden=kind!=='event';
+  el('catalog-start').required=el('catalog-end').required=kind==='event';
+  el('catalog-amount-label').textContent=kind==='badge'?'Karizma eşiği':'Coin miktarı';
   editCatalog();
-  const data=await api('catalogList',{kind});
+  const [data,gifts]=await Promise.all([api('catalogList',{kind}),kind==='event'?api('catalogList',{kind:'gift'}):null]);
   if(current!==revision)return;
+  const choices=(gifts?.items||[]).map(gift=>new Option(gift.name,gift.id));
+  el('catalog-gifts').replaceChildren(...choices);
   el('catalog-editor').hidden=false;
   const states={draft:'Taslak',published:'Önizlemede',archived:'Arşiv'};
   if(data.limited)record(host,'İlk 50 kayıt gösteriliyor.');
@@ -610,7 +624,14 @@ export function bindWorkspace(transport) {
   el('catalog-new').addEventListener('click',()=>editCatalog());
   el('catalog-editor').addEventListener('submit',run(el('catalog-save'),async ()=>{
     const current=revision;
+    const kind=el('catalog-kind').value;
+    const schedule=kind==='event'?{
+      startsAt:new Date(el('catalog-start').value).getTime(),endsAt:new Date(el('catalog-end').value).getTime(),
+      paused:el('catalog-paused').checked,rewards:el('catalog-rewards').value,
+      giftIds:Array.from(el('catalog-gifts').selectedOptions,option=>option.value)
+    }:{};
     await api('catalogSave',{
+      ...schedule,eventPoints:el('catalog-points').valueAsNumber,animationUrl:el('catalog-animation').value,
       id:catalogId,category:el('catalog-category').value,kind:el('catalog-kind').value,name:el('catalog-name').value,
       diamondReward:el('catalog-diamonds').valueAsNumber,tier:el('catalog-tier').valueAsNumber,
       description:el('catalog-description').value,imageUrl:el('catalog-image').value,

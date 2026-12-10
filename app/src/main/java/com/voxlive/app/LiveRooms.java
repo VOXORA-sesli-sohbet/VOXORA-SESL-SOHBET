@@ -380,6 +380,8 @@ final class LiveRooms {
                 item.put("id", document.getId());
                 item.put("senderId", fallback(document.getString("senderId"), ""));
                 item.put("text", fallback(document.getString("text"), ""));
+                String animation = document.getString("giftAnimation");
+                if (animation != null) item.put("giftAnimation", animation);
                 Timestamp timestamp = document.getTimestamp("createdAt");
                 item.put("timeMs", timestamp == null ? JSONObject.NULL : timestamp.toDate().getTime());
                 messages.put(item);

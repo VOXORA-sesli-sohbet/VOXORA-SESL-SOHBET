@@ -4,6 +4,7 @@
   'use strict';
   var onlineRooms = [];
   var activeRoomId = null;
+  var shownGifts=new Set();
   var pendingText = '';
   var voiceConnected = false, microphoneOn = false;
   var voiceParticipants = [];
@@ -247,25 +248,35 @@
     notice.className='gift-preview-note';
     notice.setAttribute('role','status');
     notice.textContent='Hediye kataloğu yükleniyor…';
-    host.append(receiverLabel,controls,grid,notice);
+    var quantityLabel=document.createElement('label');
+    quantityLabel.textContent='Adet ';
+    var quantity=document.createElement('input');
+    quantity.type='number';quantity.min=1;quantity.max=99;quantity.step=1;quantity.value=1;
+    quantityLabel.append(quantity);
+    quantityLabel.hidden=!recipient.options.length;
+    host.append(receiverLabel,controls,grid,notice,quantityLabel);
 
     function current(){return host.contains(grid)&&!el('stage-overlay').hidden&&activeRoomId===roomId&&accountUid()===sender;}
     async function send(gift,button){
       var target=recipient.value;
       if(giftSending||!current()||!target||!voiceConnected)return;
-      var coins=gift.amount,diamonds=gift.diamondReward;
+      if(!quantity.checkValidity()||!quantity.value){notice.textContent='1 ile 99 arasında adet gir.';return;}
+      var count=quantity.valueAsNumber;
+      var coins=gift.amount*count,diamonds=gift.diamondReward*count;
       var name=recipient.selectedOptions[0]?.textContent||'Üye';
-      if(!window.confirm(name+' adlı üyeye '+gift.name+' gönderilsin mi? '+coins.toLocaleString('tr')+' coin harcanır.'))return;
-      var key=[sender,roomId,target,gift.id,coins,diamonds].join(':');
+      if(!window.confirm(name+' adlı üyeye '+count+' × '+gift.name+' gönderilsin mi? '+coins.toLocaleString('tr')+' coin harcanır.'))return;
+      var key=[sender,roomId,target,gift.id,coins,diamonds,count].join(':');
       var id=pendingGiftIds.get(key)||window.VOXLIVECommunityUI.transactionId();
       pendingGiftIds.set(key,id);
       giftSending=true;
       button.disabled=true;
       notice.textContent='Hediye gönderiliyor…';
       try{
-        var result=await window.VOXLIVECommunityUI.request('sendGift',{id,roomId,recipient:target,giftId:gift.id,coins,diamonds});
+        var result=await window.VOXLIVECommunityUI.request('sendGift',{id,roomId,recipient:target,giftId:gift.id,coins,diamonds,quantity:count});
         pendingGiftIds.delete(key);
-        if(current())notice.textContent=gift.name+' gönderildi. Kalan coin '+result.balance.toLocaleString('tr')+'.';
+        if(current()){
+          notice.textContent=count+' × '+gift.name+' gönderildi. Kalan coin '+result.balance.toLocaleString('tr')+'.';
+        }
       }catch(error){
         if(current())notice.textContent=error.message;
       }finally{
@@ -274,7 +285,10 @@
       }
     }
 
+    var visibleGroup;
+    quantity.addEventListener('input',function(){if(visibleGroup)showGroup(visibleGroup);});
     function showGroup(group) {
+      visibleGroup=group;
       Array.from(controls.children).forEach(function(button){
         button.setAttribute('aria-pressed',String(button.textContent===group.name));
       });
@@ -291,7 +305,9 @@
         var name=document.createElement('strong');
         name.textContent=gift.name;
         var cost=document.createElement('small');
-        cost.textContent=gift.amount.toLocaleString('tr')+' coin';
+        var count=quantity.checkValidity()&&quantity.value?quantity.valueAsNumber:1;
+        cost.textContent=(gift.amount*count).toLocaleString('tr')+' coin';
+        if(count>1)cost.textContent+=' · '+count+' adet';
         card.append(picture,name,cost);
         if(gift.amount>0&&gift.diamondReward>0&&recipient.options.length){
           var button=document.createElement('button');
@@ -715,6 +731,27 @@
     renderOnAir();
     if (selectionChanged) refreshPresence();
   }
+  function playGiftAnimation(url,roomId){
+    if(typeof url!=='string'||!url.startsWith('https://')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    var effect=el('room-gift-animation');
+    var image=document.createElement('img');
+    image.alt='';image.referrerPolicy='no-referrer';
+    var timer;
+    function close(){
+      clearTimeout(timer);
+      if(effect.contains(image)){effect.hidden=true;effect.replaceChildren();}
+    }
+    image.addEventListener('error',close,{once:true});
+    image.addEventListener('load',function(){
+      if(activeRoomId!==roomId){close();return;}
+      effect.hidden=false;
+      timer=setTimeout(close,4000);
+    },{once:true});
+    effect.replaceChildren(image);
+    image.src=url;
+  }
+
+
   function renderMessages(items) {
     lastMessages = items;
     items = items.filter(function(item) { return !blockedMembers.has(item.senderId); });
@@ -801,6 +838,7 @@
     } else if (event.event === 'entered' && event.room && typeof event.room.id === 'string') {
       if(voiceBridge())voiceBridge().leave();
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
+      if(activeRoomId!==event.room.id)shownGifts.clear();
       activeRoomId = event.room.id;
       currentRoom=event.room;
       minimized=false;
@@ -814,7 +852,15 @@
       renderMessages([]);
       window.VOXLIVEUI.navigate('live-room');
     } else if (event.event === 'messages' && event.roomId === activeRoomId) {
-      renderMessages(Array.isArray(event.messages) ? event.messages : []);
+      var items=Array.isArray(event.messages)?event.messages:[];
+      if(!event.fromCache){
+        var gift=items.findLast(function(item){
+          return item.giftAnimation&&!blockedMembers.has(item.senderId)&&item.timeMs>Date.now()-12000&&!shownGifts.has(item.id);
+        });
+        shownGifts=new Set(items.filter(function(item){return item.giftAnimation;}).map(function(item){return item.id;}));
+        if(gift)playGiftAnimation(gift.giftAnimation,event.roomId);
+      }
+      renderMessages(items);
       roomStatus(event.fromCache
         ? 'Önbellek: güncel mesajlar için internet gerekiyor.'
         : 'Gerçek zamanlı yazışma açık.');

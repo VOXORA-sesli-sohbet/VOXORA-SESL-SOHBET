@@ -1,5 +1,7 @@
 'use strict';
 
+const {publicEvents}=require('./gift-events');
+
 const {randomBytes,scrypt:derive,timingSafeEqual,createHash} = require('node:crypto');
 const {promisify} = require('node:util');
 const {supportedSignIn} = require('./voice-logic');
@@ -124,12 +126,16 @@ async function runCommunity(db, user, input, time, services={}) {
   if(['pkStatus','pkChallenge','pkDecision'].includes(action))return roomPk({db,uid,input,check:requireValue});
   if(action==='dealerStock'||action==='dealerTransfer')return dealerCoins({db,uid,input,check:requireValue,at:time()});
   if (action === 'publicId') return {publicId:await ensurePublicId(db,uid)};
+  if(action==='giftEvents')return publicEvents(db,input,requireValue);
   if (action === 'wallet') {
     const coinRef=db.doc('coinWallets/'+uid),diamondRef=db.doc('diamondWallets/'+uid);
     const [wallet,account,diamond]=await db.getAll(coinRef,db.doc('adultAccounts/'+uid),diamondRef);
     const since=account.get('registeredAt')?.toMillis?.();
     const days=Number.isFinite(since)?Math.max(0,Math.floor((Date.now()-since)/86400000)):null;
-    return {balance:wallet.get('balance')??0,diamonds:diamond.get('balance')??0,
+    const charisma=diamond.get('charisma')??0;
+    const badges=await db.collection('publishedBadges').where('amount','<=',charisma).orderBy('amount','desc').limit(10).get();
+    return {balance:wallet.get('balance')??0,diamonds:diamond.get('balance')??0,charisma,
+      badges:badges.docs.map(doc=>({name:doc.get('name'),imageUrl:doc.get('imageUrl')})),
       dealerRechargeTotal:wallet.get('dealerRechargeTotal')??0,level:days===null?null:Math.floor(days/30)+1};
   }
   if(action==='walletHistory'){
@@ -157,8 +163,8 @@ async function runCommunity(db, user, input, time, services={}) {
   if (action === 'giftCatalog') {
     const rows=await db.collection('publishedGiftCatalog').limit(50).get();
     return {items:rows.docs.map(doc=>{
-      const {name,description,imageUrl,amount,category,diamondReward}=doc.data();
-      return {id:doc.id,name,description,imageUrl,amount,diamondReward:diamondReward??0,category:category||'custom'};
+      const {name,description,imageUrl,amount,category,diamondReward,eventPoints,animationUrl}=doc.data();
+      return {id:doc.id,name,description,imageUrl,amount,diamondReward:diamondReward??0,eventPoints:eventPoints??0,animationUrl:animationUrl||'',category:category||'custom'};
     })};
   }
   if (action === 'discover') {

@@ -185,6 +185,93 @@
     } else if (event === 'threads-error') window.VOXLIVEUI.feedback(data.message);
   };
 
+  const eventLabels={scheduled:'Planlandı',active:'Aktif',paused:'Pasif',finished:'Bitmiş'};
+  const eventWhen=value=>new Date(value).toLocaleString('tr-TR');
+
+  function eventImage(host,url){
+    if(typeof url!=='string'||!url.startsWith('https://'))return;
+    const image=document.createElement('img');
+    image.src=url;
+    image.alt='';
+    image.referrerPolicy='no-referrer';
+    image.loading='lazy';
+    host.append(image);
+  }
+
+  function eventButton(title,run){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='outline';
+    button.textContent=title;
+    button.addEventListener('click',run);
+    return button;
+  }
+
+  let eventDetailRequest=0;
+  async function openEvent(id){
+    if(page!=='gift-events')window.VOXLIVEUI.navigate('gift-events');
+    const current=revision,detail=++eventDetailRequest;
+    const host=el('gift-event-detail');
+    host.hidden=false;
+    host.replaceChildren();
+    label(host,'Etkinlik yükleniyor…');
+    try{
+      const {item,ranking}=await request('giftEvents',{id});
+      if(current!==revision||detail!==eventDetailRequest)return;
+      host.replaceChildren();
+      eventImage(host,item.imageUrl);
+      label(host,item.name,'h2');
+      label(host,eventLabels[item.status]+' · '+eventWhen(item.startsAt)+' – '+eventWhen(item.endsAt));
+      if(item.description)label(host,item.description);
+      if(item.rewards?.length){
+        label(host,'Ödüller','h3');
+        item.rewards.forEach((reward,index)=>label(host,(index+1)+'. sıra · '+reward));
+      }
+      const rows=document.createElement('ol');
+      const heading=label(host,'TOP 3','h3');
+      function showScores(count){
+        heading.textContent='TOP '+count;
+        rows.replaceChildren();
+        for(const row of ranking.slice(0,count))label(rows,row.name+' · '+row.points.toLocaleString('tr')+' puan','li');
+        if(!ranking.length)label(rows,'Henüz puan yok.','li');
+      }
+      host.append(eventButton('TOP 3',()=>showScores(3)),eventButton('TOP 10',()=>showScores(10)),
+        eventButton('Yenile',()=>openEvent(id)),rows);
+      showScores(3);
+      host.scrollIntoView({block:'start'});
+    }catch(error){
+      if(current===revision&&detail===eventDetailRequest)host.textContent=error.message;
+    }
+  }
+
+  async function loadEvents(view){
+    const current=revision;
+    const host=el(view==='home'?'gift-event-banner':'gift-events-list');
+    host.replaceChildren();
+    if(view==='home')host.hidden=true;
+    else label(host,'Etkinlikler yükleniyor…');
+    try{
+      const {items}=await request('giftEvents');
+      if(current!==revision)return;
+      host.replaceChildren();
+      if(view==='home'){
+        const event=items.find(item=>item.status==='active')||items.find(item=>item.status==='scheduled');
+        if(!event)return;
+        const banner=eventButton(event.name,()=>openEvent(event.id));
+        eventImage(banner,event.imageUrl);
+        host.append(banner);
+        host.hidden=false;
+        return;
+      }
+      if(!items.length)label(host,'Yayımlanmış etkinlik yok.');
+      for(const event of items){
+        host.append(eventButton(event.name+' · '+eventLabels[event.status],()=>openEvent(event.id)));
+      }
+    }catch(error){
+      if(current===revision&&view!=='home')host.textContent=error.message;
+    }
+  }
+
   window.VOXLIVECommunityUI = {
     request,transactionId,
     async openConversation(uid,name) {
@@ -210,7 +297,12 @@
       el('direct-feed').replaceChildren();
       el('direct-threads').replaceChildren();
       el('direct-text').value = '';
-      if (view === 'home' && bridge()) { discover(); moments(); }
+      if (view === 'home' && bridge()) { discover(); moments(); loadEvents(view); }
+      if(view==='gift-events'&&bridge()){
+        el('gift-event-detail').hidden=true;
+        el('gift-event-detail').replaceChildren();
+        loadEvents(view);
+      }
       if(view==='profile') {
         el('profile-benefit-detail').hidden=true;
         el('partner-center').open=false;
@@ -241,6 +333,7 @@
     control.disabled=true;
     el('wallet-coins').textContent=el('wallet-diamonds').textContent='—';
     balance.textContent='Bakiye yükleniyor…';
+    el('account-badges').replaceChildren();
     level.textContent='Üyelik seviyesi · —';
     try{
       const data=await request('wallet');
@@ -248,6 +341,14 @@
       el('wallet-coins').textContent=(data.balance??0).toLocaleString('tr-TR');
       el('wallet-diamonds').textContent=(data.diamonds??0).toLocaleString('tr-TR');
       balance.textContent='';
+      if(page==='profile'){
+        const badges=el('account-badges');
+        label(badges,'Karizma · '+(data.charisma??0).toLocaleString('tr'));
+        for(const badge of data.badges||[]){
+          const entry=label(badges,badge.name,'span');
+          eventImage(entry,badge.imageUrl);
+        }
+      }
       if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
     }catch{
       if(revision===current)balance.textContent='Bakiye alınamadı. Tekrar dene.';

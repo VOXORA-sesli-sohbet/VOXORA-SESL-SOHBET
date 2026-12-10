@@ -247,7 +247,7 @@
           <option value="gift">Hediye</option><option value="coinPackage">Coin paketi</option>
           <option value="vip">VIP</option><option value="svip">SVIP</option><option value="nobility">Soyluluk</option>
           <option value="entryEffect">Giriş efekti</option><option value="profileFrame">Profil çerçevesi</option><option value="store">Mağaza</option><option value="task">Görev</option><option value="event">Etkinlik</option>
-          <option value="announcement">Duyuru</option>
+          <option value="badge">Karizma rozeti</option><option value="announcement">Duyuru</option>
         </select>
         <form id="catalog-editor" class="detail">
           <h2 id="catalog-mode">Yeni kayıt</h2>
@@ -257,6 +257,19 @@
               <option value="luxury">Lüks</option><option value="vip">VIP</option><option value="event">Etkinlik</option></select>
             <label for="catalog-diamonds">Alıcının kazanacağı elmas</label>
             <input id="catalog-diamonds" type="number" min="0" max="100000000" value="0" required>
+            <label for="catalog-points">Hediye başına etkinlik puanı</label>
+            <input id="catalog-points" type="number" min="0" max="100000000" value="0" required>
+            <label for="catalog-animation">Animasyon adresi (HTTPS, GIF veya WebP)</label>
+            <input id="catalog-animation" type="url" maxlength="700">
+          </div>
+          <div id="catalog-event-field" hidden>
+            <label for="catalog-start">Başlangıç (cihaz saati)</label><input id="catalog-start" type="datetime-local">
+            <label for="catalog-end">Bitiş (cihaz saati)</label><input id="catalog-end" type="datetime-local">
+            <label for="catalog-gifts">Etkinlik hediyeleri</label><select id="catalog-gifts" multiple size="5"></select>
+            <p>Seçim boşsa puan tanımlanmış tüm hediyeler geçerli.</p>
+            <label for="catalog-rewards">İlk üç sıra için ödüller (her satıra bir ödül)</label>
+            <textarea id="catalog-rewards" rows="3" maxlength="450"></textarea>
+            <label><input id="catalog-paused" type="checkbox"> Etkinliği duraklat</label>
           </div>
           <label for="catalog-name">Ad</label><input id="catalog-name" maxlength="80" required>
           <label for="catalog-description">Açıklama</label><textarea id="catalog-description" maxlength="320"></textarea>
@@ -267,7 +280,7 @@
             <img id="catalog-preview-image" alt="Katalog görseli" referrerpolicy="no-referrer">
             <figcaption id="catalog-preview-caption"></figcaption>
           </figure>
-          <label for="catalog-amount">Coin miktarı</label><input id="catalog-amount" type="number" min="0" max="100000000" value="0" required>
+          <label for="catalog-amount" id="catalog-amount-label">Coin miktarı</label><input id="catalog-amount" type="number" min="0" max="100000000" value="0" required>
           <label for="catalog-price">Fiyat (kuruş)</label><input id="catalog-price" type="number" min="0" max="100000000" value="0" required>
           <div id="catalog-tier-field" hidden><label for="catalog-tier">Yüklemeyle açılan seviye (1–15, 0 tasarım)</label>
             <input id="catalog-tier" type="number" min="0" max="15" value="0" required>

@@ -259,6 +259,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <h2 id="app-announcement-title">VOXLİVE duyurusu</h2>
   <p id="app-announcement-text" aria-live="polite"></p>
  </section>
+ <div id="gift-event-banner" hidden></div>
  <button type="button" class="vip-discover-banner" id="discover-vip" aria-label="VIP seviyelerini aç">
   <img src="icons/crown.svg" alt="">
   <strong>Ayrıcalıklarını Keşfet</strong>
@@ -270,6 +271,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <button type="button" data-open-view="region"><img class="ui-icon" src="icons/world.svg" alt="">Bölge</button>
   <button type="button" data-open-view="wallet"><img class="ui-icon" src="icons/wallet.svg" alt="">Cüzdan</button>
  </nav>
+ <button type="button" class="outline" data-open-view="gift-events">Etkinlikler</button>
  <header class="discover-list-head"><h2>Önerilen Odalar</h2><button type="button" data-open-view="rooms">Tümü ›</button></header>
  <div class="category-row" aria-label="Oda konuları">
   <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
@@ -396,6 +398,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </div>
 </section>
 <section class="view" id="view-live-room">
+  <div id="room-gift-animation" hidden aria-hidden="true"></div>
   <div class="stage-shell">
     <header class="stage-header">
       <button type="button" id="stage-back" class="stage-icon-btn" aria-label="Odadan çık"><img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true"></button>
@@ -647,7 +650,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p class="mini">Bu cihazda engellediğin üyelerin mesajları gizlenir ve sesi sana ulaşmaz.</p>
     <div id="profile-blocked-members" aria-live="polite"></div>
   </section>
-  <p id="account-level" aria-live="polite">Üyelik seviyesi · —</p>
+  <div id="account-badges"></div><p id="account-level" aria-live="polite">Üyelik seviyesi · —</p>
   <details class="profile-details offline-only"><summary>Seviye <em>Demo</em> ve rozet</summary>
     <p><b id="profile-level">Seviye 1</b> · <b id="profile-badge">Yeni Üye</b> · <span id="profile-charisma">Karizma henüz aktif değil</span></p>
     <p class="mini">Seviye ve rozet deneme verileridir.</p>
@@ -674,6 +677,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </div>
   <div class="note offline-only"><b>OWNER hesabı oluşturulmadı.</b> Gerçek kullanıcı ID'si, şifreyle giriş, VIP, coin, hediye ve yönetim yetkileri internet sunucusuna bağlanınca açılacak.</div>
 </section>
+  <section class="view" id="view-gift-events" aria-labelledby="gift-events-title">
+    <header class="reference-page-heading"><button type="button" class="outline" data-open-view="home" aria-label="Keşfete dön">‹</button><h1 id="gift-events-title">Etkinlikler</h1></header>
+    <div id="gift-events-list"></div>
+    <div id="gift-event-detail" hidden></div>
+  </section>
+
   <section class="view" id="view-wallet" aria-labelledby="profile-wallet-title">
     <header class="reference-page-heading"><button type="button" class="outline" data-open-view="profile" aria-label="Profile dön">‹</button><h1 id="profile-wallet-title">Cüzdanım</h1></header>
     <div class="wallet-balance-card">
