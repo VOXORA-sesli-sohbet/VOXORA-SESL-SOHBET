@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
     private String webClientId;
     private boolean authInProgress;
     private PhoneSignIn phoneSignIn;
+    private AppUpdateManager appUpdates;
     private boolean pageReady;
 
     private boolean isMainPage(String url) {
@@ -250,6 +251,23 @@ public class MainActivity extends Activity {
         if (web == null || !pageReady) return;
         web.evaluateJavascript("if(window.voxliveCommunityUpdate)window.voxliveCommunityUpdate("
             + JSONObject.quote(event) + "," + id + "," + data + ")", null);
+    }
+
+    private final class UpdateBridge {
+        @JavascriptInterface public void check() {
+            runOnUiThread(() -> { if (appUpdates != null) appUpdates.check(false); });
+        }
+        @JavascriptInterface public void install() {
+            runOnUiThread(() -> { if (appUpdates != null) appUpdates.installOrDownload(); });
+        }
+    }
+
+    private void emitUpdate(JSONObject event) {
+        runOnUiThread(() -> {
+            if (web != null && pageReady)
+                web.evaluateJavascript("if(window.voxliveUpdateStatus)window.voxliveUpdateStatus("
+                        + event.toString() + ")", null);
+        });
     }
 
     private final class VoiceBridge {
@@ -731,6 +749,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(251, 249, 255));
         initFirebase();
         voiceSession=new VoiceSession(this,this::emitVoiceStatus);
+        appUpdates = new AppUpdateManager(this,this::emitUpdate);
         try {
             web = new WebView(this);
             WebSettings settings = web.getSettings();
@@ -745,6 +764,7 @@ public class MainActivity extends Activity {
             web.addJavascriptInterface(new LiveBridge(), "VOXLIVELive");
             web.addJavascriptInterface(new VoiceBridge(), "VOXLIVEVoice");
             web.addJavascriptInterface(new CommunityBridge(), "VOXLIVECommunity");
+            web.addJavascriptInterface(new UpdateBridge(), "VOXLIVEUpdates");
             web.setWebChromeClient(new android.webkit.WebChromeClient() {
                 @Override public boolean onShowFileChooser(WebView view,
                         android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -775,7 +795,10 @@ public class MainActivity extends Activity {
 
                 @Override public void onPageFinished(WebView view, String url) {
                     pageReady = isMainPage(url);
-                    if (INDEX_URL.equals(url)) syncAuthState();
+                    if (INDEX_URL.equals(url)) {
+                        syncAuthState();
+                        if (appUpdates != null) appUpdates.check(true);
+                    }
                 }
             });
             if (BuildConfig.DEBUG) {
@@ -879,6 +902,7 @@ public class MainActivity extends Activity {
         if (profilePhotoResult != null) profilePhotoResult.onReceiveValue(null);
         profilePhotoResult = null;
         if (phoneSignIn != null) phoneSignIn.cancel();
+        if (appUpdates != null) { appUpdates.close(); appUpdates = null; }
         pageReady = false;
         if (liveRooms != null) liveRooms.stop();
         if (directMessages != null) directMessages.close();
@@ -889,6 +913,7 @@ public class MainActivity extends Activity {
             web.removeJavascriptInterface("VOXLIVELive");
             web.removeJavascriptInterface("VOXLIVEVoice");
             web.removeJavascriptInterface("VOXLIVECommunity");
+            web.removeJavascriptInterface("VOXLIVEUpdates");
             if (BuildConfig.DEBUG) web.removeJavascriptInterface("VOXLIVEDebugVoice");
             web.destroy();
             web = null;

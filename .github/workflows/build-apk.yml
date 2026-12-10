@@ -42,6 +42,8 @@ jobs:
           NODE
       - name: Test VOXLIVE Banner Studio and weekly event
         run: node tests/preview-ui.test.js
+      - name: Test safe in-app updates UI and preview APK channel
+        run: node tests/app-updates.test.js
       - name: Check Firebase authentication wiring and Firestore rules
         run: node tests/auth-setup.test.js
       - name: Test real-time Firebase rooms and moderation intake
