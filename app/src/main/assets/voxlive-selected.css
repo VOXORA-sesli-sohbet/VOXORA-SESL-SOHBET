@@ -404,3 +404,82 @@ body.in-live-stage .stage-dock { background:#170f22; border-color:#47355b; }
   .room-tools-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .stage-seat-grid { gap:8px 2px; }
 }
+
+/* Video reference parity: deep plum surfaces across every in-app screen. */
+:root {
+  color-scheme:dark;
+  --screen:#100b18;
+  --paper-deep:#1b1327;
+  --accent-ink:#c28aff;
+  --selection:#35224c;
+  --ink:#f7f1ff;
+  --line:#382844;
+  --line-strong:#644a78;
+  --accent-icon:invert(82%) sepia(16%) saturate(1134%) hue-rotate(223deg) brightness(104%);
+}
+html,body { background:#100b18; color:#f7f1ff; }
+body { background:radial-gradient(ellipse at 50% -10%,#311746 0,#160f20 48%,#100b18 100%); }
+main { background:transparent; }
+.top,.discover-header,.lobby-top { background:#130d1deF; border-color:#34243e; color:#fff; }
+.brand,.discover-title,.discover-list-head h2,.rooms-heading h1,.profile-view-heading,
+.reference-page-heading h1,.stage-heading h1 { color:#fff; }
+.mode,.chip,.mini,.sub,.muted { color:#c5b3d5; }
+.panel,.room,.event-card,.banner-panel,.profile-summary,.profile-benefits button,
+.profile-actions a,.profile-actions button,.directory-panel,.stage-feed,.messagefeed,
+#wallet-history,.profile-editor,.profile-benefit-detail {
+  color:#f7f1ff;
+  background:linear-gradient(145deg,#21172e,#181221);
+  border-color:#493457;
+  box-shadow:0 5px 18px #0004;
+}
+input,textarea,select,#star-category,.banner-field select {
+  color:#fff;background:#130e1b;border-color:#58436a;
+}
+input::placeholder,textarea::placeholder { color:#a795b5; }
+label,.profile-editor summary { color:#e6d9f1; }
+.primary,.profile-edit-cta { color:#fff;background:linear-gradient(135deg,#8d42c5,#612a91);border:1px solid #aa70d0;box-shadow:none; }
+.outline,.reference-page-heading button,.back { color:#e9d7fa;background:#21172e;border-color:#644a78; }
+.nav { background:#130d1df2;border-color:#382844;box-shadow:0 -8px 24px #0004; }
+.nav button { color:#a995ba;text-shadow:none; }
+.nav button.active { color:#ddb7ff;text-shadow:0 0 10px #bd82f477; }
+.nav .nav-create span { background:linear-gradient(140deg,#b252ef,#7428b5); }
+.category-tile,.directory-modes button,.rooms-heading button {
+  color:#d7c5e6;background:#1b1327;border:1px solid #42304f;outline:0;
+}
+.category-tile.active,.directory-modes button[aria-pressed=true],.rooms-heading button[aria-pressed=true] {
+  color:#fff;background:#46245d;border-color:#ad70dc;box-shadow:0 0 0 1px #a968dc55;
+}
+#live-featured .live-room-card,#broadcast-rooms .live-room-card,#allrooms .room,.live-room-card {
+  color:#f6efff;background:linear-gradient(145deg,#251a34,#181221);border:1px solid #59406c;
+}
+#live-featured .live-room-body b,#broadcast-rooms .live-room-body b,#allrooms .room b { color:#fff; }
+#live-featured .live-room-body small,#broadcast-rooms .live-room-body small,#allrooms .room small { color:#c1afd1; }
+.regions button { color:#d6c5e4;background:#21172e;border:1px solid #493457; }
+.regions button.active { color:#fff;background:#583079;border-color:#b279e3; }
+.vip-discover-banner { border-color:#7f4da4;background-color:#241531; }
+.wallet-balance-card { background:linear-gradient(145deg,#40155c,#7130a2); }
+#wallet-history { background:#181221; }
+#wallet-history-list>p { border-color:#382844; }
+#view-profile .profile-summary {
+  background:radial-gradient(ellipse at 50% 0,#38244c,#20162c 70%);
+  border-color:#634775;
+}
+#view-profile .profile-summary .profile-avatar { border-color:#c999f3;outline-color:#49305f;background:#2d1e3d; }
+#view-profile .profile-identity h2,#view-profile .profile-region,#view-profile .profile-bio,
+#view-profile .profile-counts dt,#view-profile .profile-counts dd { color:#f6efff; }
+#view-profile .profile-copy,#view-profile .profile-account-badge { color:#e6d6f3; }
+#view-profile .profile-benefits button,#view-profile .profile-actions a,#view-profile .profile-actions button {
+  color:#f2e9fb;background:#21172e;border-color:#493457;
+}
+#view-profile .profile-benefits button small,#view-profile .profile-disclaimer,
+#view-profile .profile-editor .sub,#view-profile .profile-editor .mini { color:#c2afcf; }
+#view-profile .profile-editor { background:#191221;border-color:#493457; }
+#view-profile .profile-editor textarea,#view-profile .profile-editor select { color:#fff;background:#130e1b;border-color:#58436a; }
+.event-status,.star-rules,.note,.alert,.demo-stat {
+  color:#e6d7f1;background:#20162c;border-color:#513866;
+}
+.event-card b,.note b { color:#fff; }
+.gift,.room-tool-tile { color:#fff;background:linear-gradient(145deg,#332044,#21172e);border-color:#684b80; }
+.toast { color:#fff;background:#402657;border-color:#a273c4; }
+#view-admin .banner-help,#banner-preview-caption { color:#c2afd1; }
+#view-live-room .stage-dock,#view-live-room .stage-header { background:#130d1d; }
