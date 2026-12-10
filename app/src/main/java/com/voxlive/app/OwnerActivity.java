@@ -42,6 +42,7 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -70,6 +71,7 @@ public final class OwnerActivity extends Activity {
         if (currentAccount() == null && this.web != null) {
             ownerVerified = false;
             verificationRequired = false;
+            recentLoginRequired = false;
             verificationStatus("Oturum kapandı. Uygulamaya dönüp Google hesabınla yeniden giriş yap.", false);
         }
     };
@@ -77,6 +79,9 @@ public final class OwnerActivity extends Activity {
     private String uid;
     private boolean ownerVerified;
     private boolean verificationRequired;
+    private boolean recentLoginRequired;
+    private boolean refreshNextToken;
+    private boolean enrollmentAvailable;
     private boolean verifying;
     private final CancellationSignal credentialCancellation = new CancellationSignal();
     private WebView web;
@@ -106,6 +111,12 @@ public final class OwnerActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "OwnerAndroid");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (PAGE.equals(url) && view == web && !isFinishing()) {
+                    view.evaluateJavascript("window.ownerPageReady = true; window.ownerRefresh?.()", null);
+                }
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.isForMainFrame() || !PAGE.equals(request.getUrl().toString());
             }
@@ -149,6 +160,16 @@ public final class OwnerActivity extends Activity {
             runOnUiThread(OwnerActivity.this::verifyOwner);
         }
 
+        @JavascriptInterface public void enroll() {
+            runOnUiThread(() -> {
+                FirebaseUser user = currentAccount();
+                if (user == null || !verificationRequired || !enrollmentAvailable || verifying || isFinishing()) return;
+                verifying = true;
+                verificationStatus("Doğrulama anahtarı alınıyor…", false);
+                enrollAuthenticator(user);
+            });
+        }
+
         @JavascriptInterface public void request(int id, String raw) {
             runOnUiThread(() -> send(id, raw));
         }
@@ -175,13 +196,15 @@ public final class OwnerActivity extends Activity {
             return;
         }
         // Only native code reads the Firebase token. Every action is checked by the server.
-        user.getIdToken("session".equals(action)).addOnCompleteListener(this, task -> {
+        boolean forceRefresh = "session".equals(action) || refreshNextToken;
+        user.getIdToken(forceRefresh).addOnCompleteListener(this, task -> {
             if (currentAccount() == null || isFinishing() || web == null) return;
             String token = task.isSuccessful() ? task.getResult().getToken() : null;
             if (token == null) {
                 reply(id, false, message("Oturum doğrulanamadı. Tekrar giriş yap."));
                 return;
             }
+            if (forceRefresh) refreshNextToken = false;
             network.execute(() -> post(id, action, raw, token));
         });
     }
@@ -192,8 +215,9 @@ public final class OwnerActivity extends Activity {
             connection = (HttpsURLConnection) new URL(API).openConnection();
             connection.setRequestMethod("POST");
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
+            boolean session = "session".equals(action);
+            connection.setConnectTimeout(session ? 22000 : 15000);
+            connection.setReadTimeout(session ? 50000 : 22000);
             connection.setDoOutput(true);
             connection.setRequestProperty("Authorization", "Bearer " + token);
             connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
@@ -213,8 +237,13 @@ public final class OwnerActivity extends Activity {
                 JSONObject data = new JSONObject(bytes.toString("UTF-8"));
                 runOnUiThread(() -> handleResult(id, action, ok, data));
             }
+        } catch (SocketTimeoutException error) {
+            String text = "session".equals(action)
+                    ? "Yönetim sunucusu zamanında yanıt vermedi. Yetkiyi tekrar kontrol et."
+                    : "Sunucu zamanında yanıt vermedi. Tekrar kaydetmeden önce işlem geçmişini kontrol et.";
+            runOnUiThread(() -> reply(id, false, message(text)));
         } catch (IOException | JSONException error) {
-            runOnUiThread(() -> reply(id, false, message("Yönetim sunucusuna ulaşılamadı. Tekrar dene.")));
+            runOnUiThread(() -> reply(id, false, message("Yönetim sunucusuna ulaşılamadı. Bağlantıyı kontrol et.")));
         } finally {
             if (connection != null) connection.disconnect();
         }
@@ -222,6 +251,15 @@ public final class OwnerActivity extends Activity {
 
     private void handleResult(int id, String action, boolean ok, JSONObject data) {
         if (currentAccount() == null || isFinishing()) return;
+        if (!"session".equals(action) && !ok && "Bu işlem için yeniden giriş yap.".equals(data.optString("error"))) {
+            recentLoginRequired = true;
+            try {
+                data.put("needsRecentGoogle", true);
+            } catch (JSONException error) {
+                reply(id, false, message("Oturum bilgisi okunamadı."));
+                return;
+            }
+        }
         if ("session".equals(action)) {
             ownerVerified = ok && "owner".equals(data.optString("role"));
             if (!ownerVerified) {
@@ -229,7 +267,9 @@ public final class OwnerActivity extends Activity {
                 if (verificationRequired) {
                     try {
                         data.put("needsVerification", true);
-                        data.put("hasFactor", !currentAccount().getMultiFactor().getEnrolledFactors().isEmpty());
+                        boolean hasFactor = !currentAccount().getMultiFactor().getEnrolledFactors().isEmpty();
+                        data.put("hasFactor", hasFactor);
+                        data.put("enrollmentAvailable", enrollmentAvailable && !hasFactor);
                     } catch (JSONException error) {
                         reply(id, false, message("Doğrulama durumu okunamadı."));
                         return;
@@ -239,6 +279,7 @@ public final class OwnerActivity extends Activity {
                 return;
             }
             verificationRequired = false;
+            enrollmentAvailable = false;
             try {
                 data.put("uid", uid);
             } catch (JSONException error) {
@@ -251,7 +292,7 @@ public final class OwnerActivity extends Activity {
 
     private void verifyOwner() {
         FirebaseUser user = currentAccount();
-        if (user == null || !verificationRequired || verifying || isFinishing()) return;
+        if (user == null || (!verificationRequired && !recentLoginRequired) || verifying || isFinishing()) return;
         int resource = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
         if (resource == 0) {
             verificationStatus("Google doğrulaması bu APK'da yapılandırılmamış.", true);
@@ -276,15 +317,13 @@ public final class OwnerActivity extends Activity {
                                                         (FirebaseAuthMultiFactorException) task.getException();
                                                 new MultiFactorSignIn(OwnerActivity.this, required.getResolver(), error -> {
                                                     if (!verificationAlive()) return;
-                                                    if (error == null) refreshOwner();
+                                                    if (error == null) finishGoogleVerification(user);
                                                     else endVerification(error);
                                                 }).start();
                                             } else if (!task.isSuccessful()) {
                                                 endVerification("Google hesabı doğrulanamadı. VOXLİVE'de açık olan hesabı seç.");
-                                            } else if (user.getMultiFactor().getEnrolledFactors().isEmpty()) {
-                                                enrollAuthenticator(user);
                                             } else {
-                                                refreshOwner();
+                                                finishGoogleVerification(user);
                                             }
                                         });
                             } catch (Exception error) {
@@ -304,13 +343,25 @@ public final class OwnerActivity extends Activity {
         }
     }
 
+    private void finishGoogleVerification(FirebaseUser user) {
+        if (recentLoginRequired) {
+            recentLoginRequired = false;
+            refreshNextToken = true;
+            verifying = false;
+            if (verificationAlive()) web.evaluateJavascript("window.ownerRecentLoginReady?.()", null);
+        } else {
+            enrollmentAvailable = user.getMultiFactor().getEnrolledFactors().isEmpty();
+            refreshOwner();
+        }
+    }
+
     private boolean verificationAlive() {
         return currentAccount() != null && web != null && !isFinishing() && !isDestroyed();
     }
 
     private void endVerification(String message) {
         verifying = false;
-        verificationStatus(message, verificationRequired);
+        verificationStatus(message, verificationRequired || recentLoginRequired);
     }
 
     private void verificationStatus(String message, boolean enabled) {

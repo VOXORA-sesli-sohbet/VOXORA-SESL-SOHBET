@@ -44,3 +44,18 @@
 @media (min-width:800px) {
   .owner-mobile nav { grid-template-columns: minmax(0,1fr); }
 }
+
+.owner-mobile .owner-feedback {
+  position: sticky;
+  top: 72px;
+  z-index: 3;
+  background: #faf8fd;
+  border-radius: 12px;
+}
+.owner-mobile .owner-feedback:has(#status:not(:empty)), .owner-mobile .owner-feedback:has(button:not([hidden])) {
+  padding: 9px 12px;
+  border: 1px solid var(--owner-line);
+  margin-bottom: 12px;
+}
+.owner-mobile .owner-feedback #status { margin: 0; }
+.owner-mobile .owner-feedback button { margin-top: 7px; }

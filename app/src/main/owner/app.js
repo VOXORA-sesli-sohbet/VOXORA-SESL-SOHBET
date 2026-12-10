@@ -11,7 +11,7 @@ function request(action, payload = {}) {
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(new Error('Sunucu yanıt vermedi. Tekrar dene.'));
-    }, 39000);
+    }, action === 'session' ? 85000 : 53000);
     pending.set(id, {resolve, reject, timer});
     OwnerAndroid.request(id, JSON.stringify({...payload, action}));
   });
@@ -23,7 +23,10 @@ window.ownerReply = (id, ok, data) => {
   pending.delete(id);
   clearTimeout(call.timer);
   if (ok) call.resolve(data);
-  else call.reject(Object.assign(new Error(data.error), {details:data}));
+  else {
+    if (data.needsRecentGoogle) recentButton.hidden = false;
+    call.reject(Object.assign(new Error(data.error || 'İşlem tamamlanamadı.'), {details:data}));
+  }
 };
 
 const theme = document.createElement('link');
@@ -36,12 +39,23 @@ const gate = el('login');
 const title = gate.querySelector('h1');
 const info = gate.querySelector('p');
 const verify = el('sign-in');
+let enroll = false;
+const notice = el('status');
+const recentButton = document.createElement('button');
+recentButton.type = 'button';
+recentButton.hidden = true;
+recentButton.textContent = 'Google oturumunu yenile';
+recentButton.addEventListener('click', () => OwnerAndroid.verify());
+const feedback = document.createElement('div');
+feedback.className = 'owner-feedback';
+feedback.append(notice, recentButton);
+el('workspace').before(feedback);
 const retry = document.createElement('button');
 retry.type = 'button';
 retry.textContent = 'Yetkiyi tekrar kontrol et';
 retry.addEventListener('click', () => { void refresh(); });
 gate.appendChild(retry);
-verify.addEventListener('click', () => OwnerAndroid.verify());
+verify.addEventListener('click', () => enroll ? OwnerAndroid.enroll() : OwnerAndroid.verify());
 
 el('sign-out').hidden = false;
 el('sign-out').textContent = 'Uygulamaya dön';
@@ -49,14 +63,28 @@ el('sign-out').addEventListener('click', () => OwnerAndroid.close());
 el('status').setAttribute('aria-live', 'polite');
 bindWorkspace(request);
 
+window.ownerRecentLoginReady = () => {
+  recentButton.hidden = true;
+  recentButton.disabled = false;
+  notice.textContent = 'Oturum yenilendi. İşlemi tekrar kaydedebilirsin.';
+};
+
 window.ownerVerificationStatus = (message, enabled) => {
+  if (!recentButton.hidden && message.startsWith('Oturum kapandı')) {
+    recentButton.hidden = true;
+    recentButton.disabled = false;
+  } else if (!recentButton.hidden && !el('workspace').hidden) {
+    recentButton.disabled = !enabled;
+    notice.textContent = message;
+    return;
+  }
   if (!enabled && !gate.hidden) retry.hidden = true;
   gate.hidden = false;
   info.textContent = message;
   verify.disabled = !enabled;
   if (enabled) {
     verify.hidden = false;
-    verify.textContent = 'Google ile doğrula';
+    verify.textContent = enroll ? 'Doğrulama uygulamasını kur' : 'Google ile doğrula';
     retry.hidden = false;
   } else if (el('workspace').hidden === false) {
     resetWorkspace();
@@ -66,6 +94,8 @@ window.ownerVerificationStatus = (message, enabled) => {
 async function refresh() {
   if (checking) return;
   checking = true;
+  enroll = false;
+  recentButton.hidden = true;
   resetWorkspace();
   gate.hidden = false;
   verify.hidden = true;
@@ -85,14 +115,15 @@ async function refresh() {
     gate.hidden = false;
     const needs = error.details?.needsVerification;
     const enrolled = error.details?.hasFactor;
+    enroll = error.details?.enrollmentAvailable === true;
     if (needs) {
       title.textContent = 'Uygulama Sahibi doğrulaması';
       info.textContent = enrolled
         ? 'Aynı Google hesabını seç ve doğrulama uygulamandaki kodla devam et.'
-        : 'Önce aynı Google hesabını doğrula. Ardından doğrulama uygulamanı kurmak için anahtarı ve kod alanını göstereceğiz.';
+        : enroll ? 'Sunucu bu hesap için doğrulama uygulaması istiyor.' : 'VOXLİVE’de açık olan Google hesabıyla doğrula.';
       verify.hidden = false;
       verify.disabled = false;
-      verify.textContent = enrolled ? 'Google ile doğrula' : 'Kurulumu başlat';
+      verify.textContent = enroll ? 'Doğrulama uygulamasını kur' : 'Google ile doğrula';
     } else {
       info.textContent = error.message;
     }
@@ -102,4 +133,4 @@ async function refresh() {
   }
 }
 window.ownerRefresh = refresh;
-await refresh();
+if (window.ownerPageReady) void refresh();
