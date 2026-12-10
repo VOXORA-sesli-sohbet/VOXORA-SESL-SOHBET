@@ -115,23 +115,33 @@
       el('stage-host-avatar').textContent=ownerName.trim().charAt(0).toLocaleUpperCase('tr');
     }
     var count=speakers.length;
+    el('stage-member-count').textContent=String(voiceConnected?voiceParticipants.length:0);
+    host.setAttribute('data-capacity',String(capacity));
     el('voice-seat-summary').textContent=count+' / '+capacity;
     for(var i=0;i<capacity;i++){
       var person=speakers[i]||null;
       var blocked=person && blockedMembers.has(person.uid);
+      var isOwner=person && !blocked && person.uid===currentRoom?.createdBy;
       var seat=document.createElement('button');
       seat.type='button';
       seat.className='stage-seat'+(person?' is-occupied':'')+
-        (person&&person.isSelf?' is-self':'')+(person&&person.speaking&&!blocked?' is-speaking':'');
+        (person&&person.isSelf?' is-self':'')+(isOwner?' is-room-owner':'')+(person&&person.speaking&&!blocked?' is-speaking':'');
       var avatar=document.createElement('span');
       avatar.className='stage-seat-avatar';
-      avatar.textContent=blocked?'×':person?(person.isSelf?'👤':String(person.name||'?').trim().charAt(0).toUpperCase()):'+';
+      avatar.textContent=blocked?'×':person?String(person.name||'Üye').trim().charAt(0).toLocaleUpperCase('tr'):'+';
       var no=document.createElement('span');no.className='stage-seat-number';no.textContent=String(i+1);
-      avatar.appendChild(no);
+      no.setAttribute('aria-hidden','true');
+      if (person && !person.micOn && !blocked) {
+        var muted=document.createElement('span');
+        muted.className='stage-seat-muted';
+        muted.setAttribute('aria-hidden','true');
+        var mic=document.createElement('img'); mic.src='icons/microphone.svg'; mic.alt='';
+        muted.appendChild(mic); avatar.appendChild(muted);
+      }
       var name=document.createElement('span');
       name.className='stage-seat-name';
       name.textContent=blocked?'Engelli üye':person?(person.isSelf?'Sen':String(person.name||'Katılımcı').slice(0,16)):'Boş koltuk';
-      seat.appendChild(avatar);seat.appendChild(name);
+      seat.appendChild(avatar);seat.appendChild(person?name:no);
       seat.setAttribute('aria-label', person
         ? name.textContent + (person.micOn ? ', mikrofon açık' : ', mikrofon kapalı')
         : 'Boş koltuk, konuşma seçeneklerini aç');
@@ -568,7 +578,11 @@
     el('voice-leave').disabled=!connected;
     el('voice-join').hidden=connected;
     el('voice-join').disabled=connected;
-    el('voice-toggle-mic').textContent=microphone?'🔇 Mikrofonu kapat':'🎙️ Mikrofonu aç';
+    var mic=el('voice-toggle-mic');
+    mic.hidden=!connected;
+    mic.title=microphone?'Mikrofonu kapat':'Mikrofonu aç';
+    mic.setAttribute('aria-label',mic.title);
+    mic.setAttribute('aria-pressed',String(microphone));
     if(text)el('voice-status').textContent=text;
     if(!connected) {
       voiceParticipants=[];
@@ -822,7 +836,7 @@
     items.forEach(function (item) {
       var own = item.senderId === accountUid();
       var bubble = document.createElement('div');
-      bubble.className = 'bubble' + (own ? ' mine' : '');
+      bubble.className = 'bubble' + (own ? ' mine' : '') + (item.giftAnimation && item.giftRecipient ? ' stage-gift-message' : '');
       var author = document.createElement('b');
       var member=voiceParticipants.find(function(person){return person.uid===item.senderId;});
       author.textContent = own ? 'Ben' : member?.name || 'Üye ' + String(item.senderId || '').slice(0, 6);
@@ -897,7 +911,14 @@
     } else if (event.event === 'entered' && event.room && typeof event.room.id === 'string') {
       if(voiceBridge())voiceBridge().leave();
       voiceControls(false,false,'Ses kanalına henüz bağlanmadın.');
-      if(activeRoomId!==event.room.id)shownGifts.clear();
+      if(activeRoomId!==event.room.id){
+        shownGifts.clear();
+        el('live-chat-form').hidden=true;
+        el('stage-compose-toggle').setAttribute('aria-expanded','false');
+        el('live-chat-input').value='';
+        el('live-message-send').disabled=false;
+        pendingText='';
+      }
       activeRoomId = event.room.id;
       currentRoom=event.room;
       minimized=false;
@@ -1047,6 +1068,12 @@
     pendingText = text;
     el('live-message-send').disabled = true;
     native.sendMessage(activeRoomId, text);
+  });
+  el('stage-compose-toggle').addEventListener('click',function(){
+    var form=el('live-chat-form');
+    form.hidden=!form.hidden;
+    el('stage-compose-toggle').setAttribute('aria-expanded',String(!form.hidden));
+    if(!form.hidden) el('live-chat-input').focus();
   });
   el('stage-share').addEventListener('click',function(){openStageDialog('share');});
   el('stage-members').addEventListener('click',function(){openStageDialog('members');});

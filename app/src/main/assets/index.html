@@ -241,6 +241,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <link rel="stylesheet" href="app-style.css">
 <link rel="stylesheet" href="voxlive-mobile.css">
 <link rel="stylesheet" href="voxlive-selected.css">
+<link rel="stylesheet" href="voxlive-night.css">
 </head>
 <body>
 <main>
@@ -402,12 +403,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div class="stage-shell">
     <header class="stage-header">
       <button type="button" id="stage-back" class="stage-icon-btn" aria-label="Odadan çık"><img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true"></button>
-      <button type="button" id="stage-members" class="stage-icon-btn" aria-label="Ses katılımcıları" title="Üyeler"><img class="ui-icon" src="icons/users.svg" alt="" aria-hidden="true"></button>
+      <img class="stage-room-icon" src="covers/voxlive-brand.webp" alt="">
       <div class="stage-heading">
         <h1 id="live-room-title">Sesli sohbet odası</h1>
         <span class="stage-eyebrow">ID: <span id="live-room-code"></span></span>
       </div>
-      <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
+      <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden><img class="ui-icon" src="icons/settings.svg" alt=""></button>
       <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
       <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş"><img class="ui-icon" src="icons/share.svg" alt="" aria-hidden="true"></button>
     </header>
@@ -428,8 +429,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <div id="voice-seats" class="stage-seat-grid" aria-label="Konuşma koltukları"></div>
 
       <section class="stage-listeners" aria-labelledby="stage-listener-title">
-        <h2 id="stage-listener-title">Dinleyiciler</h2>
-        <ul id="voice-listeners"></ul>
+        <h2 class="stage-sr" id="stage-listener-title">Dinleyiciler</h2>
+        <button type="button" id="stage-members" class="stage-member-strip" aria-label="Ses katılımcıları">
+          <img class="ui-icon" src="icons/users.svg" alt=""><strong id="stage-member-count">0</strong>
+          <span>Katılımcılar</span><img class="ui-icon" src="icons/chevron-right.svg" alt="">
+        </button>
+        <ul id="voice-listeners" class="stage-sr"></ul>
       </section>
       </section>
 
@@ -443,24 +448,25 @@ body:not(.auth-verified) main{padding-bottom:24px}
     </div>
     <footer class="stage-dock" aria-label="Oda kontrolleri">
       <div class="stage-composer">
-      <form id="live-chat-form" class="stage-chat-form">
+      <form id="live-chat-form" class="stage-chat-form" hidden>
         <label for="live-chat-input" class="stage-sr">Oda mesajı</label>
         <input id="live-chat-input" maxlength="240" required placeholder="Bir şeyler yaz..." autocomplete="off">
         <button class="stage-send-btn" type="submit" id="live-message-send" aria-label="Mesaj gönder"><img class="ui-icon" src="icons/send.svg" alt="" aria-hidden="true"></button>
       </form>
-      <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediyeleri aç" title="Hediyeler"><img class="ui-icon" src="icons/gift.svg" alt=""></button>
       </div>
       <p id="video-status" role="status" hidden></p>
       <p id="voice-status" role="status">Sese bağlı değilsin</p>
       <div class="stage-action-row stage-primary-actions">
-        <button id="voice-join" type="button" class="stage-join-btn">Odaya katıl</button>
-        <button id="stage-mic-request" type="button" class="stage-bottom-request"><img class="ui-icon" src="icons/hand-stop.svg" alt="" aria-hidden="true"><span>El kaldır</span></button>
+        <button id="voice-join" type="button" class="stage-join-btn" aria-label="Sese katıl" title="Sese katıl"><img class="ui-icon" src="icons/microphone.svg" alt=""><span class="stage-sr">Sese katıl</span></button>
+        <button id="voice-toggle-mic" type="button" class="stage-mic-btn" aria-label="Mikrofonu aç" disabled hidden><img class="ui-icon" src="icons/microphone.svg" alt=""></button>
+        <button id="stage-compose-toggle" type="button" aria-label="Oda sohbetine yaz" aria-expanded="false" aria-controls="live-chat-form"><img class="ui-icon" src="icons/messages.svg" alt=""></button>
+        <button type="button" id="stage-gift" class="stage-bottom-gift" aria-label="Hediyeleri aç" title="Hediyeler"><img class="ui-icon" src="icons/gift.svg" alt=""></button>
+        <button id="stage-mic-request" type="button" class="stage-bottom-request"><img class="ui-icon" src="icons/hand-stop.svg" alt="" aria-hidden="true"><span class="stage-sr">El kaldır</span></button>
         <button id="voice-camera" type="button" class="stage-camera-btn" hidden>Kamerayı aç</button>
-        <button id="voice-toggle-mic" type="button" class="stage-mic-btn" disabled>Mikrofonu aç</button>
-        <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
+        <button id="stage-menu" type="button" aria-label="Oda menüsü"><img class="ui-icon" src="icons/settings.svg" alt=""></button>
       </div>
       <details class="stage-more"><summary>Ses ve kamera seçenekleri</summary>
-      <button type="button" id="stage-menu" class="outline">Oda menüsü</button>
+      <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
       <div class="stage-action-row">
         <button id="voice-background" type="button" hidden>Arka plan sesini aç</button>
       </div>

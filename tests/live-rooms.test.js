@@ -61,7 +61,7 @@ const ids=['live-featured','live-rooms','live-status','live-room-status','live-r
 'voice-seats','voice-listeners','voice-seat-summary','live-room-code','stage-owner-name',
 'stage-overlay','stage-dialog-title','stage-overlay-content',
 'unlock-room-form','unlock-room-cancel','unlock-room-dialog','unlock-room-password','locked-room','room-secret-hint','video-status','stage-menu','minimized-room','restore-room','close-minimized-room','voice-camera','voice-background','create-broadcast','room-code-form','room-media-mode','broadcast-rooms','stage-share','stage-members','stage-overlay-close','stage-gift','stage-role','stage-host-spotlight','stage-host-avatar','stage-host-title',
-'room-create-status','profile-blocked-members','stage-back','discover-on-air'];
+'room-create-status','profile-blocked-members','stage-back','discover-on-air','stage-member-count','stage-compose-toggle'];
 const elements = new Map(ids.map(id => [id,new Element()]));
 const document = {
   getElementById(id) {assert(elements.has(id),'Unknown live UI element: '+id);return elements.get(id);},
@@ -120,6 +120,11 @@ window.voxliveLiveUpdate({event:'entered',room:{id:roomId,name:'Gerçek Sohbet'}
 assert.equal(navigations.at(-1),'live-room','Real room navigation');
 assert.equal(item('voice-seats').children.length,8,'Eight mic slots on room entry');
 assert.equal(item('voice-seat-summary').textContent,'0 / 8','Never invent occupied slots');
+assert.equal(item('live-chat-form').hidden,true,'Room composer starts closed');
+item('stage-compose-toggle').dispatch('click');
+assert.equal(item('live-chat-form').hidden,false,'Toolbar reveals the real room composer');
+item('stage-compose-toggle').dispatch('click');
+assert.equal(item('live-chat-form').hidden,true,'Toolbar can close composer');
 item('stage-share').dispatch('click');
 assert.equal(item('stage-overlay-content').children.length,2,'Room code can be shared manually');
 item('stage-overlay-close').dispatch('click');
@@ -143,6 +148,7 @@ window.voxliveVoiceUpdate({status:'participants',message:JSON.stringify([
 {uid:'remote1',name:'Sohbetçi',isSelf:false,hasSeat:true,micOn:false,speaking:true}])});
 assert.equal(item('voice-seat-summary').textContent,'1 / 8','Only microphone publishers occupy seats, not listeners');
 assert.equal(item('voice-seats').children.length,8,'Remaining seats empty');
+assert.equal(item('stage-member-count').textContent,'2','Member strip reflects connected participants');
 assert.equal(item('voice-seats').children[0].children[1].textContent,'Sohbetçi','Speaker occupies the first seat');
 item('stage-members').dispatch('click');
 assert.equal(item('stage-role').textContent,'Dinleyici');

@@ -59,3 +59,12 @@
 }
 .owner-mobile .owner-feedback #status { margin: 0; }
 .owner-mobile .owner-feedback button { margin-top: 7px; }
+
+/* Night presentation matches the Android app without touching OWNER authentication. */
+.owner-mobile { color-scheme:dark; --owner-primary:#6853c5; --owner-ink:#f4efff; --owner-line:#362c5c; color:#f4efff; background:#0d0b1d; }
+.owner-mobile :is(.login,.detail,.metrics div,.records li,.owner-feedback) { color:#f4efff; background:#1a162f; border-color:var(--owner-line); }
+.owner-mobile :is(.login p,#status,.muted,.hint) { color:#c8bce5; }
+.owner-mobile header { background:#14102b; }
+.owner-mobile :is(button,input,select,textarea) { color:#f4efff; background:#211b3b; border-color:#55477a; }
+.owner-mobile :is(.primary,nav button[aria-current]) { color:#fff; background:var(--owner-primary); }
+.owner-mobile .role-label { color:#e3d9ff; background:#2d2351; }

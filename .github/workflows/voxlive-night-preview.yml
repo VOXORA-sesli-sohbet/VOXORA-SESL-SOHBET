@@ -1,0 +1,126 @@
+name: VOXLIVE 0.15.6 Night interface Android preview
+on:
+  push:
+    branches:
+      - codex/voxlive-night-preview
+
+permissions:
+  contents: write
+
+jobs:
+  signed-test-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Verify 0.15.6 candidate (never build main)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/voxlive-night-preview"
+          grep -q "applicationId 'com.voxlive.app.preview'" app/build.gradle
+          grep -q "versionCode 36" app/build.gradle
+          grep -q "versionName '0.15.6'" app/build.gradle
+      - name: Use existing VOXLIVE Firebase Android configuration
+        shell: bash
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64"
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open('app/google-services.json',encoding='utf8') as f: cfg=json.load(f)
+          assert cfg.get('project_info',{}).get('project_id')=='voxlive-9be45', 'Wrong Firebase project'
+          clients=[c for c in cfg.get('client',[]) if c.get('client_info',{}).get('android_client_info',{}).get('package_name')=='com.voxlive.app.preview']
+          assert clients, 'Missing Android preview package'
+          assert any(o.get('client_type')==3 for c in clients for o in c.get('oauth_client',[])), 'Missing Google web OAuth client'
+          print('Firebase project, Android package, and Google web OAuth validated.')
+          PY
+      - name: Run VOXLIVE existing automated tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix functions
+          node --test tests/*.test.js functions/tests/*.test.js
+      - name: Build release APK using current Firebase config
+        shell: bash
+        env:
+          VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleRelease
+      - name: Sign using existing owner signing key; verify certificate and version
+        shell: bash
+        env:
+          VOXLIVE_KEYSTORE_B64: ${{ secrets.VOXLIVE_KEYSTORE_B64 }}
+          VOXLIVE_KS_PASS: ${{ secrets.VOXLIVE_KS_PASS }}
+          VOXLIVE_KEY_PASS: ${{ secrets.VOXLIVE_KEY_PASS }}
+          VOXLIVE_KEY_ALIAS: ${{ secrets.VOXLIVE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$VOXLIVE_KEYSTORE_B64"
+          test -n "$VOXLIVE_KS_PASS"
+          test -n "$VOXLIVE_KEY_PASS"
+          test -n "$VOXLIVE_KEY_ALIAS"
+          umask 077
+          key="$RUNNER_TEMP/voxlive-signing.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$VOXLIVE_KEYSTORE_B64" | base64 --decode > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          test -x "$signer"
+          test -x "$aapt"
+          unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$unsigned"
+          "$signer" sign \
+            --ks "$key" \
+            --ks-key-alias "$VOXLIVE_KEY_ALIAS" \
+            --ks-pass env:VOXLIVE_KS_PASS \
+            --key-pass env:VOXLIVE_KEY_PASS \
+            --out VOXLIVE-0.15.6-night.apk "$unsigned"
+          "$signer" verify --verbose --print-certs VOXLIVE-0.15.6-night.apk > "$RUNNER_TEMP/verify.txt"
+          cat "$RUNNER_TEMP/verify.txt"
+          # Must equal the signing certificate of the already-distributed 0.14.7 APK.
+          grep -Eiq 'certificate SHA-256 digest: a17b82a2b0b8f821d6d97b65c5a5e2d4c7dedfa5e81497d703a41ac40408faa4' "$RUNNER_TEMP/verify.txt"
+          "$aapt" dump badging VOXLIVE-0.15.6-night.apk > "$RUNNER_TEMP/package.txt"
+          grep -q "name='com.voxlive.app.preview'" "$RUNNER_TEMP/package.txt"
+          grep -q "versionCode='36'" "$RUNNER_TEMP/package.txt"
+          grep -q "versionName='0.15.6'" "$RUNNER_TEMP/package.txt"
+          unzip -l VOXLIVE-0.15.6-night.apk > "$RUNNER_TEMP/apk-files.txt"
+          for file in index.html app.js workspace.js style.css; do
+            grep -q "assets/owner/$file" "$RUNNER_TEMP/apk-files.txt"
+          done
+          grep -q 'assets/owner/mobile.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/voxlive-mobile.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/voxlive-selected.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/covers/voxlive-brand.webp' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/covers/voxlive-welcome.webp' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/voxlive-night.css' "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/covers/orbit-room.webp' "$RUNNER_TEMP/apk-files.txt"
+          sha256sum VOXLIVE-0.15.6-night.apk
+      - name: Publish a prerelease with a DIRECT APK download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="v0.15.6-night-${GITHUB_SHA:0:7}"
+          gh release create "$tag" VOXLIVE-0.15.6-night.apk \
+            --target "$GITHUB_SHA" \
+            --title "VOXLIVE 0.15.6 Android TEST APK" \
+            --notes "VOXLIVE 0.15.6 Android test APK with the night interface and the updated voice-room toolbar. Uses the original Android signing certificate and Firebase project." \
+            --prerelease --latest=false
+          gh release view "$tag" --json assets --jq '.assets[] | select(.name=="VOXLIVE-0.15.6-night.apk") | .url'

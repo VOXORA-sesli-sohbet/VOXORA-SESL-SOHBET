@@ -15,9 +15,13 @@ function draw(){
  el('stage-mic-requests').hidden=!canModerate();
  el('stage-mic-requests').textContent='✋ '+queue.length;
  el('stage-mic-request').disabled=!room||(!allowed()&&request==='pending');
- el('stage-mic-request').textContent=allowed()?'Koltuğa geç':request==='pending'?'Onay bekleniyor':'El kaldır';
+ var requestButton=el('stage-mic-request');
+ requestButton.title=allowed()?'Koltuğa geç':request==='pending'?'Onay bekleniyor':'El kaldır';
+ requestButton.setAttribute('aria-label',requestButton.title);
  el('voice-toggle-mic').disabled=!connected||(!allowed()&&!mic);
- el('voice-toggle-mic').textContent=mic?'Mikrofonu kapat':allowed()?'Mikrofonu aç':'Mikrofon kapalı';
+ var micButton=el('voice-toggle-mic');
+ micButton.title=mic?'Mikrofonu kapat':allowed()?'Mikrofonu aç':'Mikrofon kapalı';
+ micButton.setAttribute('aria-label',micButton.title);
 }
 function popup(title){
  el('stage-overlay').hidden=false;el('stage-dialog-title').textContent=title;

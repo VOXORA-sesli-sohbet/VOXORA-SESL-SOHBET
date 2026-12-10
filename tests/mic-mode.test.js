@@ -6,6 +6,7 @@ class Element {
  constructor(){this.children=[];this.listeners={};this.textContent='';this.disabled=false;this.hidden=false;}
  addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)}
  trigger(name='click'){for(const fn of this.listeners[name]||[])fn({stopImmediatePropagation(){}})}
+ setAttribute(){}
  appendChild(x){this.children.push(x);return x}
  replaceChildren(...x){this.children=x}
 }
