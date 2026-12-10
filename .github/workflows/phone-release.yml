@@ -7,6 +7,9 @@ on:
         type: choice
         required: true
         options: [cloud-init, signed-apk, signing-fingerprints, firestore, direct-apk, render-firebase]
+      signed_run_id:
+        description: Successful main signed-apk run ID (direct-apk only)
+        type: string
       provider:
         description: VPS provider (cloud-init only)
         type: choice
@@ -71,6 +74,7 @@ jobs:
           VOXLIVE_VOICE_TOKEN_URL: ${{ secrets.VOXLIVE_VOICE_TOKEN_URL }}
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
           npm ci --prefix functions
           node --test tests/*.test.js functions/tests/*.test.js
           if [[ -z "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]]; then
@@ -111,6 +115,14 @@ jobs:
           signing_dir=$(mktemp -d)
           trap 'rm -rf "$signing_dir"' EXIT
           printf '%s' "$VOXLIVE_KEYSTORE_B64" | base64 --decode > "$signing_dir/key.jks"
+          if ! keytool -exportcert -keystore "$signing_dir/key.jks" \
+              -alias "$VOXLIVE_KEY_ALIAS" -storepass:env VOXLIVE_KS_PASS \
+              -file "$signing_dir/certificate.der" > "$signing_dir/keytool.log" 2>&1; then
+            echo "::error::Cannot read the existing release certificate. Check the signing secrets."
+            exit 1
+          fi
+          python3 scripts/verify_release.py firebase --config app/google-services.json \
+            --certificate "$signing_dir/certificate.der"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           test -x "$signer"
           "$signer" sign --ks "$signing_dir/key.jks" --ks-key-alias "$VOXLIVE_KEY_ALIAS" \
@@ -183,28 +195,40 @@ jobs:
       actions: read
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Verify the selected signed build before downloading
+        id: release-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNED_RUN_ID: ${{ inputs.signed_run_id }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_release.py source --repository "$GH_REPO" --run-id "$SIGNED_RUN_ID"
       - name: Download signed Android package
         uses: actions/download-artifact@v4
         with:
-          name: VOXLIVE-Signed-APK
-          run-id: 48090908587
+          artifact-ids: ${{ steps.release-source.outputs.artifact_id }}
+          run-id: ${{ steps.release-source.outputs.run_id }}
+          path: release-download
+          merge-multiple: true
           github-token: ${{ github.token }}
       - name: Publish APK as a direct download
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.release-source.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.release-source.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.release-source.outputs.commit }}
         run: |
           set -euo pipefail
-          tag=v0.14.5
-          commit=1cdb078
-          commit=$(gh api "repos/$GH_REPO/commits/$commit" --jq '.sha')
-          test -s VOXLIVE.apk
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" VOXLIVE.apk
+          test -s release-download/VOXLIVE.apk
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-download/VOXLIVE.apk
           else
-            gh release create "$tag" VOXLIVE.apk --target "$commit" \
-              --title 'VOXLİVE 0.14.5 Android' \
-              --notes 'İmzalı Android kurulum dosyası. Sunucu bağlantısı doğrulaması sürüyor.' \
+            gh release create "$RELEASE_TAG" release-download/VOXLIVE.apk --target "$RELEASE_COMMIT" \
+              --title "VOXLİVE $RELEASE_VERSION Android" \
+              --notes "İmzalı Android kurulum dosyası. Kaynak commit: $RELEASE_COMMIT. Fiziksel cihaz testleri ayrıca doğrulanmalıdır." \
               --prerelease --latest=false
           fi
 
