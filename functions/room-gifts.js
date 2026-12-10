@@ -3,16 +3,17 @@
 const {banActive}=require('./account-access');
 const {pkGiftScore}=require('./room-pk');
 const {qualifiedTier}=require('./vip-tier');
+const {eventScores}=require('./gift-events');
 
 const docId=/^[A-Za-z0-9]{20}$/;
 const uidId=/^[A-Za-z0-9_-]{1,128}$/;
 const requestId=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 async function sendRoomGift({db,uid,input,at,check,peopleInRoom}) {
-  const {id,roomId,giftId,recipient,coins,diamonds}=input;
+  const {id,roomId,giftId,recipient,coins,diamonds,quantity=1}=input;
   check(typeof id==='string' && requestId.test(id) && typeof roomId==='string' && docId.test(roomId) &&
     typeof giftId==='string' && docId.test(giftId) && typeof recipient==='string' && uidId.test(recipient) &&
-    uid!==recipient && Number.isSafeInteger(coins) && coins>0 && Number.isSafeInteger(diamonds) && diamonds>0,
+    uid!==recipient && Number.isSafeInteger(quantity) && quantity>=1 && quantity<=99 && Number.isSafeInteger(coins) && coins>0 && Number.isSafeInteger(diamonds) && diamonds>0,
     'Oda, hediye ve alıcı bilgilerini kontrol et.');
   const room=db.doc('rooms/'+roomId);
   const senderWallet=db.doc('coinWallets/'+uid);
@@ -23,7 +24,7 @@ async function sendRoomGift({db,uid,input,at,check,peopleInRoom}) {
     if(!record.exists)return null;
     check(record.get('type')==='gift_sent' && record.get('roomId')===roomId &&
       record.get('giftId')===giftId && record.get('recipient')===recipient &&
-      record.get('amount')===-coins && record.get('diamonds')===diamonds,
+      record.get('amount')===-coins && record.get('diamonds')===diamonds && (record.get('quantity')??1)===quantity,
     'Bu işlem kimliği başka bir harekete ait.',409);
     return {id,coins,diamonds,balance:record.get('balance')};
   }
@@ -48,7 +49,7 @@ async function sendRoomGift({db,uid,input,at,check,peopleInRoom}) {
     }
     check(member.get('eligible')===true && !banActive(senderBan) && !banActive(recipientBan),
       'Bu hesaplar arasında hediye gönderilemiyor.',403);
-    check(gift.exists && gift.get('amount')===coins && gift.get('diamondReward')===diamonds,
+    check(gift.exists && gift.get('amount')*quantity===coins && gift.get('diamondReward')*quantity===diamonds,
       'Hediye artık bu fiyatla gönderilemiyor. Kataloğu yeniden aç.',409);
     if(gift.get('category')==='vip'){
       const tiers=await tx.get(db.collection('publishedMembershipCatalog').where('kind','in',['vip','svip']).limit(50));
@@ -61,11 +62,22 @@ async function sendRoomGift({db,uid,input,at,check,peopleInRoom}) {
     const balance=before-coins,newDiamonds=previousDiamonds+diamonds;
     check(Number.isSafeInteger(previousDiamonds) && previousDiamonds>=0 && Number.isSafeInteger(newDiamonds),
       'Elmas bakiyesi işlem aralığının dışında.',409);
-    const score=await pkGiftScore(db,tx,roomId,recipient,coins,Date.now());
+    const now=Date.now();
+    const activity=room.collection('messages').doc();
+    const score=await pkGiftScore(db,tx,roomId,recipient,coins,now);
+    const events=await eventScores(db,tx,giftId,recipient,(gift.get('eventPoints')??0)*quantity,now);
+    for(const {ref,...result} of events){
+      check(Number.isSafeInteger(result.points),'Etkinlik puanı işlem aralığının dışında.',409);
+      tx.set(ref,result);
+    }
     if(score)tx.update(score.ref,{[score.field]:score.value});
-    const giftInfo={giftId,roomId,name:gift.get('name'),at};
+    const giftInfo={giftId,roomId,name:gift.get('name'),quantity,at};
+    tx.create(activity,{senderId:uid,text:'🎁 '+quantity+' × '+giftInfo.name,
+      giftAnimation:gift.get('animationUrl')??'',createdAt:at});
     tx.set(senderWallet,{balance,updatedAt:at},{merge:true});
-    tx.set(receiverWallet,{balance:newDiamonds,updatedAt:at},{merge:true});
+    const charisma=(diamondWallet.get('charisma')??0)+diamonds;
+    check(Number.isSafeInteger(charisma),'Karizma puanı işlem aralığının dışında.',409);
+    tx.set(receiverWallet,{balance:newDiamonds,charisma,updatedAt:at},{merge:true});
     tx.create(sent,{...giftInfo,type:'gift_sent',amount:-coins,balance,diamonds,recipient});
     tx.create(receiverWallet.collection('entries').doc(uid+'_'+id),
       {...giftInfo,type:'gift_received',amount:diamonds,balance:newDiamonds,sender:uid});
