@@ -197,6 +197,11 @@
     setView(view) {
       if (page === view) return;
       if (page === 'messages') bridge()?.closeThreads();
+      if (page === 'wallet') {
+        el('wallet-history').open=false;
+        el('wallet-history-list').replaceChildren();
+        el('wallet-coins').textContent=el('wallet-diamonds').textContent='—';
+      }
       page = view;
       revision++;
       selected = null;
@@ -221,7 +226,10 @@
         el('mobile-partner-status').textContent='';
         el('wallet-history').open=false;
         el('wallet-history-list').replaceChildren();
+      }
+      if(view==='profile'||view==='wallet'){
         if(bridge())loadAccountBalance();
+        if(view==='wallet')el('wallet-history').open=true;
       }
       if (view === 'messages' && bridge()) bridge().listThreads();
     }
@@ -230,18 +238,20 @@
   async function loadAccountBalance(){
     const current=revision,control=el('refresh-account-balance');
     const balance=el('account-balance'),level=el('account-level');
-    if(control.disabled)return;
     control.disabled=true;
+    el('wallet-coins').textContent=el('wallet-diamonds').textContent='—';
     balance.textContent='Bakiye yükleniyor…';
     level.textContent='Üyelik seviyesi · —';
     try{
       const data=await request('wallet');
-      if(revision!==current||page!=='profile')return;
-      balance.textContent=data.balance.toLocaleString('tr')+' coin · '+(data.diamonds??0).toLocaleString('tr')+' elmas';
+      if(revision!==current)return;
+      el('wallet-coins').textContent=(data.balance??0).toLocaleString('tr-TR');
+      el('wallet-diamonds').textContent=(data.diamonds??0).toLocaleString('tr-TR');
+      balance.textContent='';
       if(data.level!==null)level.textContent='Üyelik seviyesi · '+data.level;
     }catch{
       if(revision===current)balance.textContent='Bakiye alınamadı. Tekrar dene.';
-    }finally{control.disabled=false;}
+    }finally{if(revision===current)control.disabled=false;}
   }
 
   let dealerId=null,dealerMovement;
@@ -324,7 +334,7 @@
     label(host,'İşlemler yükleniyor…');
     try{
       const data=await request('walletHistory');
-      if(revision!==current||page!=='profile')return;
+      if(revision!==current||page!=='wallet')return;
       const items=[...(data.coins||[]).map(item=>({...item,unit:'coin'})),
         ...(data.diamonds||[]).map(item=>({...item,unit:'elmas'}))];
       items.sort((a,b)=>(b.time??0)-(a.time??0));

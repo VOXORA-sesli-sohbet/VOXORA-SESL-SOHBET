@@ -240,13 +240,14 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <link rel="stylesheet" href="room-stage.css">
 <link rel="stylesheet" href="app-style.css">
 <link rel="stylesheet" href="voxlive-mobile.css">
+<link rel="stylesheet" href="voxlive-selected.css">
 </head>
 <body>
 <main>
 <header class="top"><div class="brand">VOX<span>LİVE</span></div><button type="button" id="dev-voice-open" class="outline" hidden>SES DENEME</button><span class="mode">DEMO</span></header>
 <section class="view" id="view-home">
  <div class="discover-header">
-  <h1 class="discover-title">Keşfet</h1>
+  <h1 class="discover-title discover-wordmark"><img src="covers/voxlive-brand.webp" alt=""> <span>VOXLİVE</span></h1>
   <button type="button" id="discover-rooms">Odalar</button>
   <button type="button" id="discover-broadcast">Yayın</button>
   <a href="#moments-title">Anlar</a>
@@ -258,13 +259,18 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <h2 id="app-announcement-title">VOXLİVE duyurusu</h2>
   <p id="app-announcement-text" aria-live="polite"></p>
  </section>
- <section class="discover-room-banner" aria-labelledby="discover-room-title">
-  <div>
-   <h2 id="discover-room-title">Sesli odalar</h2>
-   <p>Sohbete katıl, mikrofonu aç.</p>
-   <button type="button" class="discover-room-cta" id="discover-voice-cta">Odaları keşfet</button>
-  </div>
- </section>
+ <button type="button" class="vip-discover-banner" id="discover-vip" aria-label="VIP seviyelerini aç">
+  <img src="icons/crown.svg" alt="">
+  <strong>Ayrıcalıklarını Keşfet</strong>
+  <span>VIP 1–15 Seviye</span>
+ </button>
+ <nav class="discover-shortcuts" aria-label="Keşfet kısayolları">
+  <button type="button" id="discover-voice-cta"><img class="ui-icon" src="icons/microphone.svg" alt="">Odalar</button>
+  <button type="button" id="discover-live-cta"><img class="ui-icon" src="icons/video.svg" alt="">Canlı Yayın</button>
+  <button type="button" data-open-view="region"><img class="ui-icon" src="icons/world.svg" alt="">Bölge</button>
+  <button type="button" data-open-view="wallet"><img class="ui-icon" src="icons/wallet.svg" alt="">Cüzdan</button>
+ </nav>
+ <header class="discover-list-head"><h2>Önerilen Odalar</h2><button type="button" data-open-view="rooms">Tümü ›</button></header>
  <div class="category-row" aria-label="Oda konuları">
   <button type="button" class="category-tile active" id="top-all" data-category="all" aria-pressed="true">Tümü</button>
   <button type="button" class="category-tile" data-category="chat" aria-pressed="false">Sohbet</button>
@@ -294,17 +300,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <span><strong>Gece Sohbeti</strong><small>Örnek oda · Çevrimdışı</small></span>
    <img class="ui-icon" src="icons/chevron-right.svg" alt="" aria-hidden="true">
  </summary>
- <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
-  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
-  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
-  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
-  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
-  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
-  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
-  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
-  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
- </div>
- <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
  <h2 class="lobby-title">👑 Öne çıkan demo odalar <span style="font-size:11px;color:#9a7b5a;font-weight:500">· Çevrimdışı demo</span></h2>
  <div id="featured"></div>
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
@@ -319,6 +314,22 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </form>
   <div id="moment-results" aria-live="polite"></div>
  </section>
+</section>
+<section class="view" id="view-region" aria-labelledby="region-title">
+ <header class="reference-page-heading"><button type="button" class="outline" data-open-view="home" aria-label="Keşfet’e dön">‹</button><h1 id="region-title">Ülke / Bölge Seç</h1></header>
+ <div class="region-mark"><img src="icons/world.svg" alt=""></div>
+ <div class="regions" id="regions" aria-label="Türk dünyası bölge seçimi">
+  <button type="button" class="active" data-region="global"><span class="flag">🌐</span>Global</button>
+  <button type="button" data-region="tr"><span class="flag">🇹🇷</span>Türkiye</button>
+  <button type="button" data-region="az"><span class="flag">🇦🇿</span>Azerbaycan</button>
+  <button type="button" data-region="kz"><span class="flag">🇰🇿</span>Kazakistan</button>
+  <button type="button" data-region="kg"><span class="flag">🇰🇬</span>Kırgızistan</button>
+  <button type="button" data-region="uz"><span class="flag">🇺🇿</span>Özbekistan</button>
+  <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
+  <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
+ </div>
+ <p id="region-selection-note" class="mini">🌐 Global</p>
+ <button type="button" class="primary" data-open-view="home">Devam et</button>
 </section>
 <section class="view" id="view-rooms">
   <div class="rooms-heading"><h1>Odalar</h1>
@@ -530,7 +541,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div id="social-notifications"></div>
 </section>
 <section class="view" id="view-profile">
-  <h1 class="stage-sr">Profil</h1>
+  <h1 class="profile-view-heading">Profilim</h1>
   <section class="profile-summary" aria-label="Hesap kartım">
     <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
     <div class="profile-identity">
@@ -557,7 +568,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
    <img class="ui-icon" src="icons/chevron-right.svg" alt="">
   </button>
   <section class="profile-benefits" aria-label="Cüzdan ve üyelik">
-    <a href="#profile-wallet-title"><span><strong>Coin</strong><small>Hesap bakiyesi</small></span><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"></a>
+    <button type="button" data-open-view="wallet"><span><strong>Cüzdan</strong><small>Coin ve elmas</small></span><img class="ui-icon" src="icons/coin.svg" alt=""></button>
     <button type="button" data-benefit="vip"><span><strong>VIP Merkezi</strong></span><img class="ui-icon" src="icons/crown.svg" alt=""></button>
     <button type="button" data-benefit="svip"><span><strong>SVIP</strong></span><img class="ui-icon" src="icons/crown.svg" alt=""></button>
     <button type="button" data-benefit="nobility"><span><strong>Soyluluk</strong></span><img class="ui-icon" src="icons/trophy.svg" alt=""></button>
@@ -590,7 +601,8 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
     <button type="button" id="profile-discovery-open"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"><span>Keşfet</span></button>
     <a href="#blocked-members-title"><img class="ui-icon" src="icons/shield-check.svg" alt="" aria-hidden="true"><span>Engellenenler</span></a>
-    <a href="#profile-wallet-title"><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"><span>Cüzdan</span></a>
+    <button type="button" data-open-view="wallet"><img class="ui-icon" src="icons/wallet.svg" alt=""><span>Cüzdan</span></button>
+    <button type="button" data-open-view="region"><img class="ui-icon" src="icons/world.svg" alt=""><span>Ülke / Bölge</span></button>
     <a href="#account-level" id="profile-level-open"><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"><span>Seviye</span></a>
     <button type="button" id="profile-live-open"><img class="ui-icon" src="icons/video.svg" alt="" aria-hidden="true"><span>Yayın</span></button>
     <a href="#profile-settings"><img class="ui-icon" src="icons/settings.svg" alt="" aria-hidden="true"><span>Ayarlar</span></a>
@@ -635,16 +647,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p class="mini">Bu cihazda engellediğin üyelerin mesajları gizlenir ve sesi sana ulaşmaz.</p>
     <div id="profile-blocked-members" aria-live="polite"></div>
   </section>
-  <section class="profile-wallet" aria-labelledby="profile-wallet-title">
-    <h2 id="profile-wallet-title">Cüzdan</h2>
-    <p id="account-balance" aria-live="polite">—</p>
-    <button type="button" class="outline" id="refresh-account-balance">Bakiyeyi yenile</button>
-    <details id="wallet-history"><summary>Son işlemler</summary><div id="wallet-history-list" aria-live="polite"></div></details>
-    <div class="panel offline-only">
-      <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
-      <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
-    </div>
-  </section>
   <p id="account-level" aria-live="polite">Üyelik seviyesi · —</p>
   <details class="profile-details offline-only"><summary>Seviye <em>Demo</em> ve rozet</summary>
     <p><b id="profile-level">Seviye 1</b> · <b id="profile-badge">Yeni Üye</b> · <span id="profile-charisma">Karizma henüz aktif değil</span></p>
@@ -672,6 +674,21 @@ body:not(.auth-verified) main{padding-bottom:24px}
   </div>
   <div class="note offline-only"><b>OWNER hesabı oluşturulmadı.</b> Gerçek kullanıcı ID'si, şifreyle giriş, VIP, coin, hediye ve yönetim yetkileri internet sunucusuna bağlanınca açılacak.</div>
 </section>
+  <section class="view" id="view-wallet" aria-labelledby="profile-wallet-title">
+    <header class="reference-page-heading"><button type="button" class="outline" data-open-view="profile" aria-label="Profile dön">‹</button><h1 id="profile-wallet-title">Cüzdanım</h1></header>
+    <div class="wallet-balance-card">
+      <div><img class="ui-icon" src="icons/coin.svg" alt=""><span>Coin <strong id="wallet-coins">—</strong></span></div>
+      <div><span class="wallet-diamond" aria-hidden="true">💎</span><span>Elmas <strong id="wallet-diamonds">—</strong></span></div>
+    </div>
+    <p id="account-balance" class="mini" aria-live="polite"></p>
+    <button type="button" class="outline" id="wallet-dealer">Bayi ile yükle</button>
+    <button type="button" class="outline" id="refresh-account-balance">Bakiyeyi yenile</button>
+    <details id="wallet-history"><summary>Son işlemler</summary><div id="wallet-history-list" aria-live="polite"></div></details>
+    <div class="panel offline-only">
+      <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
+      <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
+    </div>
+  </section>
 <section class="view" id="view-admin">
   <button class="back" type="button" id="admin-back">‹ Profile dön</button>
   <h1>Banner Stüdyosu</h1>
@@ -746,18 +763,18 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <section class="view active" id="view-login" aria-labelledby="login-heading">
  <div class="welcome-screen" id="welcome-screen">
   <header class="welcome-brand">
-   <span class="welcome-mark"><img src="icons/microphone.svg" alt=""></span>
-   <h1 id="login-heading">VOX<span>LİVE</span></h1>
+   <img class="selected-login-logo" src="covers/voxlive-brand.webp" alt="" width="176" height="147">
+   <h1 id="login-heading">VOXLİVE</h1>
+   <p>Sesli Sohbet · Canlı Yayın · Arkadaşlık</p>
   </header>
-  <figure class="welcome-visual">
-   <img src="covers/room-chat.webp" alt="" width="240" height="240" fetchpriority="high">
+  <figure class="selected-login-wave">
+   <img src="covers/voxlive-welcome.webp" alt="" width="274" height="124">
   </figure>
-  <div class="welcome-copy">
-   <h2>Sesli odalarda buluş</h2>
-   <p>Sohbete katıl, odanı aç veya canlı yayınları izle.</p>
+  <div class="selected-login-providers">
+   <button id="welcome-start" class="primary" type="button"><img class="ui-icon" src="icons/google.svg" alt="">Google ile Giriş Yap</button>
+   <button id="welcome-phone" class="primary" type="button"><img class="ui-icon" src="icons/phone.svg" alt="">Telefon Numarası ile Giriş</button>
   </div>
-  <button id="welcome-start" class="primary" type="button">Hemen başla<img class="ui-icon" src="icons/chevron-right.svg" alt=""></button>
- </div>
+  <p class="selected-adult-note"><img class="ui-icon" src="icons/shield-check.svg" alt="">VOXLİVE 18 yaş ve üzeri içindir.</p> </div>
  <div class="signin-screen" id="signin-screen" hidden>
   <button type="button" id="signin-back" class="outline" aria-label="Karşılama ekranına dön">
    <img class="ui-icon" src="icons/chevron-right.svg" alt="">
@@ -818,7 +835,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
 <nav class="nav" aria-label="Uygulama menüsü">
 <button type="button" class="active" data-target="home"><img class="ico ui-icon" src="icons/home.svg" alt="" aria-hidden="true">Keşfet</button>
 <button type="button" data-target="rooms"><img class="ico ui-icon" src="icons/microphone.svg" alt="" aria-hidden="true">Odalar</button>
-<button type="button" data-target="broadcast"><img class="ico ui-icon" src="icons/video.svg" alt="" aria-hidden="true">Yayın</button>
+<button type="button" class="nav-create" data-target="broadcast" aria-label="Canlı Yayın"><span>+</span></button>
 <button type="button" data-target="messages"><img class="ico ui-icon" src="icons/messages.svg" alt="" aria-hidden="true">Mesajlar</button>
 <button type="button" data-target="profile"><img class="ico ui-icon" src="icons/user.svg" alt="" aria-hidden="true">Profil</button>
 </nav>
@@ -1037,12 +1054,13 @@ function show(page){
  if(!authReady && page!=='registration')page='login';
  else if(page==='login')page='home';
  document.body.classList.toggle('in-live-stage',page==='live-room');
+ document.body.classList.toggle('selected-login-active',page==='login');
  if(page!=='live-room')document.body.classList.remove('in-broadcast-stage');
  if(window.VOXLIVELiveUI)window.VOXLIVELiveUI.setView(page);
  if(window.VOXLIVECommunityUI)window.VOXLIVECommunityUI.setView(page);
  document.querySelectorAll('.view').forEach(function(node){node.classList.toggle('active',node.id==='view-'+page);});
  document.querySelectorAll('.nav button').forEach(function(node){
-  var active=node.getAttribute('data-target')===((page==='room'||page==='live-room')?'rooms':page);
+  var active=node.getAttribute('data-target')===((page==='room'||page==='live-room')?'rooms':page==='wallet'||page==='region'?'profile':page);
   node.classList.toggle('active',active);
   if(active)node.setAttribute('aria-current','page');
   else node.removeAttribute('aria-current');
@@ -1072,9 +1090,10 @@ function createRoomButton(room,rank){
 var lobbyRegion=state.previewRegion, lobbyCategory='all';
 function refreshRegionControls(){
  document.querySelectorAll('#regions button').forEach(function(x){
-  x.classList.toggle('active',x.getAttribute('data-region')===lobbyRegion);
+  var active=x.getAttribute('data-region')===lobbyRegion;
+  x.classList.toggle('active',active);x.setAttribute('aria-pressed',active);
  });
- el('region-selection-note').textContent=regionLabels[lobbyRegion]+' · Canlı yazışma ve demo odaları bölgeye göre filtrelenir.';
+ el('region-selection-note').textContent=regionLabels[lobbyRegion]+' · Odalar seçtiğin bölgeye göre gösterilir.';
 }
 function filteredLobbyRooms(all){
  return all.filter(function(room){
@@ -1153,7 +1172,11 @@ function showSignin(visible){
  if(visible)el('signin-title').focus();
  else el('welcome-start').focus();
 }
-el('welcome-start').addEventListener('click',function(){showSignin(true);});
+el('welcome-start').addEventListener('click',function(){showSignin(true);el('google-signin').click();});
+el('welcome-phone').addEventListener('click',function(){
+ showSignin(true);
+ if(el('phone-login').hidden)el('phone-signin').click();
+});
 el('signin-back').addEventListener('click',function(){
  closePhoneLogin();
  showSignin(false);
@@ -1192,6 +1215,16 @@ window.voxliveAnnouncement=function(value){
  el('app-announcement-text').textContent=message;
  el('app-announcement').hidden=!message;
 };
+document.querySelectorAll('[data-open-view]').forEach(function(control){
+ control.addEventListener('click',function(){show(control.getAttribute('data-open-view'));});
+});
+el('discover-vip').addEventListener('click',function(){
+ show('profile');document.querySelector('[data-benefit="vip"]').click();
+});
+el('discover-live-cta').addEventListener('click',function(){show('broadcast');});
+el('wallet-dealer').addEventListener('click',function(){
+ show('profile');var panel=el('partner-center');panel.open=true;panel.scrollIntoView();
+});
 el('discover-voice-cta').addEventListener('click',function(){show('rooms');});
 el('discover-broadcast').addEventListener('click',function(){show('broadcast');});
 el('promo-open').addEventListener('click',function(){show('rooms');});

@@ -14,6 +14,7 @@
   var visibleRoomIds = [];
   var presence = null;
   var presenceCards = new Map();
+  var presenceBadges = new WeakMap();
   var view = '';
   var refreshTimer;
   var expiryTimer;
@@ -49,6 +50,8 @@
     (presenceCards.get(roomId)||[]).forEach(function(host){ renderPresenceCard(host,summary); });
   }
   function renderPresenceCard(host, summary) {
+    var live=presenceBadges.get(host);
+    if(live)live.hidden=summary?.videoLive!==true;
     host.replaceChildren();
     if (!summary || !Number.isInteger(summary.listeners) || summary.listeners < 0) {
       host.textContent = presence === null ? 'Dinleyici sayısı yükleniyor…' : 'Dinleyici sayısı alınamadı';
@@ -615,15 +618,24 @@
     meta.appendChild(category);
     body.appendChild(title);
     body.appendChild(meta);
+    var live;
+    if(room.mediaMode==='broadcast'){
+      live=document.createElement('span');
+      live.className='room-live-indicator';
+      live.textContent='CANLI';
+      live.hidden=presence?.[room.id]?.videoLive!==true;
+    }
     if (showPresence) {
       var info = document.createElement('small');
       info.className = 'live-room-presence';
       body.appendChild(info);
+      if(live)presenceBadges.set(info,live);
       if(!presenceCards.has(room.id))presenceCards.set(room.id,[]);
       presenceCards.get(room.id).push(info);
       renderPresenceCard(info,presence && presence[room.id]);
     }
     button.appendChild(cover);
+    if(live)button.appendChild(live);
     button.appendChild(body);
     button.addEventListener('click', function () {
       var native = bridge();
