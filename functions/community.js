@@ -232,11 +232,12 @@ async function runCommunity(db, user, input, time, services={}) {
     });
     return {deleted:true};
   }
-  if (action === 'createLockedRoom' || action === 'createMediaRoom') {
-    const mediaMode = action === 'createLockedRoom' ? 'voice' : input.mediaMode;
+  if (action === 'createRoom' || action === 'createLockedRoom' || action === 'createMediaRoom') {
+    const mediaMode = ['createRoom','createLockedRoom'].includes(action) ? 'voice' : input.mediaMode;
     requireValue(['voice','call','broadcast'].includes(mediaMode) &&
-      (action !== 'createMediaRoom' || mediaMode !== 'voice'),'Geçersiz medya türü.');
-    const locked = mediaMode !== 'broadcast' || Boolean(input.password);
+      (action !== 'createMediaRoom' || mediaMode !== 'voice') &&
+      (action !== 'createRoom' || mediaMode === 'voice'),'Geçersiz medya türü.');
+    const locked = action === 'createLockedRoom' || mediaMode === 'call' || Boolean(input.password);
     const capacity = mediaMode === 'call' ? 2 : input.capacity;
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     requireValue(name.length >= 2 && name.length <= 35 && countries.includes(input.region) &&
