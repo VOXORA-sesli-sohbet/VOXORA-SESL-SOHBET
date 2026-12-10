@@ -224,22 +224,36 @@
     var host=el('stage-overlay-content');
     host.replaceChildren();
     var roomId=activeRoomId,sender=accountUid();
-    var receiverLabel=document.createElement('label');
-    receiverLabel.textContent='Alıcı ';
+    var receiverLabel=document.createElement('div');
     receiverLabel.className='gift-recipient';
-    var recipient=document.createElement('select');
-    receiverLabel.appendChild(recipient);
-    voiceParticipants.filter(function(person){
+    receiverLabel.setAttribute('role','group');
+    receiverLabel.setAttribute('aria-label','Hediye alıcısı');
+    var recipients=voiceParticipants.filter(function(person){
       return voiceConnected&&person.uid&&!person.isSelf&&!blockedMembers.has(person.uid);
-    }).forEach(function(person){
-      var option=document.createElement('option');
-      option.value=person.uid;
-      option.textContent=person.name||'Üye';
-      recipient.appendChild(option);
     });
-    if(selected&&Array.from(recipient.options).some(function(option){return option.value===selected.uid;}))
-      recipient.value=selected.uid;
-    receiverLabel.hidden=!recipient.options.length;
+    var recipient=recipients.find(function(person){return person.uid===selected?.uid;})||recipients[0];
+    receiverLabel.hidden=!recipient;
+    recipients.forEach(function(person){
+      var option=document.createElement('button');
+      option.type='button';
+      option.className='gift-recipient-option';
+      option.setAttribute('aria-pressed',String(person===recipient));
+      var name=person.name||'Üye';
+      var avatar=document.createElement('span');
+      avatar.textContent=name.slice(0,1).toLocaleUpperCase('tr');
+      avatar.setAttribute('aria-hidden','true');
+      var caption=document.createElement('small');
+      caption.textContent=name;
+      option.append(avatar,caption);
+      option.addEventListener('click',function(){
+        recipient=person;
+        Array.from(receiverLabel.children).forEach(function(item){
+          item.setAttribute('aria-pressed',String(item===option));
+        });
+        updateTotal();
+      });
+      receiverLabel.append(option);
+    });
     var controls=document.createElement('div');
     controls.className='stage-gift-filters';
     controls.setAttribute('aria-label','Hediye kategorileri');
@@ -254,7 +268,7 @@
     var quantity=document.createElement('input');
     quantity.type='number';quantity.min=1;quantity.max=99;quantity.step=1;quantity.value=1;
     quantityLabel.append(quantity);
-    quantityLabel.hidden=!recipient.options.length;
+    quantityLabel.hidden=!recipient;
     host.append(receiverLabel,controls,grid,notice);
     var footer=document.createElement('div');
     footer.className='gift-sheet-footer';
@@ -273,22 +287,19 @@
     function updateTotal(){
       var valid=quantity.checkValidity()&&quantity.value;
       total.textContent=chosen&&valid?(chosen.amount*quantity.valueAsNumber).toLocaleString('tr')+' coin':'Hediye seç';
-      sendButton.disabled=giftSending||!chosen||!valid||!recipient.value;
+      sendButton.disabled=giftSending||!chosen||!valid||!recipient;
     }
     sendButton.addEventListener('click',function(){if(chosen)void send(chosen,sendButton);});
     quantity.addEventListener('input',updateTotal);
-    recipient.addEventListener('change',updateTotal);
 
     function current(){return host.contains(grid)&&!el('stage-overlay').hidden&&activeRoomId===roomId&&accountUid()===sender;}
     async function send(gift,button){
-      var target=recipient.value;
+      var target=recipient?.uid;
       if(giftSending||!current()||!target||!voiceConnected)return;
       if(!quantity.checkValidity()||!quantity.value){notice.textContent='1 ile 99 arasında adet gir.';return;}
       var count=quantity.valueAsNumber;
       var coins=gift.amount*count,diamonds=gift.diamondReward*count;
       if(walletBalance!==null&&coins>walletBalance){notice.textContent='Coin bakiyen yetersiz.';return;}
-      var name=recipient.selectedOptions[0]?.textContent||'Üye';
-      if(!window.confirm(name+' adlı üyeye '+count+' × '+gift.name+' gönderilsin mi? '+coins.toLocaleString('tr')+' coin harcanır.'))return;
       var key=[sender,roomId,target,gift.id,coins,diamonds,count].join(':');
       var id=pendingGiftIds.get(key)||window.VOXLIVECommunityUI.transactionId();
       pendingGiftIds.set(key,id);
@@ -364,15 +375,16 @@
         if(!groups.has(category))groups.set(category,{name:categories[category],items:[]});
         groups.get(category).items.push(item);
       });
-      groups.forEach(function(group){
+      var orderedGroups=Object.values(categories).map(function(name){return Array.from(groups.values()).find(function(group){return group.name===name;});}).filter(Boolean);
+      orderedGroups.forEach(function(group){
         var button=document.createElement('button');
         button.type='button';
         button.textContent=group.name;
         button.addEventListener('click',function(){showGroup(group);});
         controls.appendChild(button);
       });
-      if(groups.size)showGroup(groups.values().next().value);
-      notice.textContent=!recipient.options.length?'Hediye göndermek için ses kanalında başka bir üye olmalı.':
+      if(orderedGroups.length)showGroup(orderedGroups[0]);
+      notice.textContent=!recipient?'Hediye göndermek için ses kanalında başka bir üye olmalı.':
         result.items.some(function(item){return item.amount>0&&item.diamondReward>0;})?'':'Gönderime açık hediye yok.';
     }).catch(function(error){if(current())notice.textContent=error.message;});
   }

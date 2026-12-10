@@ -268,3 +268,36 @@ body.in-live-stage { background: radial-gradient(ellipse at 65% 28%,#332052,#160
   background:#392254ee;
   text-align:center;
 }
+
+#view-live-room [data-kind="gifts"] .gift-recipient {
+  overflow:auto;
+  gap:8px;
+  scrollbar-width:thin;
+  padding:0 1px 6px;
+}
+#view-live-room [data-kind="gifts"] .gift-recipient-option {
+  display:grid;
+  justify-items:center;
+  flex:0 0 66px;
+  min-width:0;
+  gap:3px;
+  color:#f7efff;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:14px;
+  padding:5px 4px;
+}
+#view-live-room [data-kind="gifts"] .gift-recipient-option[aria-pressed=true] {
+  background:#382557;
+  border-color:#9f75e6;
+}
+.gift-recipient-option span {
+  display:grid;
+  width:34px;
+  height:34px;
+  place-items:center;
+  border:1px solid #cba8ff;
+  border-radius:50%;
+  background:#68439c;
+}
+.gift-recipient-option small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

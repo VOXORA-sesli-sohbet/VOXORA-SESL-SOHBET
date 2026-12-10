@@ -251,7 +251,9 @@ public final class OwnerActivity extends Activity {
 
     private void handleResult(int id, String action, boolean ok, JSONObject data) {
         if (currentAccount() == null || isFinishing()) return;
-        if (!"session".equals(action) && !ok && "Bu işlem için yeniden giriş yap.".equals(data.optString("error"))) {
+        if (!"session".equals(action) && !ok
+                && ("recent_login_required".equals(data.optString("code"))
+                    || data.optString("error").contains("yeniden giriş yap"))) {
             recentLoginRequired = true;
             try {
                 data.put("needsRecentGoogle", true);
