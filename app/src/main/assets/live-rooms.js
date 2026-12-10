@@ -22,6 +22,13 @@
   var roomSort='new';
   var currentModerator=false;
   var minimized=false;
+  var counterTimer=null,counterEndsAt=0;
+  var roomEffects={entry:true,gift:true};
+  try{
+    var savedEffects=JSON.parse(localStorage.getItem('voxliveRoomEffects')||'{}');
+    roomEffects.entry=savedEffects.entry!==false;
+    roomEffects.gift=savedEffects.gift!==false;
+  }catch(_){}
   var presenceViews=['home','rooms','broadcast'];
 
   function refreshPresence() {
@@ -86,7 +93,7 @@
     var host=el('voice-seats');
     host.replaceChildren();
     // Listening to a voice room is not the same as taking a microphone seat.
-    var capacity = currentRoom && [2,4,8,12,16].includes(currentRoom.capacity) ? currentRoom.capacity : 8;
+    var capacity = currentRoom && [2,4,8,10,12,16].includes(currentRoom.capacity) ? currentRoom.capacity : 10;
     var speakers=voiceConnected?voiceParticipants.filter(function(person){
       return person && person.hasSeat;
     }).slice(0,capacity):[];
@@ -413,8 +420,8 @@
       }
       var name=field('input','Oda adı',room.name);name.required=true;name.minLength=2;name.maxLength=35;
       var announcement=field('textarea','Oda duyurusu',room.announcement||'');announcement.maxLength=200;
-      var capacity=room.mediaMode==='call'?null:field('select','Mikrofon sayısı (sonraki ses oturumunda)');
-      if(capacity)addOptions(capacity,[4,8,12,16].map(function(n){return [n,String(n)];}),room.capacity||8);
+      var capacity=room.mediaMode==='call'?null:field('select','Mikrofon koltuğu sayısı (sonraki ses oturumunda)');
+      if(capacity)addOptions(capacity,[4,8,10,12,16].map(function(n){return [n,String(n)];}),room.capacity||10);
       var cover=field('select','Oda kapağı');
       addOptions(cover,[['default','Varsayılan'],['night','Gece'],['chat','Sohbet'],['music','Müzik'],['game','Oyun']],room.cover||'default');
       var save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Kaydet';form.appendChild(save);
@@ -512,6 +519,118 @@
     void load();
   }
 
+  function postRoomNotice(text){
+    var native=bridge();
+    if(!native||!activeRoomId)return stageFeedback('Önce odaya katıl.');
+    native.sendMessage(activeRoomId,text.slice(0,240));
+  }
+
+  function updateGiftCounter(){
+    var button=el('gift-counter-action');
+    if(!button)return;
+    if(!counterEndsAt){
+      button.textContent='⏱ Hediye sayacı · 30 dakika';
+      return;
+    }
+    var left=Math.max(0,Math.ceil((counterEndsAt-Date.now())/1000));
+    if(!left){
+      counterEndsAt=0;
+      clearInterval(counterTimer);
+      counterTimer=null;
+      postRoomNotice('Hediye sayacı tamamlandı.');
+      button.textContent='⏱ Hediye sayacı · 30 dakika';
+      return;
+    }
+    var minutes=Math.floor(left/60),seconds=left%60;
+    button.textContent='⏱ Sayaç · '+minutes+':'+String(seconds).padStart(2,'0');
+  }
+
+  function renderRoomMenu(host){
+    host.replaceChildren();
+    var section=document.createElement('section');
+    section.className='room-tools-menu';
+    var heading=document.createElement('h3');heading.textContent='Menüler';
+    var grid=document.createElement('div');grid.className='room-tools-grid';
+    function tile(icon,title,subtitle,action){
+      var button=document.createElement('button');
+      button.type='button';button.className='room-tool-tile';
+      var glyph=document.createElement('span');glyph.textContent=icon;glyph.setAttribute('aria-hidden','true');
+      var name=document.createElement('strong');name.textContent=title;
+      var note=document.createElement('small');note.textContent=subtitle;
+      button.append(glyph,name,note);button.addEventListener('click',action);grid.append(button);return button;
+    }
+    tile('♟','Sohbeti temizle','Bu cihazda gizle',function(){
+      el('live-message-feed').replaceChildren();
+      roomStatus('Sohbet görünümü temizlendi.');
+      renderRoomMenu(host);
+    });
+    var counter=tile('⏱','Hediye sayacı',counterEndsAt?'Durdur':'30 dakika',function(){
+      if(counterEndsAt){
+        counterEndsAt=0;clearInterval(counterTimer);counterTimer=null;
+        postRoomNotice('Hediye sayacı durduruldu.');
+      }else{
+        counterEndsAt=Date.now()+30*60*1000;
+        postRoomNotice('Hediye sayacı başladı: 30 dakika.');
+        clearInterval(counterTimer);counterTimer=setInterval(updateGiftCounter,1000);
+      }
+      updateGiftCounter();renderRoomMenu(host);
+    });
+    tile('🎒','Şanslı Çanta','Oda duyurusu',function(){
+      postRoomNotice('🎒 Şanslı Çanta odaya bırakıldı.');
+      stageFeedback('Şanslı Çanta duyurusu sohbete gönderildi.');
+    });
+    tile('✨','Efekt ayarları','Giriş ve hediye',function(){openStageDialog('effects');});
+    tile('🎵','Müzik çalıyor','Arka plan sesi',function(){
+      var native=window.VOXLIVEVoice;
+      if(!voiceConnected||!native?.setBackgroundAudio){stageFeedback('Müziği oda yayıncısı paylaşabilir.');return;}
+      native.setBackgroundAudio(!backgroundOn);
+      closeStageDialog();
+      stageFeedback(backgroundOn?'Arka plan sesi kapatılıyor…':'Arka plan sesi açılıyor…');
+    });
+    if(counter)counter.id='gift-counter-action';
+    updateGiftCounter();
+    var gameTitle=document.createElement('p');gameTitle.textContent='Ücretsiz mini oyunlar';
+    var gameGrid=document.createElement('div');gameGrid.className='room-tools-grid';
+    var gameButton=document.createElement('button');
+    gameButton.type='button';gameButton.className='room-tool-tile';
+    gameButton.innerHTML='<span aria-hidden="true">⚽</span><strong>Tahmin oyunu</strong><small>Sohbet içi eğlence</small>';
+    gameButton.addEventListener('click',function(){openStageDialog('minigame');});
+    gameGrid.append(gameButton);
+    host.append(heading,document.createElement('p'),grid,gameTitle,gameGrid);
+    host.className='room-tools-menu';
+  }
+
+  function renderEffects(host){
+    host.replaceChildren();
+    var description=document.createElement('p');
+    description.textContent='Oda ekranında gösterilecek hareketleri seç.';
+    host.append(description);
+    [['entry','Giriş efektleri'],['gift','Hediye efektleri']].forEach(function(row){
+      var label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.checked=roomEffects[row[0]];
+      input.addEventListener('change',function(){
+        roomEffects[row[0]]=input.checked;
+        try{localStorage.setItem('voxliveRoomEffects',JSON.stringify(roomEffects));}catch(_){}
+      });
+      label.append(input,document.createTextNode(' '+row[1]));host.append(label);
+    });
+    memberAction(host,'Tamam',closeStageDialog);
+  }
+
+  function renderMinigame(host){
+    host.replaceChildren();
+    var title=document.createElement('h3');title.textContent='Tahmin oyunu';
+    var prompt=document.createElement('p');prompt.textContent='Sıradaki turda kim konuşacak?';
+    host.append(title,prompt);
+    [['Deniz','Elif','Efe'].find(name=>voiceParticipants.some(person=>person.name===name))||'Konuşmacı 1',
+     'Sıradaki konuşmacı'].forEach(function(choice){
+      memberAction(host,choice,function(){
+        postRoomNotice('⚽ Tahmin turu: '+choice+'. Sonucu sohbette paylaşın.');
+        stageFeedback('Tahminin odaya gönderildi.');
+      });
+    });
+  }
+
   function openStageDialog(mode, person) {
     clearTimeout(pkTimer);
     if(el('stage-overlay').hidden)dialogTrigger = document.activeElement;
@@ -522,10 +641,11 @@
     if(mode==='members'||mode==='person'){
       el('stage-dialog-title').textContent=person?person.name:'Ses katılımcıları';
       renderMemberDialog(person);
-    }else if(['menu','announcement','room-settings','ranking','pk'].includes(mode)){
+    }else if(['menu','announcement','room-settings','ranking','pk','effects','minigame'].includes(mode)){
       host.replaceChildren();
-      el('stage-dialog-title').textContent={menu:'Oda menüsü',announcement:'Oda duyurusu','room-settings':'Oda ayarları',ranking:'Oda sıralaması',pk:'Oda PK'}[mode];
+      el('stage-dialog-title').textContent={menu:'Oda menüsü',announcement:'Oda duyurusu','room-settings':'Oda ayarları',ranking:'Oda sıralaması',pk:'Oda PK',effects:'Efekt ayarları',minigame:'Tahmin oyunu'}[mode];
       if(mode==='menu'){
+        renderRoomMenu(host);
         if(currentRoom?.createdBy===accountUid()||currentModerator)
           memberAction(host,'Oda ayarları',function(){openStageDialog('room-settings');});
         memberAction(host,'Duyuru',function(){openStageDialog('announcement');});
@@ -536,6 +656,8 @@
       }else if(mode==='announcement')noRooms(host,currentRoom?.announcement||'Bu odada henüz duyuru yok.');
       else if(mode==='room-settings')showRoomSettings(host);
       else if(mode==='pk')renderPk(host);
+      else if(mode==='effects')renderEffects(host);
+      else if(mode==='minigame')renderMinigame(host);
       else showRanking(host);
     }else if(mode==='gifts'){
       el('stage-dialog-title').textContent='Hediyeler';
@@ -572,6 +694,7 @@
     if(text)el('voice-status').textContent=text;
     if(!connected) {
       voiceParticipants=[];
+      clearInterval(counterTimer);counterTimer=null;counterEndsAt=0;
       if (!el('stage-overlay').hidden && el('stage-dialog-title').textContent === 'Ses katılımcıları') closeStageDialog();
     }
     renderVoiceSeats();
@@ -601,7 +724,21 @@
       if(!voiceConnected)return;
       try{
         var next=JSON.parse(text);
-        if(Array.isArray(next))voiceParticipants=next.slice(0,16).filter(function(p){return p&&typeof p.name==='string';});
+        if(Array.isArray(next)){
+          var previous=new Set(voiceParticipants.filter(function(person){return person.hasSeat;}).map(function(person){return person.uid;}));
+          voiceParticipants=next.slice(0,16).filter(function(p){return p&&typeof p.name==='string';});
+          if(roomEffects.entry){
+            var newcomer=voiceParticipants.find(function(person){return person.hasSeat&&!person.isSelf&&!previous.has(person.uid);});
+            if(newcomer){
+              var toast=document.createElement('div');
+              toast.className='room-entry-effect';
+              toast.textContent=(newcomer.name||'Üye')+' konuşma koltuğuna katıldı';
+              var target=el('room-gift-animation');
+              target.replaceChildren(toast);target.hidden=false;
+              setTimeout(function(){if(target.contains(toast)){target.hidden=true;target.replaceChildren();}},2400);
+            }
+          }
+        }
       }catch(e){return;}
       renderVoiceSeats();
       return;
@@ -783,6 +920,7 @@
     var sender=voiceParticipants.find(function(person){return person.uid===gift.senderId;});
     var recipient=voiceParticipants.find(function(person){return person.uid===gift.giftRecipient;});
     banner.textContent=(sender?.name||'Üye')+(recipient?' → '+recipient.name:'')+' · '+gift.text;
+    if(!roomEffects.gift)return;
     var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     var video=/\.(mp4|webm)$/i.test(new URL(url).pathname);
     var media=reduced?null:document.createElement(video?'video':'img');
@@ -1016,7 +1154,7 @@
     var region = window.VOXLIVEUI.getRegion();
     var category = el('live-room-category').value;
     status('Canlı oda oluşturuluyor…');
-    var capacity = Number(el('live-room-capacity').value) || 8;
+    var capacity = Number(el('live-room-capacity').value) || 10;
     var secret = el('locked-room');
     var mediaMode = el('room-media-mode').value;
     if (!secret.value && !['call','broadcast'].includes(mediaMode)) { native.create(name, region, category, capacity); return; }

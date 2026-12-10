@@ -359,7 +359,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
       <option value="chat">Sohbet</option><option value="music">Müzik</option><option value="game">Oyun</option>
     </select></div>
     <div class="field"><label for="live-room-capacity">Oda kapasitesi</label><select id="live-room-capacity">
-      <option value="4">4 kişi</option><option value="8" selected>8 kişi</option>
+      <option value="4">4 kişi</option><option value="8">8 kişi</option><option value="10" selected>10 kişi</option>
       <option value="12">12 kişi</option><option value="16">16 kişi</option>
     </select></div>
     <div class="field"><label for="locked-room">Oda şifresi (isteğe bağlı)</label>
@@ -408,6 +408,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <span class="stage-eyebrow">ID: <span id="live-room-code"></span></span>
       </div>
       <button type="button" id="stage-mic-settings" class="stage-icon-btn" aria-label="Mikrofon modu ayarları" title="Oda ayarları" hidden>⚙</button>
+      <button type="button" id="stage-menu" class="stage-icon-btn" aria-label="Oda menüsü" title="Menüler">▦</button>
       <button type="button" id="stage-mic-requests" class="stage-icon-btn" aria-label="Bekleyen mikrofon istekleri" title="Mikrofon istekleri" hidden>✋</button>
       <button type="button" id="stage-share" class="stage-icon-btn" aria-label="Oda bilgilerini paylaş"><img class="ui-icon" src="icons/share.svg" alt="" aria-hidden="true"></button>
     </header>
@@ -423,7 +424,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
       </div>
       <div class="stage-seats-heading">
         <h2 id="stage-speaker-title">Mikrofon koltukları</h2>
-        <div id="voice-seat-summary" class="stage-seat-count">0 / 8</div>
+        <div id="voice-seat-summary" class="stage-seat-count">0 / 10</div>
       </div>
       <div id="voice-seats" class="stage-seat-grid" aria-label="Konuşma koltukları"></div>
 
@@ -460,7 +461,6 @@ body:not(.auth-verified) main{padding-bottom:24px}
         <button id="leave-live-room" type="button" class="stage-leave-btn"><img class="ui-icon" src="icons/logout.svg" alt="" aria-hidden="true"><span>Odadan çık</span></button>
       </div>
       <details class="stage-more"><summary>Ses ve kamera seçenekleri</summary>
-      <button type="button" id="stage-menu" class="outline">Oda menüsü</button>
       <div class="stage-action-row">
         <button id="voice-background" type="button" hidden>Arka plan sesini aç</button>
       </div>

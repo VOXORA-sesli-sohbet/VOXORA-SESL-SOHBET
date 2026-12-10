@@ -1,7 +1,7 @@
 body.in-live-stage main { padding: 0; max-width: none; }
 body.in-live-stage .top, body.in-live-stage .nav { display: none; }
 #view-live-room { margin: 0; padding: 0; }
-.stage-shell { max-width: 660px; margin: auto; min-height: 100dvh; }
+.stage-shell { max-width: 660px; margin: auto; min-height: 100dvh; background:linear-gradient(180deg,#170f23,#231631 47%,#140d1e); }
 .stage-header {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding: 14px 16px; border-bottom: 1px solid var(--line);
@@ -17,7 +17,7 @@ body.in-live-stage .top, body.in-live-stage .nav { display: none; }
 }
 .stage-inner h2, .stage-dialog h2 { margin: 0; font-size: 17px; }
 .stage-seat-count { color: var(--muted); font-size: 13px; }
-.stage-seat-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px 4px; margin: 14px 0 20px; }
+.stage-seat-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px 4px; margin: 14px 0 20px; }
 .stage-seat {
   display: flex; align-items: center; flex-direction: column; gap: 4px;
   min-width: 0; padding: 4px 1px; border: 0; background: transparent; color: inherit;

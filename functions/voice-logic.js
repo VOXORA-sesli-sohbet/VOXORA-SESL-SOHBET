@@ -35,7 +35,7 @@ async function issueVoiceAccess(input, adapters) {
     await adapters.isMicApproved(input.roomId,user.uid);
   const canPublish=freeMode||isOwner||approved;
   const name='voxlive-'+input.roomId;
-  const capacity = mediaMode === 'call' ? 2 : [4,8,12,16].includes(document.capacity) ? document.capacity : 8;
+  const capacity = mediaMode === 'call' ? 2 : [4,8,10,12,16].includes(document.capacity) ? document.capacity : 10;
   await adapters.ensureVoiceRoom(name,capacity);
   const displayName = String(user.name || 'VOXLIVE Üyesi').trim().slice(0,30) || 'VOXLIVE Üyesi';
   const jwt = await adapters.signParticipant({roomName:name,identity:user.uid,

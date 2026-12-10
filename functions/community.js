@@ -240,7 +240,7 @@ async function runCommunity(db, user, input, time, services={}) {
     const capacity = mediaMode === 'call' ? 2 : input.capacity;
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     requireValue(name.length >= 2 && name.length <= 35 && countries.includes(input.region) &&
-      ['chat','music','game'].includes(input.category) && (mediaMode === 'call' || [4,8,12,16].includes(capacity)),
+      ['chat','music','game'].includes(input.category) && (mediaMode === 'call' || [4,8,10,12,16].includes(capacity)),
     'Oda bilgilerini kontrol et.');
     requireValue(!locked || passwordValid(input.password),'Oda şifresi en az 8 karakter olmalı ve 128 baytı aşmamalı.');
     await rateLimit(db,'createRoom:'+uid,5,60000);
@@ -288,7 +288,7 @@ async function runCommunity(db, user, input, time, services={}) {
       requireValue(room.exists && room.get('status')==='open' && room.get('createdBy')===uid,'Bu ayarları oda sahibi değiştirebilir.',403);
       const changes={name,announcement};
       if(input.capacity!==undefined){
-        requireValue(room.get('mediaMode')!=='call'&&[4,8,12,16].includes(input.capacity),'Mikrofon sayısı geçersiz.');
+        requireValue(room.get('mediaMode')!=='call'&&[4,8,10,12,16].includes(input.capacity),'Mikrofon sayısı geçersiz.');
         changes.capacity=input.capacity;
       }
       if(input.cover!==undefined){

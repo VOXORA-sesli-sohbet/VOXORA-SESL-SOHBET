@@ -137,8 +137,8 @@ final class LiveRooms {
         room.put("region", fallback(document.getString("region"), "global"));
         room.put("category", fallback(document.getString("category"), "chat"));
         Long savedCapacity = document.getLong("capacity");
-        room.put("capacity", savedCapacity != null && Arrays.asList(2L, 4L, 8L, 12L, 16L).contains(savedCapacity)
-                ? savedCapacity : 8);
+        room.put("capacity", savedCapacity != null && Arrays.asList(2L, 4L, 8L, 10L, 12L, 16L).contains(savedCapacity)
+                ? savedCapacity : 10);
         room.put("createdBy", fallback(document.getString("createdBy"), ""));
         room.put("micMode", fallback(document.getString("micMode"), "approval"));
         room.put("access", fallback(document.getString("access"), "public"));
@@ -162,7 +162,7 @@ final class LiveRooms {
         if (safeName.length() < 2 || safeName.length() > 35
                 || !Arrays.asList("global", "tr", "az", "kz", "kg", "uz", "tm", "cy").contains(region)
                 || !Arrays.asList("chat", "music", "game").contains(category)
-                || !Arrays.asList(4, 8, 12, 16).contains(capacity)) {
+                || !Arrays.asList(4, 8, 10, 12, 16).contains(capacity)) {
             message("error", "Oda adı 2-35 karakter olmalı; kategori ve bölgeyi kontrol et.");
             return;
         }
