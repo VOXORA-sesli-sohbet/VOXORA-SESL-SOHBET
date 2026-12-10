@@ -45,6 +45,30 @@
   .owner-mobile nav { grid-template-columns: minmax(0,1fr); }
 }
 
+/* Match the dark plum OWNER and management screens in the supplied app video. */
+.owner-mobile {
+  color-scheme:dark;
+  --owner-primary:#9a52d2;
+  --owner-ink:#f5efff;
+  --owner-line:#493457;
+  color:var(--owner-ink);
+  background:#100b18;
+}
+.owner-mobile header { background:#130d1d; border-bottom:1px solid #382844; }
+.owner-mobile header .brand { color:#fff; }
+.owner-mobile header .brand span { color:#c28aff; }
+.owner-mobile header button { color:#f5efff;background:#261a33;border:1px solid #654a79; }
+.owner-mobile .login,.owner-mobile .detail,.owner-mobile .metrics div,.owner-mobile .records li {
+  color:#f5efff;background:linear-gradient(145deg,#21172e,#181221);border-color:#493457;
+}
+.owner-mobile .login p,.owner-mobile #status { color:#c5b3d5; }
+.owner-mobile .role-label { color:#ecdafa;background:#35224c; }
+.owner-mobile button,.owner-mobile input,.owner-mobile select,.owner-mobile textarea {
+  color:#fff;background:#1b1327;border-color:#644a78;
+}
+.owner-mobile .primary,.owner-mobile nav button[aria-current] { color:#fff;background:#7438a4;border-color:#aa70d0; }
+.owner-mobile .owner-feedback { background:#100b18; }
+
 .owner-mobile .owner-feedback {
   position: sticky;
   top: 72px;
