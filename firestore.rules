@@ -81,7 +81,7 @@ service cloud.firestore {
       && room.createdBy == request.auth.uid
       && room.status == 'open'
       && room.get('capacity',8) is int
-      && room.get('capacity',8) in [4,8,12,16]
+      && room.get('capacity',8) in [4,8,10,12,16]
       && room.micMode in ['approval','free']
       && room.createdAt == request.time;
     }
