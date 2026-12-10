@@ -62,5 +62,11 @@
   const badges=document.getElementById('account-badges'), target=document.getElementById('video-badges');
   if(badges&&target&&badges.children.length)target.append(...Array.from(badges.children).map(x=>x.cloneNode(true)));
   const admin=document.getElementById('open-owner');
-  if(admin){const shortcut=document.querySelector('[data-video-route="adminMenu"]');if(shortcut)shortcut.hidden=admin.hidden;}
+  if(admin){
+    const shortcut=document.querySelector('[data-video-route="adminMenu"]');
+    if(shortcut){
+      shortcut.hidden=admin.hidden;
+      new MutationObserver(()=>{shortcut.hidden=admin.hidden;}).observe(admin,{attributes:true,attributeFilter:['hidden']});
+    }
+  }
 })();
