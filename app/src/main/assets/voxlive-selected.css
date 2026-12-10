@@ -210,3 +210,61 @@ body.in-live-stage { background: radial-gradient(ellipse at 65% 28%,#332052,#160
 }
 #room-gift-animation[hidden] { display:none; }
 #room-gift-animation img { width:min(92vw,600px); max-height:85vh; object-fit:contain; }
+
+#view-live-room [data-kind="gifts"].stage-overlay:not([hidden]) { padding:0; }
+#view-live-room [data-kind="gifts"].stage-overlay .stage-dialog {
+  max-height:74dvh;
+  width:min(100%,520px);
+  border-radius:24px 24px 0 0;
+  padding:12px 14px max(12px,env(safe-area-inset-bottom));
+  background:#211936;
+  color:#f7efff;
+}
+#view-live-room [data-kind="gifts"].stage-overlay .gift-recipient { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+#view-live-room [data-kind="gifts"].stage-overlay .stage-gift-preview {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  max-height:29dvh;
+  overflow:auto;
+}
+#view-live-room [data-kind="gifts"].stage-overlay .stage-gift-item {
+  min-width:0;
+  padding:6px 3px;
+  gap:4px;
+  border:1px solid transparent;
+  border-radius:12px;
+  color:#fff;
+  background:#2a2041;
+}
+#view-live-room [data-kind="gifts"].stage-overlay .stage-gift-item[aria-pressed=true] {
+  border-color:#b98dff;
+  background:#493167;
+}
+#view-live-room [data-kind="gifts"].stage-overlay .stage-gift-item small { color:#f4d27c; }
+#view-live-room [data-kind="gifts"].stage-overlay .stage-gift-item strong { text-wrap:balance; overflow-wrap:anywhere; }
+.gift-sheet-footer {
+  display:grid;
+  grid-template-columns:1fr auto auto auto;
+  gap:6px;
+  align-items:center;
+  position:sticky;
+  bottom:0;
+  padding:7px 0;
+  background:#211936;
+  font-size:12px;
+}
+.gift-sheet-footer input { width:44px; padding:4px; }
+#view-live-room .gift-sheet-send { color:#fff; background:#713dc0; border-color:#9d6cf2; }
+#room-gift-animation video { width:100%; height:78dvh; object-fit:contain; }
+#room-gift-animation strong {
+  position:absolute;
+  top:15%;
+  max-width:90%;
+  padding:8px 14px;
+  border:1px solid #ce9cff;
+  border-radius:20px;
+  color:white;
+  background:#392254ee;
+  text-align:center;
+}
