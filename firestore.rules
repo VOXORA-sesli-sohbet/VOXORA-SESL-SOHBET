@@ -116,6 +116,17 @@ service cloud.firestore {
       match /moderators/{uid} {
         allow get: if roomAccess(roomId) && (request.auth.uid == uid || ownerOf(roomId));
       }
+      // Voice seat ownership is written only by the authenticated community
+      // endpoint so slot uniqueness and seat moves are transactional.
+      match /voiceSeats/{seatNo} {
+        allow get, list: if roomAccess(roomId);
+        allow create, update, delete: if false;
+      }
+      match /voiceSeatUsers/{uid} {
+        allow get: if roomAccess(roomId) && (request.auth.uid == uid || canModerate(roomId));
+        allow list: if roomAccess(roomId) && canModerate(roomId) && request.query.limit <= 50;
+        allow create, update, delete: if false;
+      }
       match /micRequests/{uid} {
         allow get: if roomAccess(roomId) && (request.auth.uid == uid || canModerate(roomId));
         allow list: if roomAccess(roomId) && canModerate(roomId) && request.query.limit <= 50;
