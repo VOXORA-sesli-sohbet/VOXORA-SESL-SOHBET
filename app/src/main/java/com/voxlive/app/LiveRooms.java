@@ -117,7 +117,7 @@ final class LiveRooms {
                     JSONArray rooms = new JSONArray();
                     try {
                         for (DocumentSnapshot document : snapshot.getDocuments()) {
-                            if (!"open".equals(document.getString("status"))) continue;
+                            if (!"open".equals(document.getString("status")) || isSyntheticRoom(document)) continue;
                             JSONObject room = roomJson(document);
                             rooms.put(room);
                         }
@@ -146,6 +146,14 @@ final class LiveRooms {
         room.put("announcement", fallback(document.getString("announcement"), ""));
         room.put("cover", fallback(document.getString("cover"), "default"));
         return room;
+    }
+
+    private boolean isSyntheticRoom(DocumentSnapshot document) {
+        return Boolean.TRUE.equals(document.getBoolean("isBot"))
+                || Boolean.TRUE.equals(document.getBoolean("isDemo"))
+                || Boolean.TRUE.equals(document.getBoolean("synthetic"))
+                || "bot".equalsIgnoreCase(fallback(document.getString("roomType"), ""))
+                || "demo".equalsIgnoreCase(fallback(document.getString("source"), ""));
     }
 
     private String fallback(String value, String alternate) {
