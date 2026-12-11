@@ -36,9 +36,9 @@ android {
         targetSdk 35
         // Next installable candidate. The package ID stays stable so the
         // existing 0.14.x/0.15.x preview can be upgraded in place.
-        versionCode 37
+        versionCode 38
         if (playVersionCode != null) versionCode Integer.parseInt(playVersionCode)
-        versionName '0.15.7'
+        versionName '0.15.8'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {
