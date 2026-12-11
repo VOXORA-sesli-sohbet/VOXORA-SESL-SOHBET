@@ -1,4 +1,4 @@
-name: VOXLIVE Google login and bot cleanup APK
+name: VOXLIVE 0.15.8 APK
 on:
   push:
     branches: [codex/voxlive-google-cleanup]
@@ -19,9 +19,11 @@ jobs:
           gradle-version: '8.10.2'
       - name: Build VOXLIVE debug APK with Google Sign-In
         run: gradle --no-daemon :app:assembleDebug -PvoxliveRequireFirebase=true
+      - name: Give the install file its VOXLIVE name
+        run: cp app/build/outputs/apk/debug/app-debug.apk VOXLIVE.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: VOXLIVE-0.15.7-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: VOXLIVE-0.15.8-debug
+          path: VOXLIVE.apk
           if-no-files-found: error
           retention-days: 14
