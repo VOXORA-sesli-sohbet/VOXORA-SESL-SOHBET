@@ -11,7 +11,7 @@ let firebaseSource=process.env.GOOGLE_APPLICATION_CREDENTIALS?'explicit':'defaul
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   const locations=['/etc/secrets'];
   if(process.env.RENDER==='true')locations.push(process.cwd(),__dirname,require('node:path').dirname(__dirname));
-  const credentials=findRenderFirebaseCredentials('voxlive-9be45',new Set(locations));
+  const credentials=findRenderFirebaseCredentials('voxlive-1c99a',new Set(locations));
   if (credentials) {
     process.env.GOOGLE_APPLICATION_CREDENTIALS=credentials;
     firebaseSource='file';

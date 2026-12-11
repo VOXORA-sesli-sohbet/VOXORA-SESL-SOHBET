@@ -8,7 +8,7 @@ const {getFirestore} = require('firebase-admin/firestore');
 const {AccessToken,RoomServiceClient,TrackSource,ParticipantInfo_State} = require('livekit-server-sdk');
 const {issueVoiceAccess,VoiceRequestError,supportedSignIn} = require('./voice-logic');
 
-const FIREBASE_PROJECT_ID='voxlive-9be45';
+const FIREBASE_PROJECT_ID='voxlive-1c99a';
 initializeApp({projectId:FIREBASE_PROJECT_ID});
 const API_KEY=defineSecret('LIVEKIT_API_KEY');
 const API_SECRET=defineSecret('LIVEKIT_API_SECRET');

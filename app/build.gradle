@@ -1,8 +1,23 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 
-// A preview APK can still build without a Firebase project.
-// When app/google-services.json is provided, enable the real Google/Firebase flow.
-if (file('google-services.json').exists()) {
+// Keep preview builds possible without Firebase, but never silently accept a
+// config for an older/different VOXLİVE project when the real sign-in flow is enabled.
+def firebaseConfigFile = file('google-services.json')
+def requireFirebaseConfig = providers.gradleProperty('voxliveRequireFirebase').orNull == 'true'
+if (!firebaseConfigFile.exists() && requireFirebaseConfig) {
+    throw new GradleException('Real Google sign-in needs app/google-services.json for Firebase project voxlive-1c99a.')
+}
+if (firebaseConfigFile.exists()) {
+    def firebaseConfig = new groovy.json.JsonSlurper().parse(firebaseConfigFile)
+    if (firebaseConfig.project_info?.project_id != 'voxlive-1c99a') {
+        throw new GradleException('app/google-services.json must belong to Firebase project voxlive-1c99a.')
+    }
+    def androidClient = firebaseConfig.client?.find {
+        it.client_info?.android_client_info?.package_name == 'com.voxlive.app.preview'
+    }
+    if (androidClient == null || !(androidClient.oauth_client ?: []).any { it.client_type == 3 }) {
+        throw new GradleException('Firebase config must include com.voxlive.app.preview and its web OAuth client.')
+    }
     apply plugin: 'com.google.gms.google-services'
 }
 
@@ -21,9 +36,9 @@ android {
         targetSdk 35
         // Next installable candidate. The package ID stays stable so the
         // existing 0.14.x/0.15.x preview can be upgraded in place.
-        versionCode 34
+        versionCode 37
         if (playVersionCode != null) versionCode Integer.parseInt(playVersionCode)
-        versionName '0.15.4'
+        versionName '0.15.7'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
     }
     compileOptions {

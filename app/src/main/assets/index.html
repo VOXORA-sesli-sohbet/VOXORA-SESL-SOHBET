@@ -304,8 +304,8 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <button type="button" data-region="tm"><span class="flag">🇹🇲</span>Türkmenistan</button>
   <button type="button" data-region="cy"><span class="flag">🇨🇾</span>KKTC</button>
  </div>
- <p id="region-selection-note" class="mini">🌐 Global · Türk dünyasından örnek odalar (çevrimdışı demo)</p>
- <h2 class="lobby-title">👑 Öne çıkan demo odalar <span style="font-size:11px;color:#9a7b5a;font-weight:500">· Çevrimdışı demo</span></h2>
+ <p id="region-selection-note" class="mini">🌐 Global · Gerçek kullanıcıların açtığı sesli odalar</p>
+ <h2 class="lobby-title">👑 Öne çıkan sesli odalar</h2>
  <div id="featured"></div>
  <button type="button" class="promo" id="promo-open"><span><b id="home-banner-title">VOXLİVE</b><small id="home-banner-subtitle">Sesli odalar</small><small id="home-banner-action">Odalara göz at</small></span></button>
  <div class="panel"><div class="space"><b>🎁 Günlük demo ödülü</b><span id="home-coin-count" class="chip">500 demo coin</span></div><p class="mini">Günde bir kez 25 deneme coini ve 5 XP al.</p><button type="button" class="outline" id="daily-claim">Günlük ödülü al</button></div>
@@ -518,9 +518,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <h2>Rozet önizlemesi</h2>
   <div id="star-preview">🏅 Haftanın Ses Yıldızı · Örnek rozet</div>
   <div class="note">Bu rozet, kazanılmış bir ödül değildir ve profilinde resmî olarak görünmez. Kazananı yalnızca yetkili moderatörlerin değerlendireceği gerçek etkinlik sistemi yayına alındığında verebiliriz.</div>
-  <h2>Örnek arkadaşlar</h2>
-  <div class="note"><b>Örnek kişiler:</b> Bu hesaplar gerçek VOXLİVE kullanıcıları değildir. Takip işlemi yalnızca bu telefonda görünür.</div>
-  <h2>Örnek arkadaşlar</h2>
+  <h2>Arkadaşlar</h2>
   <div id="social-friends"></div>
   <h2>Etkinlik geçmişi</h2>
   <div id="social-notifications"></div>
@@ -636,6 +634,11 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <p id="account-balance" aria-live="polite">—</p>
     <button type="button" class="outline" id="refresh-account-balance">Bakiyeyi yenile</button>
     <details id="wallet-history"><summary>Son işlemler</summary><div id="wallet-history-list" aria-live="polite"></div></details>
+    <div class="panel coin-purchase-locked" aria-labelledby="coin-purchase-title">
+      <div class="space"><b id="coin-purchase-title">Play Store ile coin yükle</b><span class="chip">Owner açana kadar kilitli</span></div>
+      <p class="mini">Google Play üzerinden coin yükleme hazırlanıyor. Satın alma şu an kapalı; bu düğme ödeme başlatmaz.</p>
+      <button type="button" class="outline" disabled aria-disabled="true">Coin paketleri kilitli</button>
+    </div>
     <div class="panel offline-only">
       <div class="demo-stat"><span>🪙 Demo coin</span><b id="profile-coins">500</b></div>
       <p class="mini">Deneme coinleri gerçek para, elmas veya satın alınabilir ürün değildir. Hiçbir kullanıcıya transfer edilmez.</p>
@@ -824,6 +827,12 @@ function load(){
 }
 var state=load();
 if(!Array.isArray(state.rooms))state.rooms=[];
+// Remove only the preview fixtures shipped by older VOXLİVE builds. Real
+// Firebase accounts, profile data, and cloud rooms are stored separately.
+var previewRoomIds=new Set(['lounge','night','music','vip','game','az-baku','kz-almaty','kg-bishkek','uz-tashkent','tm-ashgabat','cy-lefkosa']);
+state.rooms=[];
+state.roomChats={};
+state.seats={};
 if(!state.notes||!Array.isArray(state.notes))state.notes=[];
 if(!state.roomChats||typeof state.roomChats!=='object')state.roomChats={};
 if(!state.seats||typeof state.seats!=='object')state.seats={};
@@ -834,11 +843,17 @@ if(!Number.isFinite(state.demoCoins)||state.demoCoins<0)state.demoCoins=500;
 if(!Number.isFinite(state.xp)||state.xp<0)state.xp=0;
 if(!Array.isArray(state.gifts))state.gifts=[];
 if(!Array.isArray(state.following))state.following=[];
+state.following=state.following.filter(function(uid){return typeof uid==='string'&&!/^sample-/.test(uid);});
 if(!Array.isArray(state.events))state.events=[];
 if(typeof state.lastClaim!=='string')state.lastClaim='';
 if(typeof state.quiet!=='boolean')state.quiet=false;
 if(!state.starSignup || typeof state.starSignup!=='object')state.starSignup=null;
 if(!state.starRequests || typeof state.starRequests!=='object')state.starRequests={};
+state.starRequests={};
+// Discard cached chat/seat state that belonged to those preview rooms too.
+[state.roomChats,state.seats,state.starRequests].forEach(function(records){
+ Object.keys(records).forEach(function(id){if(previewRoomIds.has(id))delete records[id];});
+});
 if(state.localBanner && typeof state.localBanner!=='object')state.localBanner=null;
 var regionLabels={
  global:'🌐 Global',tr:'🇹🇷 Türkiye',az:'🇦🇿 Azerbaycan',kz:'🇰🇿 Kazakistan',
@@ -846,19 +861,6 @@ var regionLabels={
 };
 if(!Object.prototype.hasOwnProperty.call(regionLabels,state.previewRegion))state.previewRegion='global';
 if(!Object.prototype.hasOwnProperty.call(regionLabels,state.profileCountry))state.profileCountry='global';
-var defaultRooms=[
-{id:'lounge',name:'VOXLİVE Sohbet',emoji:'👑',subtitle:'Genel sohbet',category:'chat'},
-{id:'night',name:'Gece Sohbeti',emoji:'🌙',subtitle:'Gecenin keyfi',category:'chat'},
-{id:'music',name:'Müzik ve Keyif',emoji:'🎧',subtitle:'Müzik ve sohbet',category:'music'},
-{id:'vip',name:'VIP Lounge',emoji:'💎',subtitle:'Özel oda demosu',category:'chat'},
-{id:'game',name:'Bilgi Yarışması',emoji:'🎮',subtitle:'Ödülsüz eğlence',category:'game',region:'tr'},
-{id:'az-baku',name:'Bakü Sohbet',emoji:'🗣️',subtitle:'Bakü arkadaşlık odası',category:'chat',region:'az'},
-{id:'kz-almaty',name:'Almatı Sohbet',emoji:'🏔️',subtitle:'Kazakistan sohbet odası',category:'chat',region:'kz'},
-{id:'kg-bishkek',name:'Bişkek Sohbet',emoji:'🌄',subtitle:'Kırgızistan sohbet odası',category:'chat',region:'kg'},
-{id:'uz-tashkent',name:'Taşkent Sohbet',emoji:'🌙',subtitle:'Özbekistan sohbet odası',category:'chat',region:'uz'},
-{id:'tm-ashgabat',name:'Aşkabat Sohbet',emoji:'🌿',subtitle:'Türkmenistan sohbet odası',category:'chat',region:'tm'},
-{id:'cy-lefkosa',name:'Lefkoşa Sohbet',emoji:'🌊',subtitle:'KKTC bölgesi sohbet odası',category:'chat',region:'cy'}
-];
 var currentRoom=null, toastTimer=null;
 function el(id){return document.getElementById(id);}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
@@ -867,7 +869,7 @@ function notify(msg){
  if(toastTimer)clearTimeout(toastTimer);
  toastTimer=setTimeout(function(){box.style.display='none';},2800);
 }
-function rooms(){return defaultRooms.concat(state.rooms);}
+function rooms(){return state.rooms;}
 var bannerThemes={
  istanbul:{a:'#392145',b:'#b6713a',c:'#f8d487',accent:'#ffeaab',badge:'İSTANBUL'},
  neon:{a:'#161135',b:'#5920a5',c:'#8760bd',accent:'#ece0ff',badge:'MOR'},
@@ -942,7 +944,6 @@ function updateHomeBanner(){
 }
 
 var giftCatalog=[{id:'rose',name:'Gül',icon:'🌹',cost:10},{id:'heart',name:'Kalp',icon:'💜',cost:35},{id:'crown',name:'Taç',icon:'👑',cost:100}];
-var fakeFriends=[{id:'sample-1',name:'Sohbet Dostu',emoji:'🎙️'},{id:'sample-2',name:'Müzik Meraklısı',emoji:'🎶'},{id:'sample-3',name:'Gece Kuşu',emoji:'🌙'}];
 function localDate(){
  var d=new Date();
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -1000,18 +1001,9 @@ function renderStar(){
 function renderSocial(){
  renderStar();
  var host=el('social-friends');host.replaceChildren();
- fakeFriends.forEach(function(friend){
-  var followed=state.following.includes(friend.id);
-  var row=document.createElement('div');row.className='demo-stat';
-  var name=document.createElement('span');name.textContent=friend.emoji+' '+friend.name+' (örnek)';
-  var button=document.createElement('button');button.className='outline';button.type='button';
-  button.textContent=followed?'Takibi bırak':'Demo takip et';
-  button.addEventListener('click',function(){
-    if(followed)state.following=state.following.filter(function(x){return x!==friend.id;});
-    else state.following.push(friend.id);
-    persist();renderSocial();activity(friend.name+' için demo takip tercihi güncellendi');
-  });row.appendChild(name);row.appendChild(button);host.appendChild(row);
- });
+ var emptyFriends=document.createElement('p');emptyFriends.className='empty';
+ emptyFriends.textContent='Gerçek kullanıcılar eklendiğinde burada görünecek.';
+ host.appendChild(emptyFriends);
  var news=el('social-notifications');news.replaceChildren();
  if(!state.events.length){
   var empty=document.createElement('p');empty.className='empty';empty.textContent='Henüz bu cihazda etkinlik yok.';news.appendChild(empty);
@@ -1087,7 +1079,7 @@ function renderRooms(){
  var home=el('featured');home.replaceChildren();
  featured.slice(0,8).forEach(function(room,i){home.appendChild(createRoomButton(room,i+1));});
  if(!featured.length){
-  var blank=document.createElement('p');blank.className='empty';blank.textContent='Bu kategoride demo oda bulunmuyor.';home.appendChild(blank);
+  var blank=document.createElement('p');blank.className='empty';blank.textContent='Henüz oda yok. Gerçek bir sesli oda oluşturabilir veya oda koduyla katılabilirsin.';home.appendChild(blank);
  }
  var list=el('allrooms');list.replaceChildren();
  filtered.forEach(function(room){list.appendChild(createRoomButton(room));});

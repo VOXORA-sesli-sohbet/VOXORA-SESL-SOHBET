@@ -1,0 +1,27 @@
+name: VOXLIVE Google login and bot cleanup APK
+on:
+  push:
+    branches: [codex/voxlive-google-cleanup]
+permissions:
+  contents: read
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build VOXLIVE debug APK with Google Sign-In
+        run: gradle --no-daemon :app:assembleDebug -PvoxliveRequireFirebase=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VOXLIVE-0.15.7-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

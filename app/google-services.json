@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1079695897958",
+    "project_id": "voxlive-1c99a",
+    "storage_bucket": "voxlive-1c99a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1079695897958:android:85b73f717ce914d8ebc4a7",
+        "android_client_info": {
+          "package_name": "com.voxlive.app.preview"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1079695897958-nfgq2mriutqs54b2ticgch2p49qanv3i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.voxlive.app.preview",
+            "certificate_hash": "90daa1d191bcdc2db2238166fc896a1db17d3fc4"
+          }
+        },
+        {
+          "client_id": "1079695897958-n1gjcenjo6abdh6jih1cnkn6tib5r43m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDR5SXmlIH5ePuwL3vvBGXOlZTwIkUo5tg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1079695897958-n1gjcenjo6abdh6jih1cnkn6tib5r43m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

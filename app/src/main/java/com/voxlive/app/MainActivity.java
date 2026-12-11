@@ -36,6 +36,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuthMultiFactorException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
@@ -657,9 +658,12 @@ public class MainActivity extends Activity {
                                                         return;
                                                     }
                                                     Log.e("VOXLIVEAuth", "Firebase Google authentication failed", failure);
+                                                    String authCode = failure instanceof FirebaseAuthException
+                                                            ? ((FirebaseAuthException) failure).getErrorCode()
+                                                            : failure == null ? "unknown" : failure.getClass().getSimpleName();
                                                     emit("error",
-                                                            "Google hesabı Firebase'de doğrulanamadı. "
-                                                            + "İnternetini, Google sağlayıcısını ve SHA ayarlarını kontrol et.",
+                                                            "Google girişi tamamlanamadı (" + authCode + "). "
+                                                            + "Firebase Google sağlayıcısını ve Android SHA-1 ayarını kontrol et.",
                                                             null, null);
                                                 }
                                             });
