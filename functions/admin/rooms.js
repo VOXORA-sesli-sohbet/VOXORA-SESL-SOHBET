@@ -91,7 +91,7 @@ async function roomAction({action,input,user,db,at,closeMedia,listMediaParticipa
 async function ownerOverview(db){
   const queries=[
     db.collection('adminAccountBans'),
-    db.collection('adminStaff').where('role','in',['superAdmin','manager','bd']),
+    db.collection('adminStaff').where('role','in',['superAdmin','admin','manager','bd']),
     db.collection('adminPartners').where('stage','in',['new','contacted','review']),
     db.collection('rooms').where('status','==','open').where('mediaMode','==','broadcast'),
     db.collection('adminAccountBans').where('expiresAt','>',Timestamp.fromMillis(0)).where('expiresAt','<=',Timestamp.now())
