@@ -67,12 +67,12 @@
         <section id="owner-shortcuts" hidden aria-labelledby="owner-shortcuts-title">
           <h2 id="owner-shortcuts-title">Hızlı işlemler</h2>
           <div class="owner-shortcuts">
-            <button type="button" data-owner-tab="partners">Ajans ve yayıncılar</button>
-            <button type="button" data-owner-tab="rooms">Odalar ve yayınlar</button>
-            <button type="button" data-owner-tab="accounts">Üye hesapları</button>
-            <button type="button" data-owner-tab="staff">Admin, BD ve menajer ekibi</button>
-            <button type="button" data-owner-tab="coins">Cüzdan ve coin işlemleri</button>
+            <button type="button" data-owner-tab="partners">Ajans, yayıncı ve bayi kayıtları</button>
+            <button type="button" data-owner-tab="coins">Coin işlemleri</button>
             <button type="button" data-owner-tab="catalog">Hediye, VIP ve SVIP kataloğu</button>
+            <button type="button" data-owner-tab="rooms">Oda ve yayın yönetimi</button>
+            <button type="button" data-owner-tab="accounts">Üye hesapları ve banlar</button>
+            <button type="button" data-owner-tab="staff">Süper Admin, admin, menajer ve BD ekibi</button>
             <button type="button" data-owner-tab="settings">Duyuru ve sistem ayarları</button>
             <button type="button" data-owner-tab="audit">İşlem geçmişi</button>
           </div>
@@ -135,7 +135,7 @@
           <p id="partner-applicant" hidden></p>
           <label for="partner-stage" id="partner-stage-label">Başvuru aşaması</label>
           <select id="partner-stage"></select>
-          <label for="partner-manager" id="partner-manager-label">Atanacak menajerin Firebase UID’si</label>
+          <label for="partner-manager" id="partner-manager-label">Atanacak menajerin VOXLİVE ID’si</label>
           <input id="partner-manager" maxlength="128">
           <div id="manager-tracking" hidden>
             <label for="manager-status">Takip durumu</label>
@@ -157,6 +157,8 @@
           <input type="number" id="dealer-stock-amount" min="-100000000" max="100000000" required>
           <label for="dealer-stock-reason">Gerekçe</label><input id="dealer-stock-reason" minlength="8" maxlength="240" required>
           <button class="primary">Stoğu güncelle</button>
+          <h3>Son bayi satışları</h3>
+          <ul id="dealer-management-history" class="records"></ul>
         </form>
       </section>
       <section id="rooms" hidden>
@@ -214,12 +216,12 @@
       <section id="staff" hidden>
         <h1>Ekip yetkileri</h1>
         <form id="staff-form" class="detail">
-          <label for="staff-uid">Firebase kullanıcı UID’si</label>
+          <label for="staff-uid">VOXLİVE ID (8 hane) veya Firebase UID</label>
           <input id="staff-uid" maxlength="128" required>
           <label for="staff-role">Yetki</label>
           <select id="staff-role">
             <option value="superAdmin">Süper Admin</option>
-            <option value="admin">Normal Admin</option>
+            <option value="admin">Admin</option>
             <option value="manager">Menajer</option>
             <option value="bd">BD Ekibi</option>
             <option value="dealer">Coin Bayisi</option>
@@ -252,12 +254,12 @@
       </section>
       <section id="dealer" hidden>
         <h1>Coin bayisi paneli</h1>
-        <p>Yalnızca sana atanmış ve onaylı bayi kaydını görürsün. İşlemler coin stoğundan düşer ve hareket geçmişine yazılır.</p>
+        <p>Yalnızca sana atanmış ve onaylı bayi kaydını görürsün. Coin yüklemeleri mevcut stoktan düşer ve işlem geçmişine yazılır.</p>
         <p id="dealer-id-status" role="status"></p>
         <dl class="metrics"><div><dt>Kullanılabilir coin stoğu</dt><dd id="dealer-stock-balance">—</dd></div></dl>
         <form id="dealer-sale-form" class="detail">
           <h2>Üyeye coin yükle</h2>
-          <label for="dealer-buyer">Alıcının VOXLIVE ID’si veya Firebase UID’si</label>
+          <label for="dealer-buyer">Alıcının VOXLİVE ID’si veya Firebase UID’si</label>
           <input id="dealer-buyer" maxlength="128" required autocomplete="off">
           <label for="dealer-sale-amount">Coin miktarı</label>
           <input id="dealer-sale-amount" type="number" min="1" max="100000000" step="1" required>
