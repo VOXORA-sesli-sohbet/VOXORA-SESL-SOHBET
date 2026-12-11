@@ -60,7 +60,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomRemoveParticipant:['manageStaff'],roomClose:['moderateRooms'],
-        featureList:['manageStaff'],dealerStock:['manageStaff','dealerService'],dealerAdjust:['manageStaff'],dealerHistory:['dealerService'],dealerSale:['dealerService'],
+        featureList:['manageStaff'],dealerStock:['manageStaff','dealerService'],dealerAdjust:['manageStaff'],dealerHistory:['manageStaff','dealerService'],dealerSale:['dealerService'],
         coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],announcementSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
@@ -78,7 +78,7 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
         const selfService=access.role==='dealer';
         if(selfService&&!staffRecord?.dealerId)throw new AdminError(403,'Onaylı bayi hesabı bu kullanıcıya bağlanmamış.');
         if(action==='dealerAdjust'||action==='dealerSale')requireRecent(user);
-        if(!selfService&&!['dealerStock','dealerAdjust'].includes(action))throw new AdminError(403,'Bu bayi işlemi için yetkin yok.');
+        if(!selfService&&!['dealerStock','dealerAdjust','dealerHistory'].includes(action))throw new AdminError(403,'Bu bayi işlemi için yetkin yok.');
         const check=(ok,message,status=400)=>{if(!ok)throw new AdminError(status,message);};
         const input=selfService?{...req.body,dealerId:staffRecord.dealerId}:req.body;
         return res.json(await dealerCoins({db,uid:user.uid,input,check,at:timestamp(),management:!selfService}));
