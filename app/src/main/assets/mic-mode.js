@@ -100,8 +100,15 @@ w.voxliveLiveUpdate=function(e){
   msg(mode==='free'?'Serbest mod aktif.':'Onaylı mod aktif.');
  }else if(e.roomId===room&&e.event==='mic-my-request'){
   request=['pending','approved','denied'].includes(e.status)?e.status:'none';
-  if(request==='approved')msg('Mikrofon isteğin onaylandı.');
-  if(request==='denied')msg('Konuşma isteğin reddedildi veya yetkin kaldırıldı.');
+  if(request==='approved'){
+   msg('Mikrofon isteğin onaylandı.');
+   if(voice()&&!connected){joinAfter=true;voice().join(room);msg('İsteğin onaylandı, ses kanalına bağlanılıyor…');}
+   else if(voice()&&connected&&!mic)voice().setMicrophoneEnabled(true);
+  }
+  if(request==='denied'){
+   msg('Konuşma isteğin reddedildi veya yetkin kaldırıldı.');
+   if(w.VOXLIVEReleaseSeat)w.VOXLIVEReleaseSeat();
+  }
  }else if(e.roomId===room&&e.event==='mic-requests'){
   queue=Array.isArray(e.requests)?e.requests.filter(function(x){
    return x&&typeof x.uid==='string';
