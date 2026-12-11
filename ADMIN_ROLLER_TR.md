@@ -4,12 +4,12 @@ Panel girişi mevcut Google oturumu ve ikinci faktörle yapılır. Sunucu izinle
 
 | Rol | Bu sürümde kullanılabilen işlemler |
 | --- | --- |
-| Uygulama Sahibi | Süper Admin, Menajer ve BD rolü atama, ekip erişimi kaldırma, işlem geçmişi, genel göstergeler, şikâyet kararları, ajans ve yayıncı onayları ve menajer atama |
-| Süper Admin | Genel göstergeler, bildirilen içerik inceleme, hesap/oda moderasyonu, ajans ve yayıncı kaydı inceleme ve menajer atama. Ekip yetkisi, katalog ve sistem ayarı veremez. |
-| Normal Admin | Genel göstergeler, şikâyet kararı, hesap ve oda moderasyonu. Ekip, ajans, coin, VIP/SVIP kataloğu ve sistem ayarlarına erişemez. |
+| Uygulama Sahibi | Süper Admin, Admin, Menajer, BD ve Coin Bayisi rolü atama, ekip erişimi kaldırma, işlem geçmişi, genel göstergeler, coin ve katalog ayarları, şikâyet kararları, ajans/yayıncı/bayi onayı ve menajer atama |
+| Süper Admin | Genel göstergeler, bildirilen içerik ve oda/hesap moderasyonu, ajans ve yayıncı başvurusu inceleme, onaylama veya reddetme, menajer atama |
+| Admin | Bildirilen içerik ve oda/hesap moderasyonu. Ekip, bayi, coin ve katalog yetkisi yoktur. |
 | Menajer | Yalnız kendisine atanmış ajans ve yayıncı kayıtlarını açma, takip durumu ve menajer notu güncelleme |
-| BD Ekibi | Ajans ve yayıncı adayı kaydı, görüşme notu ve başvuru aşamalarını takip etme; son onay kararı veremez. |
-| Coin Bayisi | Yalnız kendisine bağlanan onaylı bayi stoğunu görme, mevcut stoktan üye coin hesabına yükleme ve kendi işlem geçmişini görme. |
+| BD Ekibi | Ajans ve yayıncı adayı kaydı, görüşme notu, Yeni, Görüşüldü ve Değerlendirmede aşamaları |
+| Coin Bayisi | Kendisine atanmış onaylı bayi stoğunu görme, üyeye mevcut stoktan coin yükleme ve kendi satış geçmişini görme |
 
 İlk Uygulama Sahibi için Firebase **Authentication → Users** bölümünden kendi Google hesabının UID’sini doğrula. Render **Environment** bölümünde **VOXLIVE_OWNER_UID** değişkenine bu UID’yi yaz ve dağıtımı yeniden başlat. Bu değer yalnızca backend’de kullanılır. Mevcut güvenilir Firebase Admin SDK kurulumunda `voxliveAdmin.owner = true` custom claim’i de kullanılabilir. Panelden yeni sahip atanamaz. Sahip ve ekip üyeleri Firebase’e kendi Google hesabıyla kaydolmuş ve ikinci doğrulamayı yapılandırmış olmalı. Firebase planı gerekli MFA yöntemini sunmuyorsa yükseltme için kullanıcı onayı gerekir.
 
@@ -17,11 +17,7 @@ Sahip diğer rolleri **Ekip yetkileri** ekranında UID ve gerekçeyle atar. Mevc
 
 Başvuru akışı **BD kaydı → Süper Admin veya Sahip kararı → onaylanmış kayda Menajer atama** şeklindedir. Geçici iletişim notlarını yazarken parola, kimlik belgesi veya ödeme bilgisi kaydetme. Menajer BD görüşme notunu, BD menajerin dahili notlarını görmez. Kritik değişikliklerde son 15 dakika içinde giriş ve işlem kaydı gerekir.
 
-Bayi coin yüklemesi mevcut bayi stoğundan atomik olarak düşer ve üyenin coin hareket defterine yazılır. Bu, dış ödeme veya banka ödemesini doğrulamaz; ödeme mutabakatı, iade, nakit çekim ve gerçek para transferi bu sürümde yoktur. VIP/SVIP katalog ayarı üyelik satışı veya ödeme onayı anlamına gelmez. Şikâyet erişimi bildirilmiş oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
-
-## Bayi paneli
-
-Sahip, **Ekip yetkileri** bölümünde **Coin Bayisi** rolünü verirken kullanıcının onaylı bayi başvurusunun ID’sini bağlar. Backend bayi ID’sini her istekte ekip kaydıyla eşleştirir; bayi diğer bayi kayıtlarını, ekip yetkilerini veya üye cüzdan geçmişini göremez. Coin yüklemesi güncel stoktan düşer, üyenin coin bakiyesini ve bayi işlem defterini aynı Firestore işlemi içinde günceller. Yetersiz stok, uygun olmayan üye, tekrar kullanılan işlem kimliği ve yakın zamanda doğrulanmamış oturum reddedilir.
+Bayi coin yüklemesi kendi stoğundan düşer ve üyenin coin hareket defterine yazılır. Dış ödeme doğrulaması, iade, nakit çekim ve banka transferi yoktur. VIP/SVIP katalog kaydı üyelik satın alımı veya ayrıcalık teslimi değildir. Şikâyet erişimi bildirilen oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
 
 ## Hesap banı ve menajer takibi
 
