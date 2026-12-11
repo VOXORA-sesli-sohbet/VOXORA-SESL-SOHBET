@@ -14,9 +14,9 @@ async function dealerCoins({db,uid,input,check,at,management=false}){
   const stock=db.doc('dealerStocks/'+dealerId);
   const settings=db.doc(settingsPath);
   if(input.action==='dealerStock'||input.action==='dealerHistory'){
-    const [dealerRecord,balance,policy]=await db.getAll(partner,stock,settings);
-    check(dealerRecord.get('kind')==='dealer'&&dealerRecord.get('stage')==='approved'&&
-      (management||dealerRecord.get('applicantUid')===uid&&policy.get('dealerEnabled')===true),
+    const [dealer,balance,policy]=await db.getAll(partner,stock,settings);
+    check(dealer.get('kind')==='dealer'&&dealer.get('stage')==='approved'&&
+      (management||dealer.get('applicantUid')===uid&&policy.get('dealerEnabled')===true),
       'Bu bayi için erişim yok.',403);
     const result={balance:balance.get('balance')??0};
     if(input.action==='dealerHistory'){
