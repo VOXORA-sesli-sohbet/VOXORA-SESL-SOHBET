@@ -78,6 +78,15 @@ function directoryProfile(doc) {
   return {uid:doc.id,displayName,avatar,country,bio};
 }
 
+function syntheticProfile(profile, account) {
+  const p=profile.data() || {}, a=account.data() || {};
+  const tags=[p.type,p.accountType,p.source,a.type,a.accountType,a.source]
+    .filter(value=>typeof value==='string').map(value=>value.trim().toLowerCase());
+  return p.isBot===true || p.isDemo===true || p.synthetic===true ||
+    a.isBot===true || a.isDemo===true || a.synthetic===true ||
+    tags.some(value=>['bot','demo','synthetic','automated'].includes(value));
+}
+
 async function rateLimit(db, key, max, interval) {
   const period = Math.floor(Date.now()/interval);
   const ref = db.doc('communityLimits/'+digest(key));
@@ -184,7 +193,7 @@ async function runCommunity(db, user, input, time, services={}) {
     const profiles = [];
     for (let i=0;i<visible.length;i++) {
       const profile = records[2*i],account = records[2*i+1];
-      if (profile.exists) profiles.push({
+      if (profile.exists && account.get('eligible') === true && !syntheticProfile(profile,account)) profiles.push({
         ...directoryProfile(profile),
         publicId:typeof account.get('publicId') === 'string' ? account.get('publicId') : null
       });
