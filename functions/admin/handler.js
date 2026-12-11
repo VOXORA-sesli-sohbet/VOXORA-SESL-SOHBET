@@ -54,13 +54,13 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       const access = staffAccess(user,staffRecord,ownerUid);
       if (!access.permissions.length) throw new AdminError(403,'Bu hesap için yönetim yetkisi yok.');
       const action=req.body.action;
-      if (action==='session') return res.json({...access,roleName:names[access.role]});
+      if (action==='session') return res.json({...access,roleName:names[access.role],...(access.role==='dealer'?{dealerId:staffRecord?.dealerId||''}:{})});
       const required = {
         dashboard:['viewDashboard'],health:['viewDashboard'],list:['reviewReports'],detail:['reviewReports'],
         resolve:['reviewReports','resolveReports'],staffList:['manageStaff'],staffSet:['manageStaff'],
         accountSearch:['moderateAccounts'],accountDetail:['moderateAccounts'],accountBan:['moderateAccounts'],accountUnban:['moderateAccounts'],
         roomsList:['moderateRooms'],roomDetail:['moderateRooms'],roomParticipants:['moderateRooms'],roomRemoveParticipant:['manageStaff'],roomClose:['moderateRooms'],
-        featureList:['manageStaff'],dealerStock:['manageStaff'],dealerAdjust:['manageStaff'],
+        featureList:['manageStaff'],dealerStock:['manageStaff','dealerService'],dealerAdjust:['manageStaff'],dealerHistory:['dealerService'],dealerSale:['dealerService'],
         coinWallet:['manageStaff'],coinGrant:['manageStaff'],coinPending:['manageStaff','moderateAccounts'],coinApprove:['moderateAccounts'],settingsGet:['manageStaff'],settingsSave:['manageStaff'],announcementSave:['manageStaff'],catalogList:['manageStaff'],catalogSave:['manageStaff'],ownerOverview:['manageStaff'],operatingMetrics:['manageStaff'],auditList:['reviewAudit'],partnersList:['managePartners','assignedPartners','recruitPartners'],
         partnerCreate:['managePartners','recruitPartners'],
         partnerUpdate:['managePartners','assignedPartners','recruitPartners']
@@ -74,10 +74,14 @@ function createAdminHandler({auth, db, timestamp, config, ownerUid, evict = asyn
       await rateLimit(db,user.uid);
       if (['accountSearch','accountDetail','accountBan','accountUnban'].includes(action))
         return res.json(await accountAction({action,input:req.body,user,db,auth,at:timestamp(),ownerUid,evict}));
-      if(action==='dealerStock'||action==='dealerAdjust'){
-        if(action==='dealerAdjust')requireRecent(user);
+      if(['dealerStock','dealerAdjust','dealerHistory','dealerSale'].includes(action)){
+        const selfService=access.role==='dealer';
+        if(selfService&&!staffRecord?.dealerId)throw new AdminError(403,'Onaylı bayi hesabı bu kullanıcıya bağlanmamış.');
+        if(action==='dealerAdjust'||action==='dealerSale')requireRecent(user);
+        if(!selfService&&!['dealerStock','dealerAdjust'].includes(action))throw new AdminError(403,'Bu bayi işlemi için yetkin yok.');
         const check=(ok,message,status=400)=>{if(!ok)throw new AdminError(status,message);};
-        return res.json(await dealerCoins({db,uid:user.uid,input:req.body,check,at:timestamp(),management:true}));
+        const input=selfService?{...req.body,dealerId:staffRecord.dealerId}:req.body;
+        return res.json(await dealerCoins({db,uid:user.uid,input,check,at:timestamp(),management:!selfService}));
       }
       if(['coinPending','coinApprove'].includes(action) && !['owner','superAdmin'].includes(access.role))
         throw new AdminError(403,'Bu finans işlemi için yetkin yok.');
