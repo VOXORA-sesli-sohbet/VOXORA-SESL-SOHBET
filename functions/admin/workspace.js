@@ -2,6 +2,7 @@ const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const labels = {pending:'Bekliyor', resolved:'Sonuçlandı', dismissed:'Reddedildi'};
 let access, selected, after, selectedPartner, selectedAccount, selectedRoom;
+let dealerSaleRequest;
 let revision = 0;
 let catalogId;
 let auditItems=[];
@@ -33,12 +34,12 @@ function selectTab(tab) {
   el('detail').hidden = true;
   el('dashboard').hidden = tab !== 'dashboard';
   el('report-list').hidden = tab !== 'reports';
-  for (const name of ['partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) el(name).hidden = tab !== name;
+  for (const name of ['partners','rooms','accounts','staff','audit','catalog','features','settings','coins','dealer']) el(name).hidden = tab !== name;
   selectedPartner=selectedAccount=selectedRoom=null;
   el('partner-edit').hidden=el('dealer-stock-editor').hidden=true;
   el('account-result').hidden=true;
   el('room-result').hidden=true;
-  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','features','settings','coins']) {
+  for (const name of ['dashboard','reports','partners','rooms','accounts','staff','audit','catalog','features','settings','coins','dealer']) {
     const button = el(name+'-tab');
     if (name === tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -166,7 +167,7 @@ function can(permission) {
 
 const followupNames={onboarding:'Başlangıç',active:'Aktif takip',paused:'Beklemede'};
 const stageNames={new:'Yeni',contacted:'Görüşüldü',review:'Değerlendirmede',approved:'Onaylandı',declined:'Reddedildi'};
-const roleNames={owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',disabled:'Erişim kapalı'};
+const roleNames={owner:'Uygulama Sahibi',superAdmin:'Süper Admin',admin:'Admin',manager:'Menajer',bd:'BD Ekibi',dealer:'Coin Bayisi',disabled:'Erişim kapalı'};
 function record(host,text){
   const item=document.createElement('li');
   const name=document.createElement('span');
@@ -207,10 +208,18 @@ function editPartner(item){
   const stock=el('dealer-stock-editor');
   stock.hidden=!(item.kind==='dealer'&&item.stage==='approved'&&can('manageStaff'));
   stock.reset();
+  el('dealer-management-history').replaceChildren();
   if(!stock.hidden){
     el('dealer-stock-view').textContent='Stok yükleniyor…';
-    void api('dealerStock',{dealerId:item.id}).then(result=>{
-      if(selectedPartner===item.id)el('dealer-stock-view').textContent=result.balance.toLocaleString('tr')+' coin';
+    void Promise.all([api('dealerStock',{dealerId:item.id}),api('dealerHistory',{dealerId:item.id})]).then(([result,history])=>{
+      if(selectedPartner!==item.id)return;
+      el('dealer-stock-view').textContent=result.balance.toLocaleString('tr')+' coin';
+      const host=el('dealer-management-history');
+      if(!history.items.length)record(host,'Henüz satış yok.');
+      for(const row of history.items){
+        const date=row.at?new Date(row.at).toLocaleString('tr'):'';
+        record(host,[date,row.buyer?'Alıcı '+row.buyer:'',row.amount.toLocaleString('tr')+' coin',row.reason].filter(Boolean).join(' · '));
+      }
     }).catch(error=>{if(selectedPartner===item.id)status(error.message);});
   }
   const assigned=can('assignedPartners'), management=can('managePartners');
@@ -240,7 +249,7 @@ async function staff(){
   const result=await api('staffList');
   if(current!==revision)return;
   if(!result.items.length)record(host,'Panelden atanmış ekip üyesi yok.');
-  for(const item of result.items)record(host,item.uid+' · '+(roleNames[item.role]||'Bilinmiyor'));
+  for(const item of result.items)record(host,(item.publicId?'ID '+item.publicId+' · ':'')+item.uid+' · '+(roleNames[item.role]||'Bilinmiyor')+(item.dealerId?' · Bayi '+item.dealerId:''));
 }
 const auditLabels={
   'staff.role':'Ekip yetkisi değişti','account.ban':'Hesap banlandı','account.unban':'Ban kaldırıldı',
@@ -394,6 +403,23 @@ async function features(){
 
 let coinRequest,dealerRequest;
 
+async function dealerPortal(){
+  const current=selectTab('dealer');
+  const host=el('dealer-history');host.replaceChildren();
+  const dealerId=access?.dealerId||'';
+  el('dealer-id-status').textContent=dealerId?'Atanmış bayi kaydı: '+dealerId:'Bu hesabın onaylı bayi kaydı atanmamış.';
+  el('dealer-stock-balance').textContent='Yükleniyor…';
+  if(!dealerId){el('dealer-stock-balance').textContent='—';return;}
+  const [stock,history]=await Promise.all([api('dealerStock'),api('dealerHistory')]);
+  if(current!==revision)return;
+  el('dealer-stock-balance').textContent=(stock.balance||0).toLocaleString('tr');
+  if(!history.items.length)record(host,'Henüz coin satışı yok.');
+  for(const item of history.items){
+    const date=item.at?new Date(item.at).toLocaleString('tr'):'';
+    record(host,[date,item.buyer?'Alıcı '+item.buyer:'',item.amount.toLocaleString('tr')+' coin','Kalan stok '+item.balance.toLocaleString('tr'),item.reason].filter(Boolean).join(' · '));
+  }
+}
+
 async function coins(){
   const current=selectTab('coins');
   const host=el('coin-pending');
@@ -462,8 +488,14 @@ export function resetWorkspace() {
   userId = access = selected = selectedPartner = selectedAccount = selectedRoom = null;
   for (const list of ['partner-items','staff-items','audit-items','room-items','search-results','catalog-items','features-groups']) el(list).replaceChildren();
   for (const form of ['partner-create','partner-edit','dealer-stock-editor','staff-form','account-lookup','account-decision','room-lookup','room-decision','account-search','catalog-editor','settings-form','announcement-form']) el(form).reset();
+  el('staff-dealer-field').hidden=true;
+  el('dealer-stock-balance').textContent='—';
+  el('dealer-id-status').textContent='';
+  el('dealer-history').replaceChildren();
+  el('dealer-sale-form').reset();
   auditItems=[];
   coinRequest=dealerRequest=undefined;
+  dealerSaleRequest=undefined;
   el('coin-form').reset();
   el('coin-balance').textContent='';
   el('coin-history').replaceChildren();
@@ -491,11 +523,13 @@ export async function openWorkspace(session, uid) {
   el('staff-tab').hidden = !can('manageStaff');
   el('audit-tab').hidden = !can('reviewAudit');
   el('coins-tab').hidden = !['owner','superAdmin'].includes(access.role);
+  el('dealer-tab').hidden = !can('dealerService');
   el('catalog-tab').hidden = el('settings-tab').hidden = !can('manageStaff');
   el('features-tab').hidden = !can('manageStaff');
   el('workspace').hidden = false;
   if (can('viewDashboard')) await dashboard();
   else if (can('reviewReports')) await list();
+  else if (can('dealerService')) await dealerPortal();
   else await partners();
 }
 
@@ -506,7 +540,7 @@ export function bindWorkspace(transport) {
   request = transport;
   el('dashboard-tab').addEventListener('click',run(el('dashboard-tab'),dashboard));
   el('reports-tab').addEventListener('click',run(el('reports-tab'),() => list()));
-  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,features,settings,coins})){
+  for(const [tab,task] of Object.entries({partners,rooms,accounts,staff,audit,catalog,features,settings,coins,dealer:dealerPortal})){
     const control=el(tab+'-tab');control.addEventListener('click',run(control,task));
   }
   el('features-search').addEventListener('input',()=>{if(!el('features').hidden)void features();});
@@ -711,9 +745,24 @@ export function bindWorkspace(transport) {
       ? result.roomsUpdated?'Hesap askıya alındı.':'Hesap askıya alındı. Aktif ses bağlantısı henüz doğrulanamadı.'
       :'VOXLİVE banı kaldırıldı.');
   }));
+  el('staff-role').addEventListener('change',()=>{el('staff-dealer-field').hidden=el('staff-role').value!=='dealer';});
+  el('dealer-sale-form').addEventListener('submit',run(el('dealer-sale-form').querySelector('button'),async ()=>{
+    const buyer=el('dealer-buyer').value.trim(),amount=el('dealer-sale-amount').valueAsNumber,reason=el('dealer-sale-reason').value.trim();
+    if(!Number.isSafeInteger(amount)||amount<1)throw new Error('Pozitif tam coin miktarı gir.');
+    const key=JSON.stringify([buyer,amount,reason]);
+    if(dealerSaleRequest?.key!==key)dealerSaleRequest={key,id:crypto.randomUUID()};
+    if(!window.confirm(buyer+' kullanıcısına '+amount.toLocaleString('tr')+' coin yüklensin ve bayi stoğundan düşülsün mü?'))return;
+    const result=await api('dealerSale',{id:dealerSaleRequest.id,buyer,amount,reason});
+    dealerSaleRequest=undefined;
+    el('dealer-sale-form').reset();
+    status('Coin yüklendi. Bayi stoğu: '+result.balance.toLocaleString('tr'));
+    await dealerPortal();
+  }));
   el('staff-form').addEventListener('submit',run(el('staff-form').querySelector('button'),async ()=>{
-    await api('staffSet',{uid:el('staff-uid').value,role:el('staff-role').value,reason:el('staff-reason').value});
+    const role=el('staff-role').value;
+    await api('staffSet',{uid:el('staff-uid').value,role,dealerId:role==='dealer'?el('staff-dealer-id').value.trim():undefined,reason:el('staff-reason').value});
     el('staff-form').reset();
+    el('staff-dealer-field').hidden=true;
     await staff();
   }));
   el('kind').addEventListener('change',run(el('reports-tab'),() => list()));

@@ -43,6 +43,7 @@ final class LiveRooms {
     private final Consumer<String> onMediaPolicyChanged;
     private ListenerRegistration roomsListener;
     private ListenerRegistration messagesListener;
+    private ListenerRegistration voiceSeatsListener;
     private ListenerRegistration roomSettingsListener;
     private ListenerRegistration myMicRequestListener;
     private ListenerRegistration pendingMicRequestsListener;
@@ -210,6 +211,7 @@ final class LiveRooms {
                         return;
                     }
                     activeRoomId = roomId;
+                    watchVoiceSeats(roomId, uid, entry);
                     JSONObject result = payload("entered");
                     try {
                         result.put("room", roomJson(document));
@@ -235,6 +237,33 @@ final class LiveRooms {
                 })
                 .addOnFailureListener(exception -> {
                     if (entry == roomGeneration && signedInAs(uid)) failure("Oda açılamadı.", exception);
+                });
+    }
+
+    private void watchVoiceSeats(String roomId, String uid, int entry) {
+        voiceSeatsListener = db.collection("rooms").document(roomId).collection("voiceSeats")
+                .limit(16).addSnapshotListener((snapshot, error) -> {
+                    if (entry != roomGeneration || !signedInAs(uid) || !roomId.equals(activeRoomId)) return;
+                    if (error != null || snapshot == null) {
+                        failure("Mikrofon koltukları alınamadı.", error == null
+                                ? new IllegalStateException("Boş mikrofon koltukları yanıtı") : error);
+                        return;
+                    }
+                    JSONArray seats=new JSONArray();
+                    long now=System.currentTimeMillis();
+                    for(DocumentSnapshot doc:snapshot.getDocuments()){
+                        String occupant=doc.getString("uid");
+                        Long number=doc.getLong("seatNo");
+                        Timestamp expires=doc.getTimestamp("expiresAt");
+                        if(occupant==null||number==null||number<1||number>16
+                                ||(expires!=null&&expires.toDate().getTime()<=now))continue;
+                        JSONObject item=new JSONObject();
+                        try{item.put("uid",occupant);item.put("seatNo",number);seats.put(item);}
+                        catch(JSONException ignored){}
+                    }
+                    JSONObject event=payload("voice-seats");
+                    try{event.put("roomId",roomId);event.put("seats",seats);emit.accept(event);}
+                    catch(JSONException ignored){}
                 });
     }
 
@@ -509,6 +538,10 @@ final class LiveRooms {
         if (messagesListener != null) {
             messagesListener.remove();
             messagesListener = null;
+        }
+        if (voiceSeatsListener != null) {
+            voiceSeatsListener.remove();
+            voiceSeatsListener = null;
         }
         activeRoomId = null;
     }

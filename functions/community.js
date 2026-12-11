@@ -89,6 +89,67 @@ async function rateLimit(db, key, max, interval) {
   });
 }
 
+async function voiceSeatAction({db,uid,input,action,at}) {
+  const id=input.roomId;
+  requireValue(typeof id==='string'&&roomPattern.test(id),'Oda kimliği geçersiz.');
+  const room=db.doc('rooms/'+id), map=room.collection('voiceSeatUsers').doc(uid);
+  if(action==='releaseVoiceSeat'){
+    return db.runTransaction(async tx=>{
+      const saved=await tx.get(map);
+      if(!saved.exists)return {released:false};
+      const slot=room.collection('voiceSeats').doc(String(saved.get('seatNo')));
+      const occupied=await tx.get(slot);
+      if(occupied.exists&&occupied.get('uid')===uid)tx.delete(slot);
+      tx.delete(map);
+      return {released:true};
+    });
+  }
+  if(action==='heartbeatVoiceSeat'){
+    return db.runTransaction(async tx=>{
+      const [saved,roomDoc]=await tx.getAll(map,room);
+      if(!saved.exists||!roomDoc.exists||roomDoc.get('status')!=='open')return {claimed:false};
+      const slot=room.collection('voiceSeats').doc(String(saved.get('seatNo')));
+      const occupied=await tx.get(slot);
+      if(!occupied.exists||occupied.get('uid')!==uid)return {claimed:false};
+      const expiresAt=new Date(Date.now()+150000);
+      tx.update(map,{expiresAt,updatedAt:at});tx.update(slot,{expiresAt,updatedAt:at});
+      return {claimed:true,seatNo:saved.get('seatNo')};
+    });
+  }
+  const seatNo=input.seatNo;
+  requireValue(Number.isInteger(seatNo)&&seatNo>=1&&seatNo<=16,'Mikrofon koltuğu geçersiz.');
+  const slot=room.collection('voiceSeats').doc(String(seatNo));
+  const membership=room.collection('members').doc(uid);
+  return db.runTransaction(async tx=>{
+    const [roomDoc,target,current,member]=await tx.getAll(room,slot,map,membership);
+    requireValue(roomDoc.exists&&roomDoc.get('status')==='open'&&roomDoc.get('mediaMode')!=='call',
+      'Oda artık açık değil.');
+    const capacity=roomDoc.get('capacity')||8;
+    requireValue(seatNo<=capacity,'Bu oda koltuk sayısını desteklemiyor.');
+    requireValue(roomDoc.get('access')!=='locked'||roomDoc.get('createdBy')===uid||member.exists,
+      'Bu kilitli odaya katılma yetkin yok.',403);
+    if(target.exists&&target.get('uid')!==uid){
+      const expiry=target.get('expiresAt')?.toMillis?.()||0;
+      requireValue(expiry<=Date.now(),'Bu mikrofon koltuğu dolu.',409);
+    }
+    let oldSlot=null,oldSlotDoc=null,staleMap=null;
+    if(current.exists&&current.get('seatNo')!==seatNo){
+      oldSlot=room.collection('voiceSeats').doc(String(current.get('seatNo')));
+      oldSlotDoc=await tx.get(oldSlot);
+    }
+    if(target.exists&&target.get('uid')!==uid){
+      staleMap=room.collection('voiceSeatUsers').doc(target.get('uid'));
+      const stale=await tx.get(staleMap);
+      if(stale.exists&&stale.get('seatNo')===seatNo)tx.delete(staleMap);
+    }
+    if(oldSlotDoc?.exists&&oldSlotDoc.get('uid')===uid)tx.delete(oldSlot);
+    const expiresAt=new Date(Date.now()+150000);
+    tx.set(slot,{uid,seatNo,expiresAt,updatedAt:at});
+    tx.set(map,{seatNo,expiresAt,updatedAt:at});
+    return {claimed:true,seatNo};
+  });
+}
+
 async function runCommunity(db, user, input, time, services={}) {
   requireValue(supportedSignIn(user) && uidPattern.test(user.uid),'Geçerli oturum gerekli.',403);
   const uid = user.uid;
@@ -121,6 +182,8 @@ async function runCommunity(db, user, input, time, services={}) {
     await rateLimit(db,'partner-apply:'+uid,10,3600000);
     return submitPartnerApplication({db,uid,input,check:requireValue,at:time()});
   }
+  if(['claimVoiceSeat','releaseVoiceSeat','heartbeatVoiceSeat'].includes(action))
+    return voiceSeatAction({db,uid,input,action,at:time()});
   if(action==='partnerApplications')return {items:await ownPartnerApplications(db,uid)};
   if(action==='publicDealers')return publicDealers(db);
   if(['pkStatus','pkChallenge','pkDecision'].includes(action))return roomPk({db,uid,input,check:requireValue});

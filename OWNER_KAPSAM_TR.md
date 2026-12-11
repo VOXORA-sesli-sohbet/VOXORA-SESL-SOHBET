@@ -15,20 +15,20 @@ Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas deği
 | 9 | Oda moderasyonu | Panelden oda inceleme, anlık katılımcı ve rol listesi ile kapatma var. Katılımcıyı panelden susturma veya çıkarma eksik. |
 | 10 | Yayın moderasyonu | Yayın oturumunu panelden kapatma var. Uyarı, ihlal ve yayın yasağı eksik. |
 | 11 | Şikâyet ve hesap doğrulama | Şikâyet inceleme ve karar kaydı var. Doğrulama başvurusu ve belge inceleme eksik. |
-| 12 | Rol ve yetki | Uygulama Sahibi, Süper Admin, Menajer ve BD Ekibi hazır rolleri var. Kişiye özel yetki düzenleyici eksik. |
+| 12 | Rol ve yetki | Uygulama Sahibi, Süper Admin, Admin, Menajer, BD ve Coin Bayisi rolleri var. Roller ve bayi kaydı sunucuda doğrulanır. Kişiye özel izin düzenleyici eksik. |
 | 13 | Denetim geçmişi | Son 30 işlemde metin filtresi var. Tüm geçmişte tarih aralığı ve dışa aktarma eksik. |
-| 14 | Ajans yönetimi | Başvuru ve menajer atama var. Ajans üyeliği ve kapsamlı ajans yönetimi eksik. |
+| 14 | Ajans yönetimi | Ajans/yayıncı başvurusu, onay, yayıncıyı ajansa eşleme ve menajer takibi var. Ajans yayıncı üyeliği ve performans/komisyon raporları eksik. |
 | 15 | Ajans devri | Ajans sahipliğinin devri eksik. |
 | 16 | BD iş akışı | Başvuru ekleme, kendi adaylarını takip etme ve incelemeye iletme var. |
 | 17 | Menajer yönetimi | Atanan kayıtlar, takip durumu ve sonraki görüşme var. Performans raporları eksik. |
 | 18 | Coin paketleri | Panelde taslak kaydı var. Ürün eşlemesi ve mağaza ödeme doğrulaması eksik. |
 | 19 | Hediye kataloğu | Düzenleme, arşivleme ve Android sesli odada önizleme var. Hediye gönderme ve bakiye hareketi eksik. |
-| 20 | Cüzdan ve hareketler | Gerçek işlem defteri ve bakiye hareketleri eksik. |
-| 21 | İki yönetici onayı | Manuel bakiye işlemi ve çift onay eksik. |
+| 20 | Cüzdan ve hareketler | Üye coin/elmas bakiyesi ile son hareketler; bayi stoğu ve bayi satış defteri sunucu işlemleriyle tutulur. Ödeme makbuzu/gerçek para defteri yok. |
+| 21 | İki yönetici onayı | 100.000 coin ve üzeri yönetici yüklemesi ikinci yetkili onayı bekler. Banka/ödeme onayı bu sisteme bağlı değildir. |
 | 22 | Gelir paylaşımı | Uygulamada bağımsız hesaplayıcı var. Doğrulanmış satışlarla beslenen finansal rapor eksik. |
 | 23 | Ödeme talepleri | Yayıncı ödemeleri ve mutabakat eksik. |
 | 24 | İade | Ödeme sağlayıcısına bağlı iade ve ters bakiye işlemleri eksik. |
-| 25 | VIP, SVIP ve soyluluk | Taslak yönetimi var. Üyelik ve ayrıcalık uygulaması eksik. |
+| 25 | VIP, SVIP ve soyluluk | Katalog taslağı ve toplam bayi yüklemesi eşiğinden hesaplanan seviye var. Süreli satın alma, ayrıcalık teslimi ve profil/oda rozetlerinin canlı uygulanması eksik. |
 | 26 | Mağaza | Giriş efekti ve profil çerçevesi ayrı kataloglarda düzenlenebilir, önizlenebilir ve arşivlenebilir. Görseller HTTPS adresinden alınır. Mağaza satın alma, profil kullanım hakkı ve odada otomatik efekt gösterimi eksik. |
 | 27 | Görev ve etkinlik | Taslak yönetimi var. Takip, katılım ve ödül dağıtımı eksik. |
 | 28 | Duyuru ve öne çıkarma | Duyuru taslağı var. Mobil iletim ve öne çıkarma eksik. |

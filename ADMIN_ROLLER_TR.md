@@ -4,10 +4,12 @@ Panel girişi mevcut Google oturumu ve ikinci faktörle yapılır. Sunucu izinle
 
 | Rol | Bu sürümde kullanılabilen işlemler |
 | --- | --- |
-| Uygulama Sahibi | Süper Admin, Menajer ve BD rolü atama, ekip erişimi kaldırma, işlem geçmişi, genel göstergeler, şikâyet kararları, ajans ve yayıncı onayları ve menajer atama |
-| Süper Admin | Genel göstergeler ve medya kotası, bildirilen içerik inceleme ve şikâyet kararı, ajans ve yayıncı kaydı oluşturma, onaylama veya reddetme, menajer atama |
-| Menajer | Yalnız kendisine atanmış ajans ve yayıncı kayıtlarını açma, menajer notu ekleme ve güncelleme |
+| Uygulama Sahibi | Süper Admin, Admin, Menajer, BD ve Coin Bayisi rolü atama, ekip erişimi kaldırma, işlem geçmişi, genel göstergeler, coin ve katalog ayarları, şikâyet kararları, ajans/yayıncı/bayi onayı ve menajer atama |
+| Süper Admin | Genel göstergeler, bildirilen içerik ve oda/hesap moderasyonu, ajans ve yayıncı başvurusu inceleme, onaylama veya reddetme, menajer atama |
+| Admin | Bildirilen içerik ve oda/hesap moderasyonu. Ekip, bayi, coin ve katalog yetkisi yoktur. |
+| Menajer | Yalnız kendisine atanmış ajans ve yayıncı kayıtlarını açma, takip durumu ve menajer notu güncelleme |
 | BD Ekibi | Ajans ve yayıncı adayı kaydı, görüşme notu, Yeni, Görüşüldü ve Değerlendirmede aşamaları |
+| Coin Bayisi | Kendisine atanmış onaylı bayi stoğunu görme, üyeye mevcut stoktan coin yükleme ve kendi satış geçmişini görme |
 
 İlk Uygulama Sahibi için Firebase **Authentication → Users** bölümünden kendi Google hesabının UID’sini doğrula. Render **Environment** bölümünde **VOXLIVE_OWNER_UID** değişkenine bu UID’yi yaz ve dağıtımı yeniden başlat. Bu değer yalnızca backend’de kullanılır. Mevcut güvenilir Firebase Admin SDK kurulumunda `voxliveAdmin.owner = true` custom claim’i de kullanılabilir. Panelden yeni sahip atanamaz. Sahip ve ekip üyeleri Firebase’e kendi Google hesabıyla kaydolmuş ve ikinci doğrulamayı yapılandırmış olmalı. Firebase planı gerekli MFA yöntemini sunmuyorsa yükseltme için kullanıcı onayı gerekir.
 
@@ -15,7 +17,7 @@ Sahip diğer rolleri **Ekip yetkileri** ekranında UID ve gerekçeyle atar. Mevc
 
 Başvuru akışı **BD kaydı → Süper Admin veya Sahip kararı → onaylanmış kayda Menajer atama** şeklindedir. Geçici iletişim notlarını yazarken parola, kimlik belgesi veya ödeme bilgisi kaydetme. Menajer BD görüşme notunu, BD menajerin dahili notlarını görmez. Kritik değişikliklerde son 15 dakika içinde giriş ve işlem kaydı gerekir.
 
-Bu sürüm coin, iade, ödeme, banka talimatı, finansal onay, ajans üye ilişkileri, yayın ölçümü ve hesap yasaklama işlemlerini gerçekleştirmez. Şikâyet erişimi bildirilmiş oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
+Bayi coin yüklemesi kendi stoğundan düşer ve üyenin coin hareket defterine yazılır. Dış ödeme doğrulaması, iade, nakit çekim ve banka transferi yoktur. VIP/SVIP katalog kaydı üyelik satın alımı veya ayrıcalık teslimi değildir. Şikâyet erişimi bildirilen oda içeriğiyle sınırlıdır. Yönetim koleksiyonları mobil Firestore istemcisine kapalıdır.
 
 ## Hesap banı ve menajer takibi
 

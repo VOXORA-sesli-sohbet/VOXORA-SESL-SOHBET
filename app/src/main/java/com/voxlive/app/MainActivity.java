@@ -152,6 +152,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void copyPublicId(String publicId) {
+            runOnUiThread(() -> {
+                if (auth == null || auth.getCurrentUser() == null || publicId == null
+                        || !publicId.matches("[1-9][0-9]{7}")) return;
+                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                if (clipboard == null) return;
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE ID", publicId));
+                if (android.os.Build.VERSION.SDK_INT < 33)
+                    Toast.makeText(MainActivity.this, "VOXLİVE ID kopyalandı.", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface
         public void saveProfile(String name, String avatar, String bio, String country) {
             runOnUiThread(() -> saveCloudProfile(name, avatar, bio, country));
         }

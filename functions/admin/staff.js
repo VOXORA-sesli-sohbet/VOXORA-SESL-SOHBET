@@ -8,11 +8,13 @@ const {permissionKeys} = require('./features');
 const permissions = {
   owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms',...permissionKeys],
   superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts','moderateRooms'],
+  admin: ['viewDashboard','reviewReports','resolveReports','moderateAccounts','moderateRooms'],
   manager: ['assignedPartners'],
-  bd: ['recruitPartners']
+  bd: ['recruitPartners'],
+  dealer: ['dealerService']
 };
-const names = {owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',legacy:'Yetkili personel'};
-const staffRoles = ['superAdmin','manager','bd','disabled'];
+const names = {owner:'Uygulama Sahibi',superAdmin:'Süper Admin',admin:'Admin',manager:'Menajer',bd:'BD Ekibi',dealer:'Coin Bayisi',legacy:'Yetkili personel'};
+const staffRoles = ['superAdmin','admin','manager','bd','dealer','disabled'];
 const stages = ['new','contacted','review','approved','declined'];
 const terminal = new Set(['approved','declined']);
 
@@ -25,6 +27,13 @@ function staffUid(value) {
   const uid=stringField(value,128,'Kullanıcı ID');
   if (!/^[A-Za-z0-9_-]+$/.test(uid)) throw new AdminError(400,'Kullanıcı ID geçersiz.');
   return uid;
+}
+async function resolveStaffUid(db,value) {
+  const id=staffUid(value);
+  if(!/^[1-9][0-9]{7}$/.test(id))return id;
+  const entry=await db.doc('publicUserIds/'+id).get();
+  if(!entry.exists)throw new AdminError(404,'Bu VOXLİVE kullanıcı ID’si bulunamadı.');
+  return staffUid(entry.get('uid'));
 }
 function requireStaffAuthentication(user, ownerUid) {
   // Only the configured Firebase account can enter with a verified Google session.
@@ -86,13 +95,23 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
   }
   if (action==='staffList') {
     const snapshot=await staff.limit(50).get();
-    return {items:snapshot.docs.map(doc=>({uid:doc.id,role:doc.get('role')}))};
+    const accounts=snapshot.docs.length?await db.getAll(...snapshot.docs.map(doc=>db.doc('adultAccounts/'+doc.id))):[];
+    return {items:snapshot.docs.map((doc,index)=>({uid:doc.id,
+      publicId:typeof accounts[index]?.get('publicId')==='string'?accounts[index].get('publicId'):'',
+      role:doc.get('role'),dealerId:doc.get('dealerId')||''}))};
   }
   if (action==='staffSet') {
     requireRecent(user);
-    const uid=staffUid(input.uid), next=input.role;
+    const uid=await resolveStaffUid(db,input.uid), next=input.role;
     const reason=stringField(input.reason,240,'Gerekçe',8);
     if (!staffRoles.includes(next) || uid===user.uid) throw new AdminError(400,'Bu rol değiştirilemez.');
+    const dealerId=next==='dealer'?stringField(input.dealerId,20,'Bayi ID'):'';
+    if(next==='dealer'){
+      if(!/^[A-Za-z0-9]{20}$/.test(dealerId))throw new AdminError(400,'Onaylı bayi kaydının ID’sini gir.');
+      const dealer=await partners.doc(dealerId).get();
+      if(!dealer.exists||dealer.get('kind')!=='dealer'||dealer.get('stage')!=='approved'||dealer.get('applicantUid')!==uid)
+        throw new AdminError(400,'Bayi ID’si bu kullanıcıya ait onaylı bir bayi kaydı değil.');
+    }
     let target;
     try { target=await auth.getUser(uid); }
     catch(error) {
@@ -104,8 +123,8 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     await db.runTransaction(async tx=>{
       const [current,ban]=await tx.getAll(ref,db.collection(banCollection).doc(uid));
       if(next!=='disabled' && banActive(ban))throw new AdminError(400,'Önce hesabın banını kaldır.');
-      tx.set(ref,{role:next,updatedAt:at,updatedBy:user.uid});
-      tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,reason}));
+      tx.set(ref,{role:next,...(next==='dealer'?{dealerId}:{}),updatedAt:at,updatedBy:user.uid});
+      tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,...(dealerId?{dealerId}:{}),reason}));
     });
     return {uid,role:next};
   }
@@ -137,6 +156,8 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     throw new AdminError(400,'Başvuru kaydı geçersiz.');
 
   const ref=partners.doc(input.id);
+  const assignedManager=access.permissions.includes('managePartners')&&input.managerUid!==undefined&&input.managerUid!==''
+    ? await resolveStaffUid(db,input.managerUid) : '';
   await db.runTransaction(async tx=>{
     const [doc,settings]=await tx.getAll(ref,db.doc(settingsPath));
     if (!doc.exists || (role==='manager' && doc.get('managerUid')!==user.uid))
@@ -174,7 +195,7 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
       const patch={stage,updatedAt:at};
       if (typeof input.note==='string' && input.note.trim()) patch.intakeNote=stringField(input.note,500,'Başvuru notu');
       if (access.permissions.includes('managePartners') && input.managerUid!==undefined) {
-        const uid=input.managerUid===''?'':staffUid(input.managerUid);
+        const uid=assignedManager;
         if (uid) {
           if (stage!=='approved') throw new AdminError(400,'Menajer yalnızca onaylı kayda atanabilir.');
           const manager=await tx.get(staff.doc(uid));

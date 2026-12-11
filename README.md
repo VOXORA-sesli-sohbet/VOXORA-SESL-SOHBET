@@ -2,6 +2,14 @@
 
 VOXLIVE icin Android test uygulamasi.
 
+## VOXLIVE oda ve ekip güncellemesi
+
+- Oda listesindeki **Ben / Tümü / Takip** akışı; kendi odaların, takip ettiğin odalar ve son girdiğin oda kısayolları eklendi. Takip ve oda geçmişi şu an bu cihazda, hesap bazında saklanır.
+- Oda içindeki mikrofon koltukları numaralandırıldı. Kullanıcının seçtiği koltuk Firestore’daki sunucu işlemiyle geçici olarak ayrılır, diğer bağlı cihazlarda görünür, mikrofon onayından sonra kullanılabilir ve kalkınca serbest bırakılır. Uygulama kapanırsa ayırma 150 saniye içinde zaman aşımına uğrar.
+- Profilde Firebase UID yerine kalıcı **8 haneli VOXLİVE ID** gösterilir ve kopyalanır. Yönetim ekibi atama ve menajer atamada bu ID’yi veya Firebase UID’sini kullanabilir.
+- Yönetim rolleri: Uygulama Sahibi, Süper Admin, Admin, Menajer ve BD Ekibi. Admin rolü şikâyet, hesap ve oda moderasyonuyla sınırlıdır; ekip yetkilerini yalnızca sahip yönetir. Menajer yalnızca kendisine atanmış ajans/yayıncı kayıtlarını takip eder.
+- Bu değişiklikler kaynakta hazırlandı. Koltuk eşitlemenin çalışması için `functions` güncellemesi ve `firestore.rules` dağıtımı da APK’dan önce yapılmalıdır. Bu kaynak dalı için APK henüz üretilmedi; ücretsiz test altyapısı ve ödeme sağlayıcısı durumu değişmedi.
+
 ## 0.15.2 Play Store adayı
 
 - Uygulama sahibi rolü 30 başlık altında 300 ayrı ince yetkiyle tanımlıdır (hesap, profil, keşfet, oda, ses, video, canlı yayın, mesaj, sosyal, hediye, cüzdan, coin, VIP/SVIP, soyluluk, ajans, yayıncı, görev, etkinlik, aile, davet, moderasyon, güvenlik, bildirim, ayar, yönetim, analitik, uyumluluk ve yerelleştirme). Yönetim panelinde **300 OWNER yetkisi** sekmesi bu listeyi gösterir.

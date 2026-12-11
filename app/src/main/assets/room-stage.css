@@ -27,8 +27,9 @@ body.in-live-stage .top, body.in-live-stage .nav { display: none; }
   border: 1px dashed var(--line-strong); border-radius: 50%; font-size: 17px;
 }
 .stage-seat.is-occupied .stage-seat-avatar { background: var(--paper-deep); border-style: solid; font-weight: 650; }
+.stage-seat.is-reserved .stage-seat-name { opacity: .76; }
 .stage-seat.is-speaking .stage-seat-avatar { border: 2px solid var(--accent-ink); }
-.stage-seat-number { display: none; }
+.stage-seat-number { display: inline-block; min-width: 20px; padding: 2px 5px; border-radius: 10px; background: var(--paper-deep); color: var(--muted); font-size: 11px; line-height: 1.2; text-align: center; }
 .stage-seat-name { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .stage-listeners, .stage-chat-head { padding-top: 14px; border-top: 1px solid var(--line); }
 .stage-listeners ul { display: flex; flex-wrap: wrap; list-style: none; gap: 8px; padding: 0; margin: 10px 0 18px; }
