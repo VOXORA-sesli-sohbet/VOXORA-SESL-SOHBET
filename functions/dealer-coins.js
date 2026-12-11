@@ -13,12 +13,20 @@ async function dealerCoins({db,uid,input,check,at,management=false}){
   const partner=db.doc('adminPartners/'+dealerId);
   const stock=db.doc('dealerStocks/'+dealerId);
   const settings=db.doc(settingsPath);
-  if(input.action==='dealerStock'){
-    const [dealer,balance,policy]=await db.getAll(partner,stock,settings);
-    check(dealer.get('kind')==='dealer'&&dealer.get('stage')==='approved'&&
-      (management||dealer.get('applicantUid')===uid&&policy.get('dealerEnabled')===true),
+  if(input.action==='dealerStock'||input.action==='dealerHistory'){
+    const [dealerRecord,balance,policy]=await db.getAll(partner,stock,settings);
+    check(dealerRecord.get('kind')==='dealer'&&dealerRecord.get('stage')==='approved'&&
+      (management||dealerRecord.get('applicantUid')===uid&&policy.get('dealerEnabled')===true),
       'Bu bayi için erişim yok.',403);
-    return {balance:balance.get('balance')??0};
+    const result={balance:balance.get('balance')??0};
+    if(input.action==='dealerHistory'){
+      const rows=await stock.collection('entries').orderBy('at','desc').limit(30).get();
+      result.items=rows.docs.filter(doc=>doc.get('management')!==true).map(doc=>({
+        buyer:doc.get('buyer')||'',amount:doc.get('amount')||0,balance:doc.get('balance')||0,
+        reason:doc.get('reason')||'',at:doc.get('at')?.toMillis?.()||null
+      }));
+    }
+    return result;
   }
 
   const reason=typeof input.reason==='string'?input.reason.trim():'';
