@@ -8,11 +8,13 @@ const {permissionKeys} = require('./features');
 const permissions = {
   owner: ['viewDashboard','reviewReports','resolveReports','manageStaff','reviewAudit','managePartners','moderateAccounts','moderateRooms',...permissionKeys],
   superAdmin: ['viewDashboard','reviewReports','resolveReports','managePartners','moderateAccounts','moderateRooms'],
+  admin: ['viewDashboard','reviewReports','resolveReports','moderateAccounts','moderateRooms'],
   manager: ['assignedPartners'],
-  bd: ['recruitPartners']
+  bd: ['recruitPartners'],
+  dealer: ['dealerService']
 };
-const names = {owner:'Uygulama Sahibi',superAdmin:'Süper Admin',manager:'Menajer',bd:'BD Ekibi',legacy:'Yetkili personel'};
-const staffRoles = ['superAdmin','manager','bd','disabled'];
+const names = {owner:'Uygulama Sahibi',superAdmin:'Süper Admin',admin:'Normal Admin',manager:'Menajer',bd:'BD Ekibi',dealer:'Coin Bayisi',legacy:'Yetkili personel'};
+const staffRoles = ['superAdmin','admin','manager','bd','dealer','disabled'];
 const stages = ['new','contacted','review','approved','declined'];
 const terminal = new Set(['approved','declined']);
 
@@ -86,13 +88,20 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
   }
   if (action==='staffList') {
     const snapshot=await staff.limit(50).get();
-    return {items:snapshot.docs.map(doc=>({uid:doc.id,role:doc.get('role')}))};
+    return {items:snapshot.docs.map(doc=>({uid:doc.id,role:doc.get('role'),dealerId:doc.get('dealerId')||''}))};
   }
   if (action==='staffSet') {
     requireRecent(user);
     const uid=staffUid(input.uid), next=input.role;
     const reason=stringField(input.reason,240,'Gerekçe',8);
     if (!staffRoles.includes(next) || uid===user.uid) throw new AdminError(400,'Bu rol değiştirilemez.');
+    const dealerId=next==='dealer'?stringField(input.dealerId,20,'Bayi ID'):'';
+    if(next==='dealer'){
+      if(!/^[A-Za-z0-9]{20}$/.test(dealerId))throw new AdminError(400,'Onaylı bayi kaydının ID’sini gir.');
+      const dealer=await partners.doc(dealerId).get();
+      if(!dealer.exists||dealer.get('kind')!=='dealer'||dealer.get('stage')!=='approved'||dealer.get('applicantUid')!==uid)
+        throw new AdminError(400,'Bayi ID’si bu kullanıcıya ait onaylı bir bayi kaydı değil.');
+    }
     let target;
     try { target=await auth.getUser(uid); }
     catch(error) {
@@ -104,8 +113,8 @@ async function staffAction({action,input,user,access,db,auth,at,ownerUid}) {
     await db.runTransaction(async tx=>{
       const [current,ban]=await tx.getAll(ref,db.collection(banCollection).doc(uid));
       if(next!=='disabled' && banActive(ban))throw new AdminError(400,'Önce hesabın banını kaldır.');
-      tx.set(ref,{role:next,updatedAt:at,updatedBy:user.uid});
-      tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,reason}));
+      tx.set(ref,{role:next,...(next==='dealer'?{dealerId}:{}),updatedAt:at,updatedBy:user.uid});
+      tx.create(audit.doc(),log('staff.role',uid,{previous:current.get('role') || null,role:next,...(dealerId?{dealerId}:{}),reason}));
     });
     return {uid,role:next};
   }
