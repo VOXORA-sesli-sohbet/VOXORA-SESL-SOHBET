@@ -147,3 +147,114 @@ input, select, textarea, #phone-login input, #phone-login select {
   }
   .profile-actions > :is(a,button):active { transform: scale(.98); }
 }
+
+
+/* VOXLIVE unified dark-plum theme, based on the selected 12-screen direction. */
+:root {
+  color-scheme: dark;
+  --paper: #281a35;
+  --paper-deep: #352442;
+  --ink: #f4edf9;
+  --muted: #c8bad3;
+  --line: #533c62;
+  --line-strong: #765b86;
+  --accent-ink: #c4a0f0;
+  --selection: #634181;
+}
+html, body { background: #281a35; color: var(--ink); }
+main { background: #281a35; }
+.top, .nav { background: #2d1d3a; border-color: var(--line); }
+.brand, .brand span, h1, h2, h3, strong, b { color: var(--ink); text-shadow: none; }
+.sub, .mini, .muted, .small, .live-room-body small { color: var(--muted); }
+.view, .view * { scrollbar-color: #725587 #352442; }
+.mode, .chip, .fake-tag, .auth-emblem {
+  color: #e1cdf8; background: #49325c; border-color: #765b86;
+}
+.panel, .note, .directory-panel, .directory-card, .tile, .event-card,
+.demo-stat, .banner-panel, .live-room-card, #featured .room,
+#allrooms .room, #view-home .panel, #view-rooms .panel,
+#view-profile .panel, #view-messages .panel {
+  color: var(--ink); background: #352442; border: 1px solid var(--line);
+  box-shadow: none;
+}
+.note, .app-announcement { color: #e6d9ef; background: #3b2949; border-color: #60476f; }
+.app-announcement h2, .app-announcement p { color: inherit; }
+.room, .live-room-body b, #featured .room b, #allrooms .room b { color: var(--ink); }
+.live-room-cover { border: 1px solid #60476f; }
+.category-tile, #view-home .category-tile, #view-rooms .category-tile,
+.regions button, .directory-modes button {
+  color: var(--muted); background: #3b2949; border-color: var(--line);
+}
+.category-tile.active, #view-home .category-tile.active,
+#view-rooms .category-tile.active, .regions button.active,
+.directory-modes button[aria-pressed="true"] {
+  color: #fff; background: #7650a1; border-color: #a985d2;
+}
+button, .outline, .login-phone, #phone-signin.login-phone {
+  color: #efe4fb; background: #3b2949; border-color: #765b86;
+}
+.primary, #welcome-start, #registration-submit,
+#google-signin.login-google, .stage-shell button.stage-join-btn,
+.stage-shell button.stage-send-btn {
+  color: #fff; background: #7650a1; border-color: #9a75c0;
+}
+#google-signin.login-google { background: #3b2949; }
+#phone-signin.login-phone { color: #fff; background: #7650a1; border-color: #9a75c0; }
+input, select, textarea, #phone-login input, #phone-login select,
+#star-category, .banner-field select {
+  color: var(--ink); background: #352442; border-color: #765b86;
+}
+input::placeholder, textarea::placeholder { color: #b7a8c2; }
+label { color: #e6d9ef; }
+a, .back { color: #c9a8f0; }
+#view-profile .profile-cover, #view-profile .profile-hero,
+#view-profile .profile-avatar, #view-profile .profile-id-row,
+#view-profile .profile-stats > div, .profile-actions > :is(a,button) {
+  color: var(--ink); background: #352442; border-color: var(--line); box-shadow: none;
+}
+#view-profile .profile-person-text h2, #view-profile .profile-verification,
+#view-profile .profile-region, #view-profile .profile-bio,
+#view-profile .profile-disclaimer, #view-profile .profile-id-row :is(span,small,code),
+#view-profile .profile-stats :is(b,small,em) { color: var(--ink); }
+.profile-actions .ui-icon, .direct-thread-avatar, .stage-gift-item {
+  color: #dfcef3; background: #49325c; border-color: var(--line);
+}
+.direct-own, .direct-peer-message, .bubble, .bubble.mine,
+.messagefeed, .stage-feed, .stage-feed .bubble, .stage-feed .bubble.mine {
+  color: var(--ink); background: #3b2949; border-color: #60476f;
+}
+.bubble small, .stage-feed .bubble small, .stage-chat-status, .stage-chat-badge { color: var(--muted); }
+#view-live-room .stage-header, .stage-dock { color: var(--ink); background: #2d1d3a; border-color: var(--line-strong); }
+.stage-shell .stage-seat-avatar, .stage-shell .stage-seat.is-occupied .stage-seat-avatar,
+.stage-listeners li { color: #eadcf7; background: #49325c; border-color: #765b86; }
+.stage-shell .stage-seat.is-speaking .stage-seat-avatar { border-color: #bf9be9; }
+.stage-shell button:not(.stage-seat), .stage-dialog, #unlock-room-dialog {
+  color: var(--ink); background: #352442; border-color: #765b86;
+}
+.stage-shell button.stage-join-btn, .stage-shell button.stage-send-btn,
+.stage-gift-filters [aria-pressed="true"] { color: #fff; background: #7650a1; }
+.stage-shell button.stage-leave-btn { color: #ffccd4; background: #4a293e; border-color: #815066; }
+#unlock-room-dialog::backdrop, .stage-overlay:not([hidden]) { background: #130d19c9; }
+#view-profile .profile-toolbar-settings { color: var(--ink); background: #49325c; border-color: var(--line); }
+.nav button, .nav button.active { color: var(--muted); background: transparent; }
+.nav button.active { color: #d6b8fa; background: #49325c; }
+.nav button.active .ico, .nav button.active .ui-icon,
+.stage-bottom-gift .ui-icon, .stage-shell button.stage-bottom-gift .ui-icon {
+  filter: invert(78%) sepia(21%) saturate(828%) hue-rotate(222deg) brightness(101%);
+}
+.discover-on-air button { color: var(--ink); }
+.discover-on-air button > span { color: #e4d2f7; background: #49325c; border-color: #9876b5; }
+.discover-on-air small { color: #fff; background: #7650a1; }
+.stage-host-avatar { color: #eadcf7; background: #49325c; border-color: #9876b5; }
+.stage-gift-item small, .gift-preview-note, .directory-card .directory-identity { color: var(--muted); }
+.star-banner, .event-card, .banner-canvas, .banner-panel, #star-preview {
+  color: var(--ink); background: #3b2949; border-color: var(--line); box-shadow: none;
+}
+.star-banner h2, .event-card b, .promo b, .promo small { color: var(--ink); text-shadow: none; }
+.promo { color: var(--ink); background: #49325c; border-color: #765b86; box-shadow: none; }
+.toast { color: var(--ink); background: #49325c; border-color: #9876b5; }
+.empty { color: var(--muted); }
+:where(button,a,input,select,textarea,summary):focus-visible { outline-color: #d1b1f3; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
