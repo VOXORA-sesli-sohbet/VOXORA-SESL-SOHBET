@@ -64,3 +64,86 @@ body { background: #fbf9ff; }
 }
 .app-announcement h2 { color: inherit; margin: 0 0 5px; font-size: 15px; }
 .app-announcement p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+
+
+/* VOXLIVE social UI refresh: clean white surfaces with a restrained violet identity. */
+:root {
+  --accent-ink: #6746a5;
+  --selection: #f1ecf8;
+  --line: #e8e4ec;
+  --line-strong: #c8bfd4;
+  --paper: #fff;
+  --paper-deep: #f7f5f9;
+  --ink: #28242e;
+  --muted: #716a79;
+}
+body { color: var(--ink); background: #fff; }
+main { background: #fff; }
+.top { border-bottom-color: var(--line); background: #fff; }
+.brand, .brand span { color: var(--accent-ink); }
+.nav { background: #fff; border-top-color: var(--line); }
+.nav button, .nav button.active { color: var(--muted); }
+.nav button.active { background: var(--selection); color: var(--accent-ink); }
+.nav button.active .ico, .nav button.active .ui-icon {
+  filter: invert(31%) sepia(20%) saturate(1400%) hue-rotate(222deg) brightness(88%);
+}
+#view-home .category-tile.active, #view-rooms .category-tile.active,
+.directory-modes button[aria-pressed="true"] {
+  background: var(--accent-ink); color: #fff;
+}
+#view-home .live-room-card, #view-rooms .live-room-card,
+#live-featured .live-room-card, #live-rooms .live-room-card,
+#broadcast-rooms .live-room-card {
+  border: 1px solid var(--line); border-radius: 14px;
+  background: #fff; box-shadow: 0 2px 8px #30233e0a;
+}
+.live-room-cover { border-radius: 10px; }
+.live-room-body b { color: var(--ink); }
+.live-room-body small, .live-room-body .mini { color: var(--muted); }
+.discover-on-air button > span {
+  border-color: #d8cdea; background: var(--paper-deep); color: var(--accent-ink);
+}
+.discover-on-air small { background: #b83b55; color: #fff; }
+#view-home .panel, #view-rooms .panel, #view-profile .panel,
+#view-messages .panel, .directory-panel {
+  border: 1px solid var(--line); border-radius: 14px; background: #fff;
+}
+#view-profile .profile-cover { background: var(--paper-deep); border-color: var(--line); }
+#view-profile .profile-avatar { border-color: #e3dced; }
+.profile-actions > :is(a,button) { border-color: var(--line); border-radius: 12px; }
+.profile-actions .ui-icon { background: var(--selection); }
+.primary, #welcome-start, #registration-submit,
+#google-signin.login-google, #phone-signin.login-phone {
+  border-radius: 11px; box-shadow: none;
+}
+.primary, #welcome-start, #registration-submit { background: var(--accent-ink); color: #fff; }
+#google-signin.login-google { background: #fff; border-color: var(--line-strong); }
+#phone-signin.login-phone { background: var(--accent-ink); color: #fff; border-color: var(--accent-ink); }
+.outline { color: var(--accent-ink); border-color: #d8cdea; background: #fff; }
+input, select, textarea, #phone-login input, #phone-login select {
+  border-color: var(--line-strong); color: var(--ink); background: #fff;
+}
+:where(button,a,input,select,textarea,summary):focus-visible {
+  outline: 2px solid var(--accent-ink); outline-offset: 2px;
+}
+#view-rooms .room-create-link { background: var(--accent-ink); color: #fff; }
+#allrooms .room { border-color: var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
+.stage-shell .stage-seat-avatar { border-color: #c9bfd5; }
+.stage-shell .stage-seat.is-occupied .stage-seat-avatar {
+  background: var(--selection); color: var(--accent-ink);
+}
+.stage-shell button.stage-join-btn, .stage-shell button.stage-send-btn {
+  background: var(--accent-ink); border-color: var(--accent-ink); color: #fff;
+}
+.stage-shell button.stage-bottom-gift { background: var(--selection); border-color: var(--selection); }
+.stage-shell button.stage-bottom-gift .ui-icon {
+  filter: invert(31%) sepia(20%) saturate(1400%) hue-rotate(222deg) brightness(88%);
+}
+.stage-shell .stage-gift-filters [aria-pressed="true"] { background: var(--accent-ink); color: #fff; }
+.app-announcement { color: #49346a; background: var(--selection); border-color: #e3d9f0; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-room-card, .profile-actions > :is(a,button), .nav button {
+    transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+  }
+  .profile-actions > :is(a,button):active { transform: scale(.98); }
+}
