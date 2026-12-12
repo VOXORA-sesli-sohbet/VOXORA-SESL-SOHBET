@@ -581,3 +581,29 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 .stage-room-settings :is(input,select,textarea) { width:100%; min-height:44px; }
 #minimized-room:not([hidden]) { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
 #minimized-room button { min-height:44px; padding:6px 12px; }
+
+
+/* SoulChill-inspired VOXLIVE community sections: native colors, data-aware empty states. */
+.view .feature-page-heading { display:flex; align-items:center; gap:13px; margin:10px 0 16px; }
+.view .feature-page-heading h1 { margin:0; font-size:26px; letter-spacing:-.02em; }
+.view .feature-page-heading p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+.view .feature-icon { display:grid; place-items:center; width:48px; height:48px; flex:none; border:1px solid var(--line); border-radius:14px; background:var(--selection); }
+.view .feature-icon .ui-icon { width:25px; height:25px; }
+.view .family-hero { padding:17px; margin:0 0 12px; border:1px solid var(--line); border-radius:16px; background:var(--paper-deep); }
+.view .family-hero strong { display:block; font-size:17px; font-weight:850; }
+.view .family-hero p { color:var(--muted); font-size:13px; line-height:1.45; }
+.view .family-hero .primary { width:100%; min-height:44px; }
+.view .family-empty { display:grid; justify-items:center; text-align:center; gap:5px; padding:24px 18px; }
+.view .family-empty-icon { display:grid; place-items:center; width:52px; height:52px; margin-bottom:5px; border-radius:50%; background:var(--selection); }
+.view .family-empty-icon .ui-icon { width:25px; height:25px; }
+.view .family-empty h2 { margin:2px 0; font-size:16px; }
+.view .family-empty p { max-width:330px; margin:0; color:var(--muted); font-size:12px; line-height:1.5; }
+.view .family-feature-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.view .family-feature-list > div { min-height:62px; display:flex; flex-direction:column; justify-content:center; gap:4px; padding:10px; border:1px solid var(--line); border-radius:11px; background:var(--paper); }
+.view .family-feature-list b { font-size:12px; color:var(--ink); }
+.view .family-feature-list small { font-size:10px; color:var(--muted); line-height:1.35; }
+.profile-actions > button:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:360px) {
+  .view .family-feature-list { grid-template-columns:1fr; }
+  .view .feature-page-heading h1 { font-size:23px; }
+}

@@ -494,7 +494,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
  <div id="broadcast-rooms" aria-live="polite"></div>
 </section>
 <section class="view" id="view-social">
-  <h1>Sosyal</h1>
+  <h1>Etkinlikler ve sosyal</h1>
   <p class="sub">Arkadaşlar, etkinlikler ve bildirimlerin çevrimdışı önizlemesi.</p>
   <div class="star-banner">
     <div class="space"><b>👑 HAFTANIN SES YILDIZI</b><span class="chip">ETKİNLİK DEMOSU</span></div>
@@ -524,6 +524,25 @@ body:not(.auth-verified) main{padding-bottom:24px}
   <div id="social-friends"></div>
   <h2>Etkinlik geçmişi</h2>
   <div id="social-notifications"></div>
+</section>
+<section class="view" id="view-family">
+  <button type="button" class="back" id="family-back">‹ Ben’e dön</button>
+  <div class="feature-page-heading"><span class="feature-icon"><img class="ui-icon" src="icons/users.svg" alt="" aria-hidden="true"></span><div><h1>Aileler</h1><p>Ortak ilgi alanları olan toplulukları keşfet.</p></div></div>
+  <section class="family-hero"><strong>Birlikte daha güçlüyüz</strong><p>Aileler; üyeler, davetler, sohbet, etkinlik ve haftalık sıralamayı bir araya getirir.</p><button type="button" class="primary" id="family-create" disabled>Yeni aile oluştur</button></section>
+  <section class="panel family-empty"><div class="family-empty-icon"><img class="ui-icon" src="icons/users.svg" alt="" aria-hidden="true"></div><h2>Aile listesi sunucuya bağlanıyor</h2><p>Gerçek aileleri ve üyelik durumunu göstermek için aile servisi gerekiyor. Bu ekranda örnek hesap veya sahte üye göstermiyoruz.</p></section>
+  <section class="panel"><h2>Aile alanları</h2><div class="family-feature-list"><div><b>Üyeler ve roller</b><small>Lider, yönetici ve üyeler</small></div><div><b>Davet ve katılma</b><small>ID ile ara veya davet gönder</small></div><div><b>Aile sohbeti</b><small>Mesajlar ve duyurular</small></div><div><b>Görev ve sıralama</b><small>Haftalık katkı ve etkinlikler</small></div></div></section>
+</section>
+<section class="view" id="view-gift-collection">
+  <button type="button" class="back" id="gift-collection-back">‹ Ben’e dön</button>
+  <div class="feature-page-heading"><span class="feature-icon"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"></span><div><h1>Hediye koleksiyonum</h1><p>Aldığın ve gönderdiğin hediyeler.</p></div></div>
+  <section class="panel family-empty"><div class="family-empty-icon"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"></div><h2>Hediye geçmişi yükleniyor</h2><p>Koleksiyon, kullanıcıya ait hediye kayıtları bağlandığında görüntülenecek. Gerçek coin harcaması bu ekranda yapılmaz.</p></section>
+  <section class="panel"><h2>Hediye alanları</h2><div class="family-feature-list"><div><b>Animasyonlu hediyeler</b><small>Oda içinde görünür efektler</small></div><div><b>Hediye geçmişi</b><small>Gönderen, alan ve tarih bilgisi</small></div><div><b>Favoriler</b><small>Sık kullandığın hediyeler</small></div><div><b>Oda koleksiyonu</b><small>Profilinde sergilediğin öğeler</small></div></div></section>
+</section>
+<section class="view" id="view-tasks">
+  <button type="button" class="back" id="tasks-back">‹ Ben’e dön</button>
+  <div class="feature-page-heading"><span class="feature-icon"><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"></span><div><h1>Görevler</h1><p>Günlük hedeflerini ve topluluk etkinliklerini takip et.</p></div></div>
+  <section class="panel family-empty"><div class="family-empty-icon"><img class="ui-icon" src="icons/trophy.svg" alt="" aria-hidden="true"></div><h2>Görevler hesabına bağlanacak</h2><p>İlerleme ve ödüller sunucu kayıtlarına bağlanmadan gerçek tamamlandı durumu gösterilmez.</p></section>
+  <section class="panel"><h2>Görev türleri</h2><div class="family-feature-list"><div><b>Günlük giriş</b><small>Seri ve giriş ödülleri</small></div><div><b>Oda katılımı</b><small>Sohbet ve mikrofon hedefleri</small></div><div><b>Topluluk</b><small>Arkadaş daveti ve aile etkinlikleri</small></div></div></section>
 </section>
 <section class="view" id="view-profile">
   <h1 class="stage-sr">Profil</h1>
@@ -582,8 +601,12 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <h3>Onaylı coin bayileri</h3><div id="mobile-dealer-list" aria-live="polite"></div>
   </details>
   <nav class="profile-actions" aria-label="Profil kısayolları">
-    <button type="button" id="open-social" class="offline-only"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
-    <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük Ödül</span></button>
+    <button type="button" id="profile-family-open"><img class="ui-icon" src="icons/users.svg" alt="" aria-hidden="true"><span>Ailem</span></button>
+    <button type="button" id="profile-gift-open"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Hediye koleksiyonum</span></button>
+    <button type="button" id="profile-tasks-open"><img class="ui-icon" src="icons/task.svg" alt="" aria-hidden="true"><span>Günlük görevler</span></button>
+    <button type="button" id="open-social"><img class="ui-icon" src="icons/calendar-event.svg" alt="" aria-hidden="true"><span>Etkinlikler</span></button>
+    <button type="button" id="profile-moments-open"><img class="ui-icon" src="icons/heart.svg" alt="" aria-hidden="true"><span>Anlar</span></button>
+    <button type="button" id="profile-daily-open" class="offline-only"><img class="ui-icon" src="icons/gift.svg" alt="" aria-hidden="true"><span>Günlük demo ödülü</span></button>
     <button type="button" id="profile-discovery-open"><img class="ui-icon" src="icons/search.svg" alt="" aria-hidden="true"><span>Keşfet</span></button>
     <a href="#blocked-members-title"><img class="ui-icon" src="icons/shield-check.svg" alt="" aria-hidden="true"><span>Engellenenler</span></a>
     <a href="#profile-wallet-title"><img class="ui-icon" src="icons/coin.svg" alt="" aria-hidden="true"><span>Cüzdan</span></a>
@@ -1169,6 +1192,13 @@ document.querySelectorAll('#view-profile a[href^="#"]').forEach(function(link){
   if(target&&typeof target.scrollIntoView==='function') target.scrollIntoView({block:'start'});
  });
 });
+el('profile-family-open').addEventListener('click',function(){show('family');});
+el('family-back').addEventListener('click',function(){show('profile');});
+el('profile-gift-open').addEventListener('click',function(){show('gift-collection');});
+el('gift-collection-back').addEventListener('click',function(){show('profile');});
+el('profile-tasks-open').addEventListener('click',function(){show('tasks');});
+el('tasks-back').addEventListener('click',function(){show('profile');});
+el('profile-moments-open').addEventListener('click',function(){show('home');setTimeout(function(){el('moments-title').scrollIntoView({block:'start'});},0);});
 el('profile-live-open').addEventListener('click',function(){show('broadcast');});
 el('profile-discovery-open').addEventListener('click',function(){show('home');});
 el('profile-daily-open').addEventListener('click',function(){
