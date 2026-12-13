@@ -145,12 +145,13 @@ public class MainActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
-        public void copyAccountId() {
+        public void copyAccountId(String publicId) {
             runOnUiThread(() -> {
                 FirebaseUser user = auth == null ? null : auth.getCurrentUser();
                 android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-                if (user == null || clipboard == null) return;
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE ID", user.getUid()));
+                if (user == null || clipboard == null || publicId == null
+                        || !publicId.matches("[1-9][0-9]{7}")) return;
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VOXLİVE ID", publicId));
                 if (android.os.Build.VERSION.SDK_INT < 33) {
                     Toast.makeText(MainActivity.this, "ID kopyalandı.", Toast.LENGTH_SHORT).show();
                 }
