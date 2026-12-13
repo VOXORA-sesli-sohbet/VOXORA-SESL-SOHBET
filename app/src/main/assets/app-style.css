@@ -782,3 +782,6 @@ body.in-live-stage .stage-request-item { border-color: #443653; }
   body.in-live-stage .stage-seat-grid { gap: 10px 2px; padding-inline: 4px; }
 }
 
+/* Sign-in remains Google-only. */
+#phone-signin,
+#phone-login { display: none !important; }
