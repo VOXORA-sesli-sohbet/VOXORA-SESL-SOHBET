@@ -582,7 +582,7 @@ body.in-live-stage.in-broadcast-stage, body.in-live-stage.in-broadcast-stage mai
 #minimized-room:not([hidden]) { position:fixed; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; gap:4px; z-index:15; padding:4px; background:var(--paper); border:1px solid var(--line-strong); border-radius:12px; }
 #minimized-room button { min-height:44px; padding:6px 12px; }
 
-/* VOXLIVE live-room skin: Sahi-like room hierarchy with independent styling. */
+/* VOXLIVE live-room styling. */
 body.in-live-stage {
   --paper: #191326;
   --paper-deep: #241b35;
@@ -787,7 +787,7 @@ body.in-live-stage .stage-request-item { border-color: #443653; }
 #phone-login { display: none !important; }
 
 
-/* Sahi-derived palette mapped across every VOXLIVE app tab. */
+/* VOXLIVE palette mapped across every app tab. */
 :root {
   color-scheme: dark;
   --paper: #111c2e;
@@ -798,7 +798,7 @@ body.in-live-stage .stage-request-item { border-color: #443653; }
   --line-strong: #526b82;
   --accent-ink: #19e59d;
   --selection: #1c3c45;
-  --sahi-orange: #ff9900;
+  --brand-orange: #ff9900;
 }
 body { background: #101b2c; color: var(--ink); }
 h1, h2, h3, .brand, .brand span { color: var(--ink); }
@@ -885,7 +885,7 @@ input::placeholder, textarea::placeholder { color: #aebdca; }
 }
 #google-signin.login-google { border-left: 4px solid #19e59d; }
 #view-admin .panel, #view-admin .room { background: #1d2d46; color: #f5f8fb; }
-.stage-shell { --sahi-orange: #ff9900; }
+.stage-shell { --brand-orange: #ff9900; }
 body.in-live-stage {
   --paper: #111c2e;
   --paper-deep: #1d2d46;
