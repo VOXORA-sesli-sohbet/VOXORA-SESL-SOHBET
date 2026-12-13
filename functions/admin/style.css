@@ -59,7 +59,7 @@ form input, form textarea, form select { min-width:0; max-width:100%; }
 .owner-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
 
 
-/* Sahi-derived navy, mint and orange palette for admin and Owner pages. */
+/* VOXLIVE navy, mint and orange palette for admin and Owner pages. */
 :root {
   color-scheme: dark;
   color: #f5f8fb;
