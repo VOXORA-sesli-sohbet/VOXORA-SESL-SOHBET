@@ -785,3 +785,151 @@ body.in-live-stage .stage-request-item { border-color: #443653; }
 /* Sign-in remains Google-only. */
 #phone-signin,
 #phone-login { display: none !important; }
+
+
+/* Sahi-derived palette mapped across every VOXLIVE app tab. */
+:root {
+  color-scheme: dark;
+  --paper: #111c2e;
+  --paper-deep: #1d2d46;
+  --ink: #f5f8fb;
+  --muted: #aebdca;
+  --line: #30465e;
+  --line-strong: #526b82;
+  --accent-ink: #19e59d;
+  --selection: #1c3c45;
+  --sahi-orange: #ff9900;
+}
+body { background: #101b2c; color: var(--ink); }
+h1, h2, h3, .brand, .brand span { color: var(--ink); }
+.top, .nav, .panel, .note, .promo, .card, .room, .messagefeed,
+#allrooms .room, .seat, .seat .circle, .gift, .event-card {
+  background: #1d2d46;
+  color: var(--ink);
+  border-color: #30465e;
+  box-shadow: none;
+}
+.top { border-bottom: 1px solid #30465e; }
+.primary, .outline, button, input, select, textarea, summary {
+  color: var(--ink);
+}
+.primary, button.primary, .category-tile.active, .regions button.active,
+.nav button.active, .live-room-card .live-badge {
+  background: #19e59d;
+  color: #102033;
+  border-color: #19e59d;
+}
+button.outline, .outline, .nav button {
+  background: #1d2d46;
+  color: var(--ink);
+  border-color: #526b82;
+}
+input, select, textarea {
+  background: #132239;
+  color: #f5f8fb;
+  border-color: #526b82;
+}
+input::placeholder, textarea::placeholder { color: #aebdca; }
+.chip, .fake-tag, .mode, .auth-emblem {
+  background: #263d55;
+  color: #19e59d;
+  border-color: #526b82;
+}
+.live-room-card {
+  background: #1d2d46;
+  color: #f5f8fb;
+  border: 1px solid #30465e;
+}
+.live-room-card small, .live-room-body small { color: #aebdca; }
+#view-home .category-tile, #view-rooms .category-tile {
+  background: #1d2d46;
+  color: #f5f8fb;
+  border-color: #526b82;
+}
+#view-home .category-tile.active, #view-rooms .category-tile.active {
+  background: #19e59d;
+  color: #102033;
+  border-color: #19e59d;
+}
+#view-profile .profile-hero,
+#view-profile .profile-cover,
+#view-profile .profile-id-row,
+#view-profile .profile-stats > div,
+#view-profile .profile-editor,
+#view-profile .profile-wallet,
+#view-profile .profile-benefits,
+#view-profile .profile-benefits a,
+#view-profile .profile-benefits button {
+  background: #1d2d46;
+  color: #f5f8fb;
+  border-color: #30465e;
+  box-shadow: none;
+}
+#view-profile .profile-person-text h2,
+#view-profile .profile-id-label,
+#view-profile .profile-id-row small,
+#view-profile .profile-stats :is(b,small,em),
+#view-profile .profile-bio,
+#view-profile .profile-region { color: #f5f8fb; }
+#view-profile .profile-edit-cta {
+  background: #19e59d;
+  color: #102033;
+  border-color: #19e59d;
+}
+#view-login .login-art,
+#view-login .login-mark,
+#google-signin.login-google {
+  background: #1d2d46;
+  border-color: #526b82;
+  color: #f5f8fb;
+}
+#google-signin.login-google { border-left: 4px solid #19e59d; }
+#view-admin .panel, #view-admin .room { background: #1d2d46; color: #f5f8fb; }
+.stage-shell { --sahi-orange: #ff9900; }
+body.in-live-stage {
+  --paper: #111c2e;
+  --paper-deep: #1d2d46;
+  --ink: #f5f8fb;
+  --muted: #aebdca;
+  --line: #30465e;
+  --line-strong: #526b82;
+  --accent-ink: #19e59d;
+  --selection: #1c3c45;
+  background: #101b2c;
+  color: #f5f8fb;
+}
+body.in-live-stage .stage-shell {
+  background:
+    radial-gradient(ellipse at 50% 12%, #263d55 0, transparent 54%),
+    linear-gradient(180deg, #17263a 0%, #111c2e 65%, #101b2c 100%);
+  color: #f5f8fb;
+}
+body.in-live-stage .stage-header,
+body.in-live-stage .stage-dock { background: #111c2ef2; border-color: #30465e; }
+body.in-live-stage .stage-icon-btn,
+body.in-live-stage .stage-seat-grid,
+body.in-live-stage .stage-role,
+body.in-live-stage .stage-feed,
+body.in-live-stage .stage-feed .bubble,
+body.in-live-stage .stage-feed .bubble.mine,
+body.in-live-stage .stage-listeners li,
+body.in-live-stage .stage-dialog {
+  background: #1d2d46;
+  border-color: #30465e;
+  color: #f5f8fb;
+}
+body.in-live-stage .stage-seat-avatar { background: #263d55; border-color: #526b82; color: #f5f8fb; }
+body.in-live-stage .stage-seat.is-speaking .stage-seat-avatar {
+  border-color: #19e59d;
+  box-shadow: 0 0 0 3px #19e59d44, 0 0 18px #19e59d55;
+}
+body.in-live-stage .stage-host-medal { background: radial-gradient(circle,#ff9900,#263d55 70%); }
+body.in-live-stage .stage-host-avatar { border-color: #ff9900; background: #1d2d46; }
+body.in-live-stage .stage-shell button.stage-join-btn {
+  background: #19e59d;
+  border-color: #19e59d;
+  color: #102033;
+}
+body.in-live-stage .stage-shell button.stage-bottom-gift { background: #ff9900; color: #102033; }
+body.in-live-stage .stage-shell button.stage-mic-btn { border-color: #19e59d; }
+
