@@ -17,6 +17,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.fragment.app.FragmentActivity;
+
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -53,7 +57,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
     private static final int EXPORT_BANNER_REQUEST = 742;
     private static final int PROFILE_PHOTO_REQUEST = 743;
     private android.webkit.ValueCallback<Uri[]> profilePhotoResult;
@@ -76,6 +80,8 @@ public class MainActivity extends Activity {
     private CredentialManager credentials;
     private String webClientId;
     private boolean authInProgress;
+    private boolean googleBiometricAuthenticated;
+    private boolean biometricPromptActive;
     private PhoneSignIn phoneSignIn;
     private boolean pageReady;
 
@@ -605,6 +611,62 @@ public class MainActivity extends Activity {
         writeProfile(user.getUid(), profile, "Profilin Firebase hesabına kaydedildi.");
     }
 
+    private void authenticateForGoogleSignIn() {
+        int authenticators = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+                ? BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                : BiometricManager.Authenticators.BIOMETRIC_STRONG;
+        int availability = BiometricManager.from(this).canAuthenticate(authenticators);
+        if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+            emit("error",
+                    "Google ile giriş için telefonda parmak izi kaydet veya ekran kilidini etkinleştir.",
+                    null, null);
+            return;
+        }
+
+        biometricPromptActive = true;
+        authInProgress = true;
+        emit("loading", "Google girişi için parmak izi doğrulanıyor…", null, null);
+        BiometricPrompt prompt = new BiometricPrompt(this, uiExecutor,
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(
+                            BiometricPrompt.AuthenticationResult result) {
+                        biometricPromptActive = false;
+                        authInProgress = false;
+                        googleBiometricAuthenticated = true;
+                        beginGoogleSignIn();
+                    }
+
+                    @Override public void onAuthenticationError(int errorCode, CharSequence message) {
+                        biometricPromptActive = false;
+                        authInProgress = false;
+                        googleBiometricAuthenticated = false;
+                        emit("error", "Parmak izi doğrulaması iptal edildi. Tekrar deneyebilirsin.",
+                                null, null);
+                    }
+
+                    @Override public void onAuthenticationFailed() {
+                        emit("loading", "Parmak izi tanınmadı. Tekrar dene.", null, null);
+                    }
+                });
+        BiometricPrompt.PromptInfo.Builder promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("VOXLIVE girişi")
+                .setSubtitle("Google ile devam etmek için parmak izini doğrula");
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            promptInfo.setAllowedAuthenticators(authenticators);
+        } else {
+            promptInfo.setNegativeButtonText("İptal");
+        }
+        try {
+            prompt.authenticate(promptInfo.build());
+        } catch (RuntimeException exception) {
+            biometricPromptActive = false;
+            authInProgress = false;
+            emit("error", "Parmak izi ekranı açılamadı. Cihaz kilidi ayarlarını kontrol et.",
+                    null, null);
+        }
+    }
+
     private void beginGoogleSignIn() {
         if (auth == null || credentials == null || webClientId == null
                 || webClientId.isEmpty()) {
@@ -613,7 +675,13 @@ public class MainActivity extends Activity {
                     + "gerçek hesap açılamaz.", null, null);
             return;
         }
-        if (authInProgress || (phoneSignIn != null && phoneSignIn.isSigningIn())) return;
+        if (authInProgress || biometricPromptActive
+                || (phoneSignIn != null && phoneSignIn.isSigningIn())) return;
+        if (!googleBiometricAuthenticated) {
+            authenticateForGoogleSignIn();
+            return;
+        }
+        googleBiometricAuthenticated = false;
         if (phoneSignIn != null) phoneSignIn.cancel();
         authInProgress = true;
         emit("loading", "Google hesap seçimi açılıyor…", null, null);
