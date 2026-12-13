@@ -130,7 +130,7 @@ Bu surumde Google kimlik dogrulamasi **cihazda gercek kimlikle test edilmedi**; 
 
 - Keşfet, oda kartlarıyla başlar. Konu filtreleri üstte, eski bölge ve örnek oda araçları açılır bölümde durur.
 - Android, giriş yapmış kullanıcının Firebase jetonuyla mevcut `voiceToken` adresine en fazla beş odalık bir `presence` isteği gönderir. Sunucu açık Firestore odalarını ve LiveKit'teki etkin katılımcıları doğrular. Kartlarda gerçek dinleyici sayısı ve konuşmacıların baş harfleri gösterilir. Sunucu yanıt vermezse sayı gizlenir. Üye adları ve kimlikleri liste yanıtına eklenmez.
-- Oda oluştururken 4, 8, 12 veya 16 kişi seçilebilir. Bu, ilk aşamada **dinleyici ve konuşmacıları birlikte** kapsayan LiveKit oda sınırıdır. Eski odaların varsayılanı sekizdir. Yeni kapasite alanı için Firestore kurallarının, canlı sayaç için de güncel `voiceToken` kodunun mevcut test ortamına kurulması gerekir.
+- Oda oluştururken 4, 8, 9, 10, 12, 16 veya 19 kişi seçilebilir. Bu, **dinleyici ve konuşmacıları birlikte** kapsayan LiveKit oda sınırıdır. Eski odaların varsayılanı sekizdir. Yeni kapasite alanı için Firestore kurallarının ve canlı sayaç için güncel `voiceToken` kodunun test ortamına kurulması gerekir.
 - **SES DENEME** ayrı durur ve Firebase Blaze gerektirmez. Yayın, yeni ödeme veya dış servis kurulumu yapılmadı.
 
 Yerel doğrulama:
@@ -185,7 +185,7 @@ SMS kodu ve doğrulama kimliği kaydedilmez. Google ve telefonla ayrı ayrı olu
 
 - Google ya da Firebase SMS oturumundan sonra, eski hesaplar dahil bir kez görünen ad, bölge ve doğum tarihi beyanı alınır. Sunucu 18 yaş sınırını UTC takvim günüyle hesaplar ve yalnızca uygunluk sonucunu saklar. Bu, beyana dayalı kontroldür. Kimlik belgesiyle veya bağımsız yaş sağlayıcısıyla doğrulama yapılmaz. Eski profil verileri ve kullanıcı kimlikleri korunur.
 - Keşfet görünürlüğü isteğe bağlıdır. Üye dizininde görünen ad, simge, bölge, biyografi ve VOXLİVE ID yer alır. Doğum tarihi, telefon ve e-posta dizine verilmez. Opt-in profil değişiklikleri `syncDirectory` tarafından yansıtılır.
-- Şifreli oda erişimi, sunucuda salt’lı scrypt özeti ve deneme sınırıyla kontrol edilir. Oda üyeliği Firestore yazışma kurallarında ve LiveKit jetonu düzenlenirken ayrı ayrı doğrulanır. Şifreler oda belgelerine veya istemciye geri yazılmaz. Mevcut 4/8/12/16 seçimi toplam ses katılımcısı sınırıdır. Oda sahibi, kullanıcı ID’siyle mikrofon ayarları ve konuşma istekleri için oda yöneticisi atayabilir ya da yetkisini alabilir.
+- Şifreli oda erişimi, sunucuda salt’lı scrypt özeti ve deneme sınırıyla kontrol edilir. Oda üyeliği Firestore yazışma kurallarında ve LiveKit jetonu düzenlenirken ayrı ayrı doğrulanır. Şifreler oda belgelerine veya istemciye geri yazılmaz. Mevcut 4/8/9/10/12/16/19 seçimi toplam ses katılımcısı sınırıdır. Oda sahibi, kullanıcı ID’siyle mikrofon ayarları ve konuşma istekleri için oda yöneticisi atayabilir ya da yetkisini alabilir.
 - Opt-in üyelerin kartından gerçek zamanlı birebir metin sohbeti açılabilir. Sohbeti yalnızca iki katılımcı okur. Engelleme yeni mesaj yazılmasını durdurur. Web yönetim paneli özel sohbet içeriğine erişemez.
 - Anlar’da metin gönderisi yayımlanabilir ve yazar kendi gönderisini silebilir. Fotoğraf ve video paylaşımı bu modülde henüz açık değildir.
 

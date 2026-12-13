@@ -82,7 +82,7 @@
     var host=el('voice-seats');
     host.replaceChildren();
     // Listening to a voice room is not the same as taking a microphone seat.
-    var capacity = currentRoom && [2,4,8,12,16].includes(currentRoom.capacity) ? currentRoom.capacity : 8;
+    var capacity = currentRoom && [2,4,8,9,10,12,16,19].includes(currentRoom.capacity) ? currentRoom.capacity : 8;
     var speakers=voiceConnected?voiceParticipants.filter(function(person){
       return person && person.hasSeat;
     }).slice(0,capacity):[];
@@ -352,7 +352,7 @@
       var name=field('input','Oda adı',room.name);name.required=true;name.minLength=2;name.maxLength=35;
       var announcement=field('textarea','Oda duyurusu',room.announcement||'');announcement.maxLength=200;
       var capacity=room.mediaMode==='call'?null:field('select','Mikrofon sayısı (sonraki ses oturumunda)');
-      if(capacity)addOptions(capacity,[4,8,12,16].map(function(n){return [n,String(n)];}),room.capacity||8);
+      if(capacity)addOptions(capacity,[4,8,9,10,12,16,19].map(function(n){return [n,String(n)];}),room.capacity||8);
       var cover=field('select','Oda kapağı');
       addOptions(cover,[['default','Varsayılan'],['night','Gece'],['chat','Sohbet'],['music','Müzik'],['game','Oyun']],room.cover||'default');
       var save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Kaydet';form.appendChild(save);

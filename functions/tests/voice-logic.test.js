@@ -61,9 +61,9 @@ test('owner may always speak, guest requires approval',async ()=>{
  assert.equal(b.calls[1][1].canPublish,true);
 });
 
-test('capacity comes from the persisted room and defaults to eight for legacy rooms', async () => {
+test('capacity comes from the persisted room, supports all choices, and defaults to eight for legacy rooms', async () => {
  const a=adapters();
- for (const [capacity, expected] of [[4,4],[12,12],[16,16],[undefined,8],[99,8]]) {
+ for (const [capacity, expected] of [[4,4],[8,8],[9,9],[10,10],[12,12],[16,16],[19,19],[undefined,8],[99,8]]) {
   a.getPublicRoom=async()=>({status:'open',createdBy:'owner',micMode:'free',capacity});
   await issueVoiceAccess({roomId:ID,firebaseToken:TOKEN,capacity:99},a);
   assert.deepEqual(a.calls.at(-2),['room','voxlive-'+ID,expected]);

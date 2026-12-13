@@ -57,3 +57,34 @@ form input, form textarea, form select { min-width:0; max-width:100%; }
 #sign-out { color:#142039; }
 
 .owner-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+
+
+/* VOXLIVE navy, mint and orange palette for admin and Owner pages. */
+:root {
+  color-scheme: dark;
+  color: #f5f8fb;
+  background: #101b2c;
+}
+body { background: #101b2c; color: #f5f8fb; }
+header { background: #111c2e; border-bottom: 1px solid #30465e; }
+.login, .detail, .metrics div, .records li {
+  background: #1d2d46;
+  border: 1px solid #30465e;
+  color: #f5f8fb;
+}
+button, select, input, textarea {
+  background: #132239;
+  color: #f5f8fb;
+  border-color: #526b82;
+}
+button.primary, nav button[aria-current] {
+  background: #19e59d;
+  color: #102033;
+  border-color: #19e59d;
+}
+:focus-visible { outline-color: #19e59d; }
+blockquote { border-left-color: #19e59d; background: #132239; color: #f5f8fb; }
+#status, .role-label { color: #f5f8fb; }
+.role-label { background: #263d55; border: 1px solid #526b82; }
+a { color: #19e59d; }
+
