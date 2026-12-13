@@ -121,7 +121,14 @@
         (person&&person.isSelf?' is-self':'')+(person&&person.speaking&&!blocked?' is-speaking':'');
       var avatar=document.createElement('span');
       avatar.className='stage-seat-avatar';
-      avatar.textContent=blocked?'×':person?(person.isSelf?'👤':String(person.name||'?').trim().charAt(0).toUpperCase()):'+';
+      avatar.textContent=blocked?'×':person?(person.isSelf?'👤':String(person.name||'?').trim().charAt(0).toUpperCase()):'';
+      if(!person){
+        var mic=document.createElement('img');
+        mic.src='icons/microphone.svg';
+        mic.alt='';
+        mic.setAttribute('aria-hidden','true');
+        avatar.appendChild(mic);
+      }
       var no=document.createElement('span');no.className='stage-seat-number';no.textContent=String(i+1);
       avatar.appendChild(no);
       var name=document.createElement('span');
