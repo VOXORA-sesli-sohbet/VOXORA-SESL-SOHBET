@@ -531,7 +531,7 @@ body:not(.auth-verified) main{padding-bottom:24px}
     <div id="profile-avatar-preview" class="profile-avatar" aria-hidden="true">👤</div>
     <div class="profile-identity">
       <h2 id="profile-heading">Google hesabı</h2>
-      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="Google / Firebase kimliği">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
+      <button type="button" id="copy-profile-id" class="profile-copy" aria-label="VOXLİVE ID’yi kopyala"><span title="VOXLİVE kullanıcı kimliği">ID:</span> <code id="profile-id-preview">Giriş gerekli</code></button>
       <p id="profile-region-preview" class="profile-region">🌐 Global</p>
       <span id="profile-gender"></span>
       <span id="profile-account-badge" class="profile-verification">Giriş gerekli</span>
@@ -1338,8 +1338,13 @@ el('google-signin').addEventListener('click',function(){
   }
 });
 el('copy-profile-id').addEventListener('click',function(){
+ var publicId=el('profile-id-preview').textContent.trim();
+ if(!/^[1-9][0-9]{7}$/.test(publicId)){
+  notify('VOXLIVE ID henüz yüklenmedi. Biraz sonra tekrar dene.');
+  return;
+ }
  if(window.VOXLIVEAuth && typeof window.VOXLIVEAuth.copyAccountId==='function'){
-  window.VOXLIVEAuth.copyAccountId();
+  window.VOXLIVEAuth.copyAccountId(publicId);
  }else{
   notify('ID kopyalama Android uygulamasında kullanılabilir.');
  }
@@ -1456,7 +1461,7 @@ function renderProfile(){
  el('profile-region-preview').textContent=regionLabels[profile.profileCountry]||regionLabels.global;
  el('profile-bio-preview').textContent=profile.profileBio||'Henüz kendini tanıtan bir yazı eklemedin.';
  el('profile-account-badge').textContent=cloudAccount?(cloudAccount.email?'Google hesabı':'Telefonla doğrulandı'):'Giriş gerekli';
- el('profile-id-preview').textContent=cloudAccount&&cloudAccount.uid?cloudAccount.uid:'Giriş gerekli';
+ el('profile-id-preview').textContent=cloudAccount?'Yükleniyor…':'Giriş gerekli';
  el('profile-charisma').textContent='Henüz aktif değil';
 }
 el('profile-edit-open').addEventListener('click',function(){
