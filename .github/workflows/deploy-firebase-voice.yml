@@ -87,10 +87,14 @@ jobs:
           LIVEKIT_URL: ${{ vars.VOXLIVE_LIVEKIT_URL }}
           ADMIN_WEB_API_KEY: ${{ vars.ADMIN_WEB_API_KEY }}
           ADMIN_WEB_AUTH_DOMAIN: ${{ vars.ADMIN_WEB_AUTH_DOMAIN }}
+          VOXLIVE_OWNER_UID: ${{ vars.VOXLIVE_OWNER_UID }}
         run: |
           set -euo pipefail
           [[ "$ADMIN_WEB_API_KEY" =~ ^[A-Za-z0-9_-]{20,100}$ ]]
           [[ "$ADMIN_WEB_AUTH_DOMAIN" =~ ^[A-Za-z0-9.-]+\.firebaseapp\.com$ ]]
+          if [[ -n "$VOXLIVE_OWNER_UID" ]]; then
+            [[ "$VOXLIVE_OWNER_UID" =~ ^[A-Za-z0-9_-]{1,128}$ ]]
+          fi
           health_host=""
           if [[ "$LIVEKIT_PROVIDER" == self-hosted ]]; then
             [[ "$ADMIN_HEALTH_TOKEN" =~ ^[a-f0-9]{64}$ ]]
@@ -98,7 +102,8 @@ jobs:
             health_host="${health_host%/}"
             [[ "$health_host" =~ ^[A-Za-z0-9.-]+$ ]]
           fi
-          printf 'ADMIN_WEB_API_KEY=%s\nADMIN_WEB_AUTH_DOMAIN=%s\nADMIN_HEALTH_HOST=%s\n'             "$ADMIN_WEB_API_KEY" "$ADMIN_WEB_AUTH_DOMAIN" "$health_host" >> functions/.env.voxlive-9be45
+          printf 'ADMIN_WEB_API_KEY=%s\nADMIN_WEB_AUTH_DOMAIN=%s\nADMIN_HEALTH_HOST=%s\nVOXLIVE_OWNER_UID=%s\n' \
+            "$ADMIN_WEB_API_KEY" "$ADMIN_WEB_AUTH_DOMAIN" "$health_host" "$VOXLIVE_OWNER_UID" >> functions/.env.voxlive-9be45
           umask 077
           temp_secret=$(mktemp)
           trap 'rm -f "$temp_secret"' EXIT

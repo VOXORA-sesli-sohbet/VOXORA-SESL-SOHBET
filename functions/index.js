@@ -248,6 +248,9 @@ const ADMIN_HEALTH_HOST = defineString('ADMIN_HEALTH_HOST', {default:''});
 const ADMIN_HEALTH_TOKEN = defineSecret('ADMIN_HEALTH_TOKEN');
 const ADMIN_WEB_API_KEY = defineString('ADMIN_WEB_API_KEY', {default:''});
 const ADMIN_WEB_AUTH_DOMAIN = defineString('ADMIN_WEB_AUTH_DOMAIN', {default:''});
+// Optional explicit owner account. When unset, access is granted only through
+// the existing Firebase owner custom claim or MFA-backed staff configuration.
+const VOXLIVE_OWNER_UID = defineString('VOXLIVE_OWNER_UID', {default:''});
 
 exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_HEALTH_TOKEN,API_KEY,API_SECRET]},
   createAdminHandler({
@@ -256,7 +259,7 @@ exports.admin = onRequest({region:'europe-west1', maxInstances:5,secrets:[ADMIN_
       getUser:uid => getAuth().getUser(uid)
     },
     db:getFirestore(),
-    ownerUid:process.env.VOXLIVE_OWNER_UID?.trim(),
+    ownerUid:VOXLIVE_OWNER_UID.value().trim(),
     evict:uid => evictFromRooms(voiceRoomService(),uid),
     mediaMetrics:() => mediaMetrics(voiceRoomService(),getFirestore()),
     listMediaParticipants:async id=>{

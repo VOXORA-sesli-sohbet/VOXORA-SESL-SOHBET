@@ -25,6 +25,7 @@ android {
         if (playVersionCode != null) versionCode Integer.parseInt(playVersionCode)
         versionName '0.15.5'
         buildConfigField 'String','VOICE_TOKEN_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_VOICE_TOKEN_URL') ?: 'https://voxlive-backend-bplr.onrender.com/voiceToken')
+        buildConfigField 'String','ADMIN_API_ENDPOINT',groovy.json.JsonOutput.toJson(System.getenv('VOXLIVE_ADMIN_API_URL') ?: 'https://europe-west1-voxlive-9be45.cloudfunctions.net/admin/api')
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
