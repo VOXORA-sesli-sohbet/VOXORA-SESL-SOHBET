@@ -52,7 +52,7 @@ import javax.net.ssl.HttpsURLConnection;
 public final class OwnerActivity extends Activity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String PAGE = "https://" + ASSET_HOST + "/owner/index.html";
-    private static final String API = "https://voxlive-backend-bplr.onrender.com/admin/api";
+    private static final String API = BuildConfig.ADMIN_API_ENDPOINT;
     private static String assetType(String path) {
         if (path == null) return null;
         switch (path) {
