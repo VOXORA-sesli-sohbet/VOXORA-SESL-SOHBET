@@ -221,11 +221,30 @@
         el('mobile-partner-status').textContent='';
         el('wallet-history').open=false;
         el('wallet-history-list').replaceChildren();
-        if(bridge())loadAccountBalance();
+        if(bridge()){
+          loadAccountBalance();
+          loadPublicId();
+        }
       }
       if (view === 'messages' && bridge()) bridge().listThreads();
     }
   };
+
+  async function loadPublicId(){
+    const current=revision,identity=el('profile-id-preview');
+    if(!window.VOXLIVEUI.isAuthenticated())return;
+    identity.textContent='Yükleniyor…';
+    try{
+      const result=await request('publicId');
+      if(revision!==current||page!=='profile')return;
+      const publicId=String(result.publicId||'');
+      if(!/^[1-9][0-9]{7}$/.test(publicId))throw new Error('VOXLIVE ID alınamadı.');
+      identity.textContent=publicId;
+      identity.setAttribute('aria-label','VOXLIVE ID '+publicId);
+    }catch(error){
+      if(revision===current&&page==='profile')identity.textContent='Yüklenemedi';
+    }
+  }
 
   async function loadAccountBalance(){
     const current=revision,control=el('refresh-account-balance');
