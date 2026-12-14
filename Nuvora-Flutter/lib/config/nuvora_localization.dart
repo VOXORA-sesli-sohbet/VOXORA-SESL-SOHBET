@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' as intl;
 
 enum NuvoraLanguage { tr, en, ar, az }
 
@@ -37,7 +37,7 @@ class NuvoraLocalization {
   };
 
   String text(String key) => _words[key]?[language] ?? _words[key]?[NuvoraLanguage.tr] ?? key;
-  String formatNumber(num value) => NumberFormat.decimalPattern(language.name).format(value);
+  String formatNumber(num value) => intl.NumberFormat.decimalPattern(language.name).format(value);
   static NuvoraLocalization of(BuildContext context) => Localizations.of<NuvoraLocalization>(context, NuvoraLocalization) ?? const NuvoraLocalization(NuvoraLanguage.tr);
 }
 
