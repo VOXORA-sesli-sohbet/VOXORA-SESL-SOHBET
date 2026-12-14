@@ -23,8 +23,8 @@ Panel yetkileri sunucuda doğrulanır. Ekip girişi MFA gerektirir. Hassas deği
 | 17 | Menajer yönetimi | Atanan kayıtlar, takip durumu ve sonraki görüşme var. Performans raporları eksik. |
 | 18 | Coin paketleri | Panelde taslak kaydı var. Ürün eşlemesi ve mağaza ödeme doğrulaması eksik. |
 | 19 | Hediye kataloğu | Düzenleme, arşivleme ve Android sesli odada önizleme var. Hediye gönderme ve bakiye hareketi eksik. |
-| 20 | Cüzdan ve hareketler | Gerçek işlem defteri ve bakiye hareketleri eksik. |
-| 21 | İki yönetici onayı | Manuel bakiye işlemi ve çift onay eksik. |
+| 20 | Cüzdan ve hareketler | Manuel coin yüklemesi için gerçek bakiye, işlem defteri ve tekrar koruması var; Android bakiyeyi okur. Kullanıcı işlem geçmişi, ödeme/harcama ve iade akışları eksik. |
+| 21 | İki yönetici onayı | 100.000 coin ve üzerindeki manuel yüklemelerde işlemi açandan farklı owner/Süper Admin onayı var. Gerçek ödeme ve mutabakat bu akışa bağlı değil. |
 | 22 | Gelir paylaşımı | Uygulamada bağımsız hesaplayıcı var. Doğrulanmış satışlarla beslenen finansal rapor eksik. |
 | 23 | Ödeme talepleri | Yayıncı ödemeleri ve mutabakat eksik. |
 | 24 | İade | Ödeme sağlayıcısına bağlı iade ve ters bakiye işlemleri eksik. |

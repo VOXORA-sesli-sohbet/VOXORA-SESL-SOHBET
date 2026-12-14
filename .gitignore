@@ -6,6 +6,9 @@ app/google-services.json
 .idea/
 .gradle/
 **/build/
+node_modules/
+__pycache__/
+*.py[cod]
 
 # Local deployment credentials. Enter production values in the host's secret settings.
 .env

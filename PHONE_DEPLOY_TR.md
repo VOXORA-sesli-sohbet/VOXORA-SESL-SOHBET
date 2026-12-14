@@ -1,5 +1,9 @@
 # VOXLİVE · Android telefonla yönetilen dağıtım
 
+> **Mevcut Render + LiveKit Cloud projesiyle devam:** [Güncel telefon rehberini](BUSINESS_DEVAM_TR.md) kullan.
+> Aşağıdaki DigitalOcean/VPS bölümü alternatif self-hosted kurulumdur; mevcut VOXLİVE'yi
+> sürdürmek için yeni VPS satın almak veya Firebase Blaze açmak gerekmez.
+
 ## Satın alma onayı gerektiren bölüm
 
 **Önerilen başlangıç paketi:** DigitalOcean Basic Droplet, Regular Intel SSD, **2 vCPU, 4 GiB RAM, 80 GiB SSD ve 4.000 GiB aylık aktarım**. Bölge olarak Frankfurt mevcutsa seç. İşletim sistemi Ubuntu 24.04 LTS x64. 7/24 açık tutulacak küçük kurulum için bir başlangıç kapasitesidir. Eşzamanlı video izleyicisi arttıkça çıkış trafiğini ve CPU’yu izle.
