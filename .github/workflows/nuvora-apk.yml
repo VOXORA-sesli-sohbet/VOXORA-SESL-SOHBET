@@ -26,7 +26,6 @@ jobs:
         run: |
           flutter create --platforms=android --org com.nuvora --project-name nuvora /tmp/nuvora-scaffold
           cp -R /tmp/nuvora-scaffold/android .
-          cp -R /tmp/nuvora-scaffold/gradle .
           cp /tmp/nuvora-scaffold/gradlew /tmp/nuvora-scaffold/.metadata .
           chmod +x gradlew
       - name: Resolve packages
