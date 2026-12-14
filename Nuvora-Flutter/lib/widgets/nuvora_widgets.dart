@@ -1,3 +1,4 @@
+import 'package:lottie/lottie.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 
