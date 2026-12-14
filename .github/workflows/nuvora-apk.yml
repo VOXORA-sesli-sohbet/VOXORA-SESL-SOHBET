@@ -1,0 +1,43 @@
+name: Build Nuvora Android APK
+on:
+  push:
+    branches: [nuvora-flutter-apk]
+    paths:
+      - "Nuvora-Flutter/**"
+      - ".github/workflows/nuvora-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android project scaffold
+        working-directory: Nuvora-Flutter
+        run: |
+          flutter create --platforms=android --org com.nuvora --project-name nuvora /tmp/nuvora-scaffold
+          cp -R /tmp/nuvora-scaffold/android .
+          cp -R /tmp/nuvora-scaffold/gradle .
+          cp /tmp/nuvora-scaffold/gradlew /tmp/nuvora-scaffold/.metadata .
+          chmod +x gradlew
+      - name: Resolve packages
+        working-directory: Nuvora-Flutter
+        run: flutter pub get
+      - name: Build release APK
+        working-directory: Nuvora-Flutter
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuvora-release-apk
+          path: Nuvora-Flutter/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
