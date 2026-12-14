@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/nuvora_localization.dart';
+import '../config/app_theme.dart';
 import '../providers/app_state_provider.dart';
 import '../widgets/nuvora_widgets.dart';
 import 'home_screen.dart';
