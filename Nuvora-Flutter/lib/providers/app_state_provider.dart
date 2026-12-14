@@ -182,8 +182,8 @@ class NuvoraState extends ChangeNotifier {
     _vadSubscription?.cancel();
     voice.leaveRoom();
     socket.disconnect();
-    if (voice is DemoVoiceEngineService) voice.dispose();
-    if (socket is DemoNuvoraSocketService) socket.dispose();
+    if (voice is DemoVoiceEngineService) (voice as DemoVoiceEngineService).dispose();
+    if (socket is DemoNuvoraSocketService) (socket as DemoNuvoraSocketService).dispose();
     super.dispose();
   }
 }
